@@ -1966,6 +1966,21 @@ function renderStatic() {
     for (let k = 0; k < 3; k++) { const sx = x + srnd() * 70 + 5, sy = y + srnd() * 70 + 10; c.beginPath(); c.moveTo(sx, sy + 14); c.lineTo(sx + 22, sy); c.stroke(); }
     c.strokeStyle = 'rgba(120,170,205,.35)'; c.lineWidth = 1.5; c.beginPath(); const qx = x + srnd() * TS, qy = y + srnd() * TS; c.moveTo(qx, qy); c.lineTo(qx + 18, qy + 10); c.lineTo(qx + 26, qy + 30); c.stroke();
   }
+  // rubber mats on the floor where the cooks stand at stoves, ovens and sinks
+  for (let r = 0; r < ROWS; r++) for (const dir of [1, -1]) {
+    let col = 0;
+    while (col < COLS) {
+      const ok = cc => 'SKV'.includes(LAYOUT[r][cc]) && isFloor(r + dir, cc) && !onIce(cc, r + dir);
+      if (!ok(col)) { col++; continue; }
+      let e = col; while (e + 1 < COLS && ok(e + 1)) e++;
+      const mx = GX + col * TS + 10, mw = (e - col + 1) * TS - 20, my = GY + (r + dir) * TS + (dir > 0 ? 8 : 30), mh = 62;
+      c.save(); c.shadowColor = 'rgba(0,0,0,.12)'; c.shadowBlur = 6; c.shadowOffsetY = 2; rr(mx, my, mw, mh, 12, 'rgba(70,80,92,.34)', c); c.restore();
+      rr(mx + 4, my + 4, mw - 8, mh - 8, 9, 'rgba(255,255,255,.1)', c);
+      for (let hy = my + 13; hy < my + mh - 8; hy += 12) for (let hx = mx + 14; hx < mx + mw - 10; hx += 14) circ(hx + ((hy - my) / 12 % 2) * 7, hy, 2.4, 'rgba(40,48,58,.22)', c);
+      c.fillStyle = 'rgba(255,255,255,.08)'; c.fillRect(mx + 10, my + 5, mw - 20, 2);
+      col = e + 1;
+    }
+  }
   // counters throw soft shadows onto the floor
   c.save(); c.shadowColor = 'rgba(50,30,10,.5)'; c.shadowBlur = 22; c.shadowOffsetX = 5; c.shadowOffsetY = 16;
   c.fillStyle = '#000';
@@ -2006,6 +2021,7 @@ function drawCounter(c, t, x, y, r, col) {
     for (let k = 0; k < 4; k++) { const gx = x + srnd() * TS, gy = y + srnd() * th; c.beginPath(); c.moveTo(gx, gy); c.quadraticCurveTo(gx + 10, gy - 3, gx + 22, gy); c.stroke(); }
   } else {
     c.fillStyle = 'rgba(255,255,255,.08)'; c.fillRect(x, y + 4, TS, th * 0.35);
+    if (t === 'S' || t === 'K' || t === 'R') { c.fillStyle = 'rgba(255,255,255,.05)'; for (let k = 0; k < 14; k++) c.fillRect(x, y + 4 + srnd() * (th - 8), TS, 1); }
   }
   if (!isCounter(r, col - 1) || LAYOUT[r][col - 1] !== t) { c.fillStyle = 'rgba(0,0,0,.1)'; c.fillRect(x, y, 2, th); }
   // bevels where the worktop meets the floor
@@ -3066,6 +3082,10 @@ function render() {
     ctx.save(); ctx.translate(f.x, f.y - 40 - arc); ctx.rotate(f.spin); drawItem(f.it, 0, 0, 0.8); ctx.restore();
   }
   drawParts(1);
+  if (state === 'play' || state === 'pause') for (let i = 0; i < 36; i++) {
+    const sp = 6 + (i % 5) * 3, mx = GX + ((i * 389 + clock * sp) % (COLS * TS)), my = GY + 40 + ((i * 233 + Math.sin(clock * 0.4 + i) * 30 + clock * (2 + i % 3)) % (ROWS * TS - 80));
+    circ(mx, my, 1.6 + (i % 3) * 0.7, 'rgba(255,248,225,' + (0.18 + 0.14 * Math.sin(clock * 0.9 + i * 1.7)) + ')');
+  }
   overlay.forEach(f => f());
   if (state === 'play' || state === 'pause' || state === 'end') ctx.drawImage(vig, 0, 0);
   if (state === 'play' || state === 'pause') drawShiftWarn();
