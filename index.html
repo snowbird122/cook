@@ -10,9 +10,26 @@
 html, body { margin: 0; height: 100%; background: #0f151d; overflow: hidden; }
 body { display: flex; align-items: center; justify-content: center; }
 canvas { display: block; cursor: none; }
+#lock { position: fixed; inset: 0; z-index: 9; display: none; align-items: center; justify-content: center; background: radial-gradient(circle at 50% 40%, #24334a, #0f151d 70%); font-family: Fredoka, "Trebuchet MS", system-ui, sans-serif; }
+.locked #lock { display: flex; }
+.locked canvas { visibility: hidden; }
+#lock form { background: #fbf6ec; border-radius: 28px; padding: 60px 72px 44px; text-align: center; box-shadow: 0 18px 0 rgba(0,0,0,.25); width: min(860px, calc(100vw - 32px)); box-sizing: border-box; }
+#lock h1 { margin: 0 0 8px; font-size: clamp(44px, 7vw, 96px); color: #ff8a3d; -webkit-text-stroke: 3px #2a394c; paint-order: stroke fill; letter-spacing: 1px; }
+#lock p { margin: 0 0 30px; font-size: clamp(22px, 2.4vw, 36px); color: #6b5d48; font-weight: 600; }
+#lock input { font: 600 clamp(30px, 3.4vw, 52px) Fredoka, system-ui, sans-serif; width: 100%; box-sizing: border-box; padding: 14px 20px; border: 4px solid #e2d8c3; border-radius: 18px; text-align: center; color: #2a394c; background: #fff; outline: none; }
+#lock input:focus { border-color: #4f8dff; }
+#lock button { margin-top: 26px; font: 700 clamp(30px, 3.2vw, 48px) Fredoka, system-ui, sans-serif; color: #fff; background: #4f8dff; border: 0; border-radius: 40px; padding: 14px 56px; box-shadow: 0 6px 0 #2f63c4; cursor: pointer; }
+#lock .bad { color: #c62f3a; min-height: 40px; margin: 18px 0 0; font-size: clamp(20px, 2.2vw, 32px); }
 </style>
 </head>
-<body>
+<body class="locked">
+<div id="lock"><form autocomplete="off">
+  <h1>Couch Kitchen</h1>
+  <p>Type the password to come in.</p>
+  <input id="pw" type="text" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Password" placeholder="password">
+  <button type="submit">Let's cook!</button>
+  <div class="bad" id="pwbad"></div>
+</form></div>
 <canvas id="c" width="1920" height="1080" aria-label="Couch Kitchen game"></canvas>
 <script>
 (() => {
@@ -458,7 +475,7 @@ const KSETS = [
 ];
 const GAME_KEYS = new Set(KSETS.flatMap(s => Object.values(s)));
 const keys = new Set();
-addEventListener('keydown', e => { if (GAME_KEYS.has(e.code)) e.preventDefault(); keys.add(e.code); unlockAudio(); });
+addEventListener('keydown', e => { if (window.__locked) return; if (GAME_KEYS.has(e.code)) e.preventDefault(); keys.add(e.code); unlockAudio(); });
 addEventListener('keyup', e => keys.delete(e.code));
 addEventListener('pointerdown', unlockAudio);
 addEventListener('blur', () => { keys.clear(); if (state === 'play') state = 'pause'; });
@@ -2715,6 +2732,24 @@ window.__game = {
   get selIdx() { return selIdx; }, mapStep, mapPos, get newUnlock() { return newUnlock; }, nav,
   get settings() { return settings; }, get pauseQuit() { return pauseQuit; }, drawPause, get setRow() { return setRow; }, LOOK_ROWS, drawPlayer, drawTitle, drawSettings, volF, applyLooks,
 };
+})();
+</script>
+<script id="lock-js">
+// Casual lock only: keeps visitors out, not someone reading the page source.
+(() => {
+  const KEY = 'couchkitchen-pass', GOOD = 'ezva33eat0lw';
+  const h = s => { let a = 0x9e3779b9 ^ s.length, b = 0x85ebca6b; for (const ch of s) { const c = ch.charCodeAt(0); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); } a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909); b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909); return (b >>> 0).toString(36) + (a >>> 0).toString(36); };
+  let saved = null; try { saved = localStorage.getItem(KEY); } catch (e) {}
+  const open = () => { window.__locked = false; document.body.classList.remove('locked'); };
+  if (saved === GOOD) return open();
+  window.__locked = true;
+  const form = document.querySelector('#lock form'), pw = document.getElementById('pw'), bad = document.getElementById('pwbad');
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    if (h(pw.value.trim().toLowerCase()) === GOOD) { try { localStorage.setItem(KEY, GOOD); } catch (e) {} pw.blur(); open(); }
+    else { bad.textContent = 'Not quite. Try again!'; pw.select(); }
+  });
+  setTimeout(() => pw.focus(), 100);
 })();
 </script>
 </body>
