@@ -140,6 +140,8 @@ let grid = [], rack = null, ret = null;
 let players = [], orders = [], floats = [], pending = [];
 let state = 'title', joined = [], score = 0, delivered = 0, missed = 0;
 let countT = 0, goT = 0, countShown = 0;
+let flying = [], floorItems = [];
+const THROW_V = 1500, THROW_RANGE = 720;
 let timeLeft = T.ROUND, spawnT = 1, oid = 0, endLock = 0, alarmT = 0, lastTick = 99, clock = 0, serveFlash = 0;
 let parts = [], shake = 0, endT = 0, endStars = 0, shownScore = 0, scorePop = 0, best = 0, newBest = false, newUnlock = -1;
 let selIdx = 0, selT = 0;
@@ -235,7 +237,7 @@ function newLevel() {
     if (t.t === 'Q') { t.clean = 4; rack = t; }
     if (t.t === 'R') ret = t;
   }
-  orders = []; floats = []; pending = [];
+  orders = []; floats = []; pending = []; flying = []; floorItems = [];
   score = 0; delivered = 0; missed = 0; timeLeft = T.ROUND; spawnT = 1.5; alarmT = 0; lastTick = 99; serveFlash = 0;
   shownScore = 0; scorePop = 0; shake = 0;
 }
@@ -354,6 +356,8 @@ const SND = {
   poof: () => { noise(0.5, 0.22, 'lowpass', 2600, 0.7, 0, 260, 0.01); tone(220, 0.3, 'sine', 0.08, -140); },
   trash: () => { noise(0.22, 0.2, 'lowpass', 1500, 1, 0, 300); tone(150, 0.16, 'sine', 0.14, -70); },
   ignite: () => { noise(0.7, 0.32, 'lowpass', 300, 0.7, 0, 3200, 0.06); tone(90, 0.5, 'sine', 0.22, -35); },
+  throw: () => { noise(0.16, 0.09, 'bandpass', 900, 1.2, 0, 3200); tone(420, 0.1, 'triangle', 0.06, 380); },
+  catch: () => { tone(660, 0.07, 'triangle', 0.13, 200); noise(0.04, 0.06, 'highpass', 3000); },
   tick: () => { tone(1500, 0.05, 'triangle', 0.12); },
   star: n => { const f = [880, 1109, 1319][n || 0]; tone(f, 0.6, 'triangle', 0.14); tone(f * 1.5, 0.6, 'sine', 0.06, 0, 0.05); tone(f * 2, 0.7, 'sine', 0.05, 0, 0.1); noise(0.3, 0.05, 'highpass', 7000, 0.7, 0.05); },
   start: () => { [523, 659, 784, 1047].forEach((f, i) => tone(f, i === 3 ? 0.4 : 0.14, 'triangle', 0.15, 0, i * 0.11)); noise(0.5, 0.04, 'highpass', 7000, 0.7, 0.33); },
@@ -521,6 +525,13 @@ function findTarget(p) {
 
 function interactA(p) {
   const t = p.target, h = p.held;
+  const fi = floorPick(p);
+  if (fi >= 0) {
+    const f = floorItems[fi];
+    if (!h) { p.held = f.it; floorItems.splice(fi, 1); snd('pick'); return; }
+    const r = combine(h, f.it);
+    if (r && !r.t) { p.held = r.h; floorItems.splice(fi, 1); snd('pick'); return; }
+  }
   if (!t) return;
   if (t.fire > 0) { float('On fire!', tileCx(t), tileCy(t) - 40, '#ffb21f'); snd('nope'); return; }
   switch (t.t) {
@@ -602,6 +613,68 @@ function serve(p, t) {
   snd('serve');
   emit(tileCx(t), tileCy(t) + 20, 40, { kind: 'conf', col: CONF, dir: Math.PI / 2, spread: 1.1, speed: 380, grav: 600, drag: 1.4, life: 1.3, size: 7, spin: 12 });
   emit(tileCx(t), tileCy(t), 12, SPARKLE);
+}
+
+// ---------- throwing ----------
+function throwItem(p) {
+  const it = p.held; p.held = null;
+  flying.push({ it, x: p.x + p.fx * 30, y: p.y + p.fy * 30, vx: p.fx * THROW_V, vy: p.fy * THROW_V, dist: 0, from: p, spin: 0, lx: p.x, ly: p.y });
+  snd('throw');
+}
+function dropOnFloor(f, x, y) {
+  // keep it inside the walkable floor
+  const c = Math.max(1, Math.min(COLS - 2, Math.floor((x - GX) / TS))), r = Math.max(1, Math.min(ROWS - 2, Math.floor((y - GY) / TS)));
+  const t = tileAt(c, r);
+  if (t && t.t !== '.') { x = f.lx; y = f.ly; }
+  floorItems.push({ it: f.it, x, y });
+  snd('place');
+  emit(x, y + 10, 6, { low: true, kind: 'puff', col: ['#efe7da', '#dcd2c2'], speed: 60, life: 0.4, size: 7, grow: 16, drag: 4, alpha: 0.7 });
+}
+function landOn(f, t) {
+  // returns true when the tile took the item
+  if (t.fire > 0) return false;
+  if (t.item) {
+    const r = combine(f.it, t.item);
+    if (r && !r.h) { t.item = r.t; snd('catch'); return true; }
+    return false;
+  }
+  if (t.t === 'D') { snd('trash'); emit(tileCx(t), tileCy(t) - 10, 10, { kind: 'puff', col: ['#bdb3a3', '#9d9384'], speed: 80, life: 0.6, size: 8, grow: 20, drag: 3, alpha: 0.7 }); return true; }
+  if (CRATE[t.t] || 'WQRKS'.includes(t.t)) return false;
+  t.item = f.it; snd('place');
+  if (BELT[t.t]) { t.belt = BELT_T / 2; t.bfrom = null; }
+  return true;
+}
+function updateFlying(dt) {
+  for (let i = flying.length - 1; i >= 0; i--) {
+    const f = flying[i];
+    let done = false;
+    const steps = 3;
+    for (let k = 0; k < steps && !done; k++) {
+      f.lx = f.x; f.ly = f.y;
+      f.x += f.vx * dt / steps; f.y += f.vy * dt / steps; f.dist += THROW_V * dt / steps; f.spin += dt / steps * 14;
+      // a cook catches it: empty hands grab it, a plate / bun / pot / pan in hand takes it if it fits
+      for (const p of players) {
+        if (p === f.from && f.dist < 120) continue;
+        if (Math.hypot(p.x - f.x, p.y - f.y) > 62) continue;
+        if (!p.held) { p.held = f.it; snd('catch'); done = true; break; }
+        const r = combine(p.held, f.it);
+        if (r && !r.t) { p.held = r.h; snd('catch'); done = true; break; }
+      }
+      if (done) break;
+      const c = Math.floor((f.x - GX) / TS), r = Math.floor((f.y - GY) / TS), t = tileAt(c, r);
+      if (!t) { dropOnFloor(f, f.lx, f.ly); done = true; break; }
+      if (t.t !== '.') { if (!landOn(f, t)) dropOnFloor(f, f.lx - f.vx * 0.02, f.ly - f.vy * 0.02); done = true; break; }
+      if (f.dist >= THROW_RANGE) { dropOnFloor(f, f.x, f.y); done = true; }
+    }
+    if (done) flying.splice(i, 1);
+  }
+}
+function floorPick(p) {
+  // the floor item closest to the spot just in front of the cook
+  const fx = p.x + p.fx * 40, fy = p.y + p.fy * 40;
+  let best = -1, bd = 80;
+  floorItems.forEach((f, i) => { const d = Math.hypot(f.x - fx, f.y - fy); if (d < bd) { bd = d; best = i; } });
+  return best;
 }
 
 function holdX(p, dt) {
@@ -760,8 +833,10 @@ function updatePlay(dt, inputs) {
     movePlayer(p, dt);
     p.target = findTarget(p);
     if (p.in.aP) interactA(p);
-    if (p.in.x) holdX(p, dt); else { p.working = false; p.spraying = false; }
+    if (p.in.xP && p.held && p.held.k === 'ing') throwItem(p);
+    else if (p.in.x) holdX(p, dt); else { p.working = false; p.spraying = false; }
   }
+  updateFlying(dt);
   // push players apart
   if (players.length === 2) {
     const [a, b] = players; const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
@@ -1732,10 +1807,10 @@ function drawTitle() {
     ctx.restore();
   } else txt('Press A on each controller to join', 960, 780, 34, '#6b5d48');
   txt('Controls', 960, 862, 30, '#2a394c');
-  const ctrls = [['stick', 'Move'], ['A', 'Pick up / put down'], ['X', 'Chop, wash, spray (hold)'], ['B', 'Dash'], ['Y', 'Pause']];
-  let cx = 330;
+  const ctrls = [['stick', 'Move'], ['A', 'Pick up / put down'], ['X', 'Hold: chop/wash  Tap: throw'], ['B', 'Dash'], ['Y', 'Pause']];
+  let cx = 290;
   ctrls.forEach(([b, label], j) => {
-    const w = [170, 320, 360, 160, 170][j];
+    const w = [170, 320, 440, 160, 170][j];
     if (b === 'stick') { circ(cx + 22, 918, 22, '#4a4f5a'); circ(cx + 22, 918, 13, '#2f333b'); } else btn(cx + 22, 918, b, 22);
     txt(label, cx + 54, 919, 25, '#2a394c', 'left', 600);
     cx += w + 30;
@@ -1890,7 +1965,13 @@ function render() {
   ctx.drawImage(bg, 0, 0);
   drawTiles();
   drawParts(0);
+  for (const f of floorItems) { ell(f.x, f.y + 14, 26, 9, 'rgba(0,0,0,.22)'); drawItem(f.it, f.x, f.y, 0.8); }
   [...players].sort((a, b) => a.y - b.y).forEach(drawPlayer);
+  for (const f of flying) {
+    const arc = Math.sin(Math.min(1, f.dist / THROW_RANGE) * Math.PI) * 26;
+    ell(f.x, f.y + 22, 22, 8, 'rgba(0,0,0,.2)');
+    ctx.save(); ctx.translate(f.x, f.y - 40 - arc); ctx.rotate(f.spin); drawItem(f.it, 0, 0, 0.8); ctx.restore();
+  }
   drawParts(1);
   overlay.forEach(f => f());
   ctx.restore();
@@ -1923,7 +2004,7 @@ window.__game = {
   get players() { return players; }, get grid() { return grid; }, get orders() { return orders; }, set orders(v) { orders = v; },
   get score() { return score; }, set score(v) { score = v; }, get timeLeft() { return timeLeft; }, set timeLeft(v) { timeLeft = v; },
   get joined() { return joined; }, keys, T, step(dt) { update(dt); render(); }, GX, GY, TS, rack: () => rack, ret: () => ret,
-  get kitchen() { return kIdx; }, get countT() { return countT; }, setKitchen(i) { kIdx = i; newLevel(); }, KITCHENS, RECIPES, ING, BELT_T,
+  get kitchen() { return kIdx; }, get countT() { return countT; }, get flying() { return flying; }, get floorItems() { return floorItems; }, setKitchen(i) { kIdx = i; newLevel(); }, KITCHENS, RECIPES, ING, BELT_T,
   get looks() { return looks; }, get progress() { return progress; }, set progress(v) { progress = v; },
   get selIdx() { return selIdx; }, get newUnlock() { return newUnlock; }, nav,
 };
