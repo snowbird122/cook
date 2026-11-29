@@ -2005,7 +2005,7 @@ function drawCounter(c, t, x, y, r, col) {
   const face = isFloor(r + 1, col), FH = face ? 22 : 0, th = TS - FH;
   const cx = x + TS / 2, dcy = y + 42;
   // worktop
-  let a = '#dfa86c', b = '#c58a50', wood = true;
+  let [a, b] = [['#dfa86c', '#c58a50'], ['#e2b47e', '#c4925e'], ['#c48a55', '#9c6539']][regionOf(kIdx)], wood = true;
   if (t === 'S') { a = '#6f777f'; b = '#4c535a'; wood = false; }
   if (t === 'K') { a = '#a7b3bc'; b = '#808d96'; wood = false; }
   if (t === 'W') { a = '#f5c95c'; b = '#d9a634'; wood = false; }
