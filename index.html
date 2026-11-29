@@ -21,7 +21,7 @@ canvas { display: block; cursor: none; }
 // ---------- constants ----------
 const W = 1920, H = 1080, TS = 100, COLS = 16, ROWS = 9, GX = 160, GY = 165;
 const FONT = 'Fredoka, "Trebuchet MS", system-ui, sans-serif';
-const T = { CHOP: 1.5, WASH: 2.0, SOUP: 10, PATTY: 7, OVER_SOUP: 9, OVER_PATTY: 8, FIRE_SPREAD: 6, ROUND: 180, DIRTY_BACK: 8, FIRE_HP: 1 };
+const T = { CHOP: 1.5, WASH: 2.0, SOUP: 10, PATTY: 7, OVER_SOUP: 9, OVER_PATTY: 8, FIRE_SPREAD: 6, ROUND: 180, DIRTY_BACK: 8, FIRE_HP: 1, BAKE: 9, OVER_BAKE: 9 };
 const SPEED = 480, DASH = 1350, DASH_T = 0.14, DASH_CD = 0.6, PR = 34;
 const PCOL = ['#ff7a52', '#4fc3f7'];
 const PDARK = ['#c4512f', '#2b8fbf'];
@@ -41,8 +41,13 @@ const ING = {
   cheese:   { chop: true, plate: 'cheese' },
   mushroom: { chop: true, pot: 'msoup' },
   potato:   { chop: true, pan: 'fries' },
+  dough:    { chop: true },
+  fish:     { chop: true, pan: 'ffish' },
+  tortilla: { chop: false, plate: 'tortilla' },
 };
-const CRATE = { T: 'tomato', L: 'lettuce', B: 'bun', M: 'meat', O: 'onion', H: 'cheese', U: 'mushroom', P: 'potato' };
+const CRATE = { T: 'tomato', L: 'lettuce', B: 'bun', M: 'meat', O: 'onion', H: 'cheese', U: 'mushroom', P: 'potato', G: 'dough', F: 'fish', A: 'tortilla' };
+// pizzas: chop dough into a base, put chopped toppings on it, bake it in an oven (V)
+const PIES = { pizza: ['tomato', 'cheese'], mpizza: ['tomato', 'cheese', 'mushroom'] };
 const CHOPPABLE = Object.fromEntries(Object.keys(ING).map(k => [k, ING[k].chop]));
 const BELT = { '>': [1, 0], '<': [-1, 0], '^': [0, -1], 'v': [0, 1] };
 const BELT_T = 0.9;
@@ -56,6 +61,11 @@ const RECIPES = {
   burger: { name: 'Burger',       items: ['bun', 'patty', 'lettuce'],           time: 90,  pts: 40, col: '#d98a2b', how: 'bun + chopped meat fried in a pan + chopped lettuce' },
   cheese: { name: 'Cheeseburger', items: ['bun', 'patty', 'cheese', 'lettuce'], time: 105, pts: 55, col: '#d9a400', how: 'a burger with chopped cheese too' },
   fries:  { name: 'Fries',        items: ['fries'],                             time: 70,  pts: 25, col: '#c7612b', how: 'chopped potato fried in a pan' },
+  pizza:  { name: 'Pizza',        items: ['pizza'],                             time: 100, pts: 45, col: '#c8452c', how: 'chop dough into a base, top with chopped tomato + cheese, bake in the oven' },
+  mpizza: { name: 'Mushroom Pizza', items: ['mpizza'],                          time: 115, pts: 55, col: '#8a5a3c', how: 'a pizza with chopped mushroom too. Top it before it goes in' },
+  fishchips: { name: 'Fish & Chips', items: ['ffish', 'fries'],                 time: 100, pts: 45, col: '#2f7fb0', how: 'chopped fish and chopped potato, each fried in a pan' },
+  taco:   { name: 'Taco',         items: ['tortilla', 'patty', 'lettuce'],      time: 90,  pts: 40, col: '#d07a1f', how: 'tortilla + chopped meat fried in a pan + chopped lettuce' },
+  ftaco:  { name: 'Fish Taco',    items: ['tortilla', 'ffish', 'tomato'],       time: 95,  pts: 45, col: '#1f9a8a', how: 'tortilla + chopped fish fried in a pan + chopped tomato' },
 };
 
 const KITCHENS = [
@@ -88,7 +98,62 @@ const KITCHENS = [
     recipes: ['salad', 'soup', 'osoup', 'burger', 'cheese', 'fries'], intro: ['salad', 'soup'], stars: [[50, 130, 220], [80, 190, 320]], time: 200, pace: 0.8,
     shifts: [{ at: 70, layout: ['CSSSSCCWWCRCKQCC', 'C..............C', 'T..............L', 'C...CCXCCXCC...C', 'O...CCXCCECC...B', 'C..............M', 'C..............C', 'H..............P', 'CXCCCCCDCCCCCXCC'], msg: 'The islands are closing in!' }, { at: 140, msg: 'The islands open up!' }],
     floor: ['#f1e2d0', '#d6b48f'], wall: ['#4a381c', '#1e160a'] },
+  { id: 'pizza', name: 'Pizza Pier', blurb: 'The harbor opens with a brick oven. Chop dough into a base, add toppings, bake.',
+    layout: ['CVVCCCWWCRCKQCCC', 'C..............C', 'G..............H', 'C...CXXCCXXC...C', 'T..............U', 'C...CCCECCCC...C', 'L..............C', 'C..............C', 'CCXCCCCDCCCCCCCC'],
+    vessels: [], spawns: [[3, 4], [12, 4]],
+    recipes: ['pizza', 'mpizza', 'salad'], intro: ['pizza', 'salad'], stars: [[45, 110, 180], [65, 160, 260]], time: 180, pace: 1,
+    floor: ['#e9e2d0', '#b7c8cf'], wall: ['#1d3a52', '#0c1824'] },
+  { id: 'fish', name: 'Fish Shack', blurb: 'Fresh off the boat. Fry fish and chips in pans, and keep a soup going.',
+    layout: ['CSSSSCCWWCRCKQCC', 'C..............C', 'F...CCXCCXCC...C', 'C..............P', 'X......CC......C', 'C..............T', 'F...CCECCXCC...C', 'C..............C', 'CCCXCCCDCCCCCCCC'],
+    vessels: [[1, 0, 'pan'], [2, 0, 'pan'], [3, 0, 'pan'], [4, 0, 'pot']], spawns: [[2, 3], [13, 3]],
+    recipes: ['fishchips', 'fries', 'soup'], intro: ['fries', 'fishchips'], stars: [[45, 110, 180], [65, 160, 260]], time: 180, pace: 1,
+    floor: ['#e9e2d0', '#b7c8cf'], wall: ['#1d3a52', '#0c1824'] },
+  { id: 'tide', name: 'Tide Turn', blurb: 'Pizza and fish on a creaky dock. When the tide turns, the islands drift.',
+    layout: ['CVVCSSSCWWCRCKQC', 'C..............C', 'G..............F', 'C..CCXC..CXCC..C', 'T..............P', 'C..CCEC..CCCC..C', 'H..............C', 'C..............C', 'CXCCCCCDCCCCCCXC'],
+    vessels: [[4, 0, 'pan'], [5, 0, 'pan'], [6, 0, 'pan']], spawns: [[2, 4], [13, 4]],
+    recipes: ['pizza', 'fishchips', 'fries'], intro: ['pizza', 'fries'], stars: [[45, 110, 180], [65, 160, 260]], time: 180, pace: 1,
+    shifts: [{ at: 60, layout: ['CVVCSSSCWWCRCKQC', 'C..............C', 'G..............F', 'C..............C', 'T..CCXC..CXCC..P', 'C..............C', 'H..CCEC..CCCC..C', 'C..............C', 'CXCCCCCDCCCCCCXC'], msg: 'The tide is turning!' }, { at: 120, msg: 'The tide turns back!' }],
+    floor: ['#e9e2d0', '#b7c8cf'], wall: ['#1d3a52', '#0c1824'] },
+  { id: 'ferry', name: 'Ferry Line', blurb: 'Ingredients ride a belt from the crates up to the ovens.',
+    layout: ['CVVVCCWWCRCKQCCC', 'C..............C', 'C..............C', 'X..>>>>>>>>v...C', 'C..^<<<<<<<<...C', 'C..............X', 'C..............E', 'C..............C', 'CGCTCHCUCLCOCCDC'],
+    vessels: [], spawns: [[2, 6], [13, 2]],
+    recipes: ['pizza', 'mpizza', 'garden'], intro: ['pizza', 'garden'], stars: [[45, 110, 180], [65, 160, 260]], time: 180, pace: 1,
+    floor: ['#e9e2d0', '#b7c8cf'], wall: ['#1d3a52', '#0c1824'] },
+  { id: 'harbor', name: 'Harbor Rush', blurb: 'Last stop on the coast. Five dishes, ovens and pans, and the islands close in.',
+    layout: ['CVVCSSSSCWWRCKQC', 'C..............C', 'G...CCXCCXCC...F', 'C..............C', 'T..............P', 'C...CCXCCECC...L', 'H..............C', 'C..............C', 'CXCCUCCDCCCCCCXC'],
+    vessels: [[4, 0, 'pan'], [5, 0, 'pan'], [6, 0, 'pan'], [7, 0, 'pan']], spawns: [[2, 4], [13, 4]],
+    recipes: ['pizza', 'mpizza', 'fishchips', 'fries', 'salad'], intro: ['pizza', 'salad'], stars: [[55, 130, 220], [80, 190, 320]], time: 200, pace: 0.8,
+    shifts: [{ at: 70, layout: ['CVVCSSSSCWWRCKQC', 'C..............C', 'G..............F', 'C...CCXCCXCC...C', 'T...CCXCCECC...P', 'C..............L', 'H..............C', 'C..............C', 'CXCCUCCDCCCCCCXC'], msg: 'The islands are closing in!' }, { at: 140, msg: 'The islands open up!' }],
+    floor: ['#e9e2d0', '#b7c8cf'], wall: ['#1d3a52', '#0c1824'] },
+  { id: 'ski', name: 'Ski Lodge', blurb: 'Up the mountain. The top and bottom aisles are iced over, so watch your step.',
+    layout: ['CSSSSCCWWCRCKQCC', 'C..............C', 'T..............M', 'C....CCXXCC....C', 'O..............B', 'C....CCECCC....C', 'L..............C', 'C..............C', 'CXCCCCCDCCCCCCXC'],
+    vessels: [[1, 0, 'pot'], [2, 0, 'pot'], [3, 0, 'pan'], [4, 0, 'pan']], spawns: [[2, 4], [13, 4]], ice: [[4, 1, 11, 2], [4, 6, 11, 7]],
+    recipes: ['soup', 'osoup', 'burger'], intro: ['soup', 'burger'], stars: [[45, 110, 180], [65, 160, 260]], time: 180, pace: 1,
+    floor: ['#f1eee6', '#cdd7dd'], wall: ['#4a3322', '#1c130b'] },
+  { id: 'lake', name: 'Frozen Lake', blurb: 'A kitchen on the ice. Almost every step slides, so start stopping early.',
+    layout: ['CSSSCCCWWCRCKQCC', 'C..............C', 'F..............A', 'C.....CXXC.....C', 'P......E.......T', 'C.....CXCC.....C', 'X..............C', 'C..............C', 'CCCCCCCDCCCCCCCC'],
+    vessels: [[1, 0, 'pan'], [2, 0, 'pan'], [3, 0, 'pan']], spawns: [[1, 4], [14, 4]], ice: [[2, 1, 13, 7]],
+    recipes: ['fishchips', 'ftaco', 'fries'], intro: ['fries', 'ftaco'], stars: [[40, 100, 170], [60, 150, 240]], time: 180, pace: 1,
+    floor: ['#f1eee6', '#cdd7dd'], wall: ['#4a3322', '#1c130b'] },
+  { id: 'wizard', name: "Wizard's Kitchen", blurb: 'A solid wall splits the room. Step on a glowing portal to hop across, or throw food through one.',
+    layout: ['CVVCCCCCWWRCKSSC', 'C......C.......C', 'G......C.......Q', 'C......X.......C', 'T......C.......U', 'C......C.......L', 'H......C.......C', 'C......C.......X', 'CXCCCDCCCCCCCECC'],
+    vessels: [[13, 0, 'pot'], [14, 0, 'pot']], spawns: [[3, 4], [11, 4]], portals: [[3, 2, 11, 6], [3, 6, 11, 2]],
+    recipes: ['pizza', 'msoup', 'salad'], intro: ['pizza', 'salad'], stars: [[40, 100, 170], [60, 150, 240]], time: 180, pace: 1,
+    floor: ['#e6e0f2', '#c3b8da'], wall: ['#2e1f4a', '#130c22'] },
+  { id: 'taco', name: 'Taco Cart', blurb: 'Tacos and fish tacos from a cart that swings round a corner mid-round.',
+    layout: ['CSSSSCCWWCRCKQCC', 'C..............C', 'A...CCXCCXCC...M', 'C..............C', 'F..............L', 'C...CCCECCCC...T', 'P..............C', 'C..............C', 'CXCCCCCDCCCCCCXC'],
+    vessels: [[1, 0, 'pan'], [2, 0, 'pan'], [3, 0, 'pan'], [4, 0, 'pan']], spawns: [[2, 4], [13, 4]],
+    recipes: ['taco', 'ftaco', 'fries'], intro: ['taco', 'fries'], stars: [[45, 110, 180], [65, 160, 260]], time: 180, pace: 1,
+    shifts: [{ at: 60, layout: ['CSSSSCCWWCRCKQCC', 'C..............C', 'A...C......C...M', 'C...X......X...C', 'F...C......C...L', 'C...C..E...C...T', 'P..............C', 'C..............C', 'CXCCCCCDCCCCCCXC'], msg: 'The cart is turning!' }, { at: 120, msg: 'Straightening out!' }],
+    floor: ['#f1eee6', '#cdd7dd'], wall: ['#4a3322', '#1c130b'] },
+  { id: 'finale', name: 'Grand Finale', blurb: 'Everything at once: six dishes, ovens, pans, an icy aisle, a portal and shifting islands.',
+    layout: ['CVVCSSSSCWWRCKQC', 'C..............C', 'G...CCXCCXCC...F', 'C..............A', 'T..............M', 'C...CCXCCECC...B', 'H..............L', 'U..............P', 'CXCCCCCDCCCCCCXC'],
+    vessels: [[4, 0, 'pot'], [5, 0, 'pan'], [6, 0, 'pan'], [7, 0, 'pan']], spawns: [[2, 4], [13, 4]], ice: [[2, 7, 13, 7]], portals: [[1, 1, 14, 6]],
+    recipes: ['pizza', 'mpizza', 'fishchips', 'taco', 'cheese', 'msoup'], intro: ['pizza', 'taco'], stars: [[55, 140, 230], [85, 200, 330]], time: 210, pace: 0.8,
+    shifts: [{ at: 70, layout: ['CVVCSSSSCWWRCKQC', 'C..............C', 'G..............F', 'C...CCXCCXCC...A', 'T...CCXCCECC...M', 'C..............B', 'H..............L', 'U..............P', 'CXCCCCCDCCCCCCXC'], msg: 'The islands are closing in!' }, { at: 140, msg: 'The islands open up!' }],
+    floor: ['#f3e6d4', '#d9bfa0'], wall: ['#3a1f3a', '#170c17'] },
 ];
+const REGIONS = [{ name: 'Town', band: '#dfe9c9', edge: '#b9cf9a' }, { name: 'Harbor', band: '#cfe3ee', edge: '#9cc3d8' }, { name: 'Mountain', band: '#eef1f4', edge: '#c7d0d8' }];
 let kIdx = 0, K = KITCHENS[0], LAYOUT = K.layout, RECIPE_KEYS = K.recipes;
 const STARS = n => K.stars[n === 1 ? 0 : 1];
 
@@ -164,6 +229,11 @@ const isCarrier = x => x.k === 'plate' || x.k === 'stack';
 const isBun = x => x.k === 'ing' && x.type === 'bun' && x.st === 'raw';
 const mkDirty = n => ({ k: 'dirty', n });
 const mkExt = () => ({ k: 'ext' });
+const mkPie = () => ({ k: 'pie', items: [], cook: 0, over: 0, st: 'empty' });
+const pieAccepts = (pie, it) => pie.st === 'empty' && it.k === 'ing' && it.st === 'chopped' && !pie.items.includes(it.type)
+  && Object.keys(PIES).some(k => RECIPE_KEYS.includes(k) && [...pie.items, it.type].every(x => PIES[k].includes(x)));
+const pieKey = pie => Object.keys(PIES).find(k => PIES[k].length === pie.items.length && pie.items.every(x => PIES[k].includes(x))) || null;
+const pieReady = pie => { const k = pieKey(pie); return !!k && RECIPE_KEYS.includes(k); };
 
 function plateKey(it) {
   if (!it || it.k !== 'ing') return null;
@@ -222,6 +292,11 @@ function combine(h, t) {
   if (isCarrier(h) && (t.k === 'pot' || t.k === 'pan')) { const k = vesselServing(t); if (canAdd(h, k)) { h.items.push(k); resetVessel(t); return { h, t }; } return null; }
   if ((h.k === 'pot' || h.k === 'pan') && isCarrier(t)) { const k = vesselServing(h); if (canAdd(t, k)) { t.items.push(k); resetVessel(h); return { h, t }; } return null; }
   if (h.k === 'dirty' && t.k === 'dirty') { t.n += h.n; return { h: null, t }; }
+  // toppings go onto a pizza base (either way round); a baked pizza slides onto a plate
+  if (h.k === 'ing' && t.k === 'pie' && pieAccepts(t, h)) { t.items.push(h.type); return { h: null, t }; }
+  if (h.k === 'pie' && t.k === 'ing' && pieAccepts(h, t)) { h.items.push(t.type); return { h, t: null }; }
+  if (h.k === 'plate' && t.k === 'pie' && t.st === 'done') { const k = pieKey(t); if (canAdd(h, k)) { h.items.push(k); return { h, t: null }; } return null; }
+  if (h.k === 'pie' && t.k === 'plate' && h.st === 'done') { const k = pieKey(h); if (canAdd(t, k)) { t.items.push(k); return { h: null, t }; } return null; }
   return null;
 }
 
@@ -443,6 +518,7 @@ const SND = {
   yay: () => { tone(660, 0.09, 'triangle', 0.12, 300); tone(990, 0.16, 'triangle', 0.1, 200, 0.08); },
   streak: n => { [784, 988, 1175, 1568].slice(0, Math.min(4, n)).forEach((f, i) => tone(f, 0.12, 'triangle', 0.1, 0, 0.18 + i * 0.07)); },
   shift: () => { noise(0.9, 0.3, 'lowpass', 180, 0.8, 0, 900, 0.05); tone(70, 0.7, 'sawtooth', 0.08, -20); tone(55, 0.8, 'sine', 0.2, -10, 0.1); },
+  portal: () => { tone(380, 0.22, 'sine', 0.1, 1400); tone(760, 0.18, 'triangle', 0.04, 260, 0.05); },
   tick: () => { tone(1500, 0.05, 'triangle', 0.12); },
   star: n => { const f = [880, 1109, 1319][n || 0]; tone(f, 0.6, 'triangle', 0.14); tone(f * 1.5, 0.6, 'sine', 0.06, 0, 0.05); tone(f * 2, 0.7, 'sine', 0.05, 0, 0.1); noise(0.3, 0.05, 'highpass', 7000, 0.7, 0.05); },
   start: () => { [523, 659, 784, 1047].forEach((f, i) => tone(f, i === 3 ? 0.4 : 0.14, 'triangle', 0.15, 0, i * 0.11)); noise(0.5, 0.04, 'highpass', 7000, 0.7, 0.33); },
@@ -522,7 +598,7 @@ const EMBER = { kind: 'dot', col: ['#ffd23f', '#ff8c1a', '#ffb347'], dir: UP, sp
 const SMOKE = { kind: 'puff', col: ['#5d5a57', '#4a4745', '#6e6a66'], dir: UP, spread: 0.4, speed: 60, grav: -30, drag: 0.6, life: 1.8, size: 12, grow: 40, alpha: 0.45, jx: 20 };
 const STEAM = { kind: 'puff', col: ['#ffffff', '#f0f4f7'], dir: UP, spread: 0.35, speed: 45, grav: -25, drag: 0.5, life: 1.4, size: 8, grow: 26, alpha: 0.32, jx: 16 };
 const SIZZLE = { kind: 'dot', col: ['#fff3b0', '#ffe27a', '#ffffff'], dir: UP, spread: 1.4, speed: 160, grav: 500, life: 0.35, size: 2.5, jx: 18 };
-const BITS = { tomato: ['#e8402f', '#ff8a6b'], lettuce: ['#6cc04f', '#9be07c'], meat: ['#e06b78', '#f7b6bc'], onion: ['#f3e6f0', '#b86aa6'], cheese: ['#ffd23f', '#ffe98f'], mushroom: ['#c9a27e', '#f2e6d6'], potato: ['#f3dfa2', '#c9a066'], bun: ['#e0a95f'] };
+const BITS = { dough: ['#f3e3c3', '#fff6e2'], fish: ['#8fb3c9', '#f4d6c8'], tortilla: ['#ecd39a', '#c99a50'], tomato: ['#e8402f', '#ff8a6b'], lettuce: ['#6cc04f', '#9be07c'], meat: ['#e06b78', '#f7b6bc'], onion: ['#f3e6f0', '#b86aa6'], cheese: ['#ffd23f', '#ffe98f'], mushroom: ['#c9a27e', '#f2e6d6'], potato: ['#f3dfa2', '#c9a066'], bun: ['#e0a95f'] };
 
 function emit(x, y, n, o) {
   for (let i = 0; i < n && parts.length < 800; i++) {
@@ -656,7 +732,7 @@ function interactA(p) {
     if (r) { p.held = r.h; t.item = r.t; snd('place'); return; }
     const pot = h.k === 'pot' ? h : t.item.k === 'pot' ? t.item : null, ing = h.k === 'ing' ? h : t.item.k === 'ing' ? t.item : null;
     if (pot && ing && pot.items.length && pot.items[0] !== ing.type && ING[ing.type].pot && pot.st === 'cooking') float('One kind of soup per pot', tileCx(t), tileCy(t) + 70, '#ffd23f');
-    else if (ing && ing.st === 'raw' && ING[ing.type].chop && (pot || h.k === 'plate' || t.item.k === 'plate' || t.item.k === 'pan' || h.k === 'pan')) float('Chop it first (hold X on a board)', tileCx(t), tileCy(t) + 70, '#ffd23f');
+    else if (ing && ing.st === 'raw' && ING[ing.type].chop && (pot || h.k === 'plate' || t.item.k === 'plate' || t.item.k === 'pan' || h.k === 'pan' || h.k === 'pie' || t.item.k === 'pie')) float('Chop it first (hold X on a board)', tileCx(t), tileCy(t) + 70, '#ffd23f');
     snd('nope');
     return;
   }
@@ -669,13 +745,14 @@ function interactA(p) {
     if (canAdd(h, k)) { h.items.push(k); snd('pick'); return; }
   }
   if (t.t === 'S' && h.k !== 'pot' && h.k !== 'pan') { float('Stoves take pots and pans', tileCx(t), tileCy(t) + 70, '#ffd23f'); snd('nope'); return; }
+  if (t.t === 'V' && h.k !== 'pie') { float(h.k === 'ing' && h.type === 'dough' ? 'Chop the dough into a base first' : 'Ovens take pizzas', tileCx(t), tileCy(t) + 70, '#ffd23f'); snd('nope'); return; }
   t.item = h; p.held = null; snd('place');
   if (BELT[t.t]) { t.belt = BELT_T / 2; t.bfrom = null; }
 }
 
 function trash(p, t) {
   const h = p.held;
-  if (h.k === 'ing' || h.k === 'stack') p.held = null;
+  if (h.k === 'ing' || h.k === 'stack' || h.k === 'pie') p.held = null;
   else if (h.k === 'plate') { if (!h.items.length) { snd('nope'); return; } h.items = []; }
   else if (h.k === 'pot' || h.k === 'pan') resetVessel(h);
   else { snd('nope'); return; }
@@ -735,7 +812,7 @@ function landOn(f, t) {
     return false;
   }
   if (t.t === 'D') { snd('trash'); emit(tileCx(t), tileCy(t) - 10, 10, { kind: 'puff', col: ['#bdb3a3', '#9d9384'], speed: 80, life: 0.6, size: 8, grow: 20, drag: 3, alpha: 0.7 }); return true; }
-  if (CRATE[t.t] || 'WQRKS'.includes(t.t)) return false;
+  if (CRATE[t.t] || 'WQRKSV'.includes(t.t)) return false;
   t.item = f.it; snd('place');
   if (BELT[t.t]) { t.belt = BELT_T / 2; t.bfrom = null; }
   return true;
@@ -765,6 +842,29 @@ function updateFlying(dt) {
     if (done) flying.splice(i, 1);
   }
 }
+function updatePortals() {
+  if (!K.portals) return;
+  const hop = (o, c, r, to) => {
+    const ox = o.x - (GX + c * TS + TS / 2), oy = o.y - (GY + r * TS + TS / 2);
+    emit(o.x, o.y, 12, Object.assign({}, SPARKLE, { col: ['#d2b4ff', '#a8fff0', '#ffffff'] }));
+    o.x = GX + to[0] * TS + TS / 2 + ox; o.y = GY + to[1] * TS + TS / 2 + oy;
+    emit(o.x, o.y, 12, Object.assign({}, SPARKLE, { col: ['#d2b4ff', '#a8fff0', '#ffffff'] }));
+    o.portalLock = to[0] + ',' + to[1];
+  };
+  for (const p of players) {
+    const c = Math.floor((p.x - GX) / TS), r = Math.floor((p.y - GY) / TS), to = portalAt(c, r);
+    if (!to) { p.portalLock = null; continue; }
+    if (p.portalLock === c + ',' + r) continue;
+    if (Math.hypot(p.x - (GX + c * TS + TS / 2), p.y - (GY + r * TS + TS / 2)) > 42) continue;
+    hop(p, c, r, to); collide(p); snd('portal');
+  }
+  for (const f of flying) {
+    const c = Math.floor((f.x - GX) / TS), r = Math.floor((f.y - GY) / TS), to = portalAt(c, r);
+    if (!to) { f.portalLock = null; continue; }
+    if (f.portalLock === c + ',' + r) continue;
+    hop(f, c, r, to); f.lx = f.x; f.ly = f.y; snd('portal');
+  }
+}
 function floorPick(p) {
   // the floor item closest to the spot just in front of the cook
   const fx = p.x + p.fx * 40, fy = p.y + p.fy * 40;
@@ -785,7 +885,7 @@ function holdX(p, dt) {
       p.chopT = 0.22; snd('chop');
       emit(tileCx(t), tileCy(t) - 14, 4, { kind: 'conf', col: BITS[t.item.type], dir: UP, spread: 1.3, speed: 190, grav: 700, life: 0.5, size: 4, spin: 14, jx: 12 });
     }
-    if (t.item.prog >= T.CHOP) { t.item.st = 'chopped'; t.item.prog = 0; snd('done'); emit(tileCx(t), tileCy(t) - 10, 10, SPARKLE); }
+    if (t.item.prog >= T.CHOP) { if (t.item.type === 'dough') t.item = mkPie(); else { t.item.st = 'chopped'; t.item.prog = 0; } snd('done'); emit(tileCx(t), tileCy(t) - 10, 10, SPARKLE); }
   } else if (t.t === 'K' && t.dirty > 0) {
     t.wash += dt; p.working = true;
     if (Math.random() < dt * 30) emit(tileCx(t) + (Math.random() - 0.5) * 50, tileCy(t) - 12, 1, SPLASH);
@@ -836,7 +936,7 @@ function movePlayer(p, dt) {
   if (p.dash > 0) { p.dash -= dt; vx = p.fx * DASH; vy = p.fy * DASH; p.vx = vx; p.vy = vy; }
   else {
     // quick ease toward the stick: snappy, but no robotic starts and stops
-    const k = Math.min(1, dt * 22);
+    const k = Math.min(1, dt * (onIce(Math.floor((p.x - GX) / TS), Math.floor((p.y - GY) / TS)) ? 2.4 : 22));
     p.vx += (mx * SPEED - p.vx) * k; p.vy += (my * SPEED - p.vy) * k;
     vx = p.vx; vy = p.vy;
   }
@@ -944,6 +1044,7 @@ function updatePlay(dt, inputs) {
     else if (p.in.x) holdX(p, dt); else { p.working = false; p.spraying = false; }
   }
   updateFlying(dt);
+  updatePortals();
   // push players apart
   if (players.length === 2) {
     const [a, b] = players; const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
@@ -962,6 +1063,15 @@ function updatePlay(dt, inputs) {
         else if (v.st === 'done') { v.over += dt; if (v.over >= T.OVER_PATTY) { v.st = 'burnt'; v.item.st = 'burnt'; ignite(t); } }
       }
       stoveFx(t, v, dt);
+    }
+    if (t.t === 'V' && t.item && t.item.k === 'pie') {
+      const v = t.item;
+      if (v.st === 'empty' && pieReady(v)) v.st = 'cooking';
+      if (v.st === 'cooking') { v.cook += dt; if (v.cook >= T.BAKE) { v.st = 'done'; v.over = 0; snd('ding'); } }
+      else if (v.st === 'done') { v.over += dt; if (v.over >= T.OVER_BAKE) { v.st = 'burnt'; ignite(t); } }
+      const x = tileCx(t), y = tileCy(t) - 24, r = Math.random();
+      if (v.st === 'cooking' && r < dt * 3) emit(x, y, 1, STEAM);
+      if ((v.st === 'done' && v.over / T.OVER_BAKE > 0.5 || v.st === 'burnt') && Math.random() < dt * 4) emit(x, y, 1, SMOKE);
     }
     if (t.fire > 0) {
       if (Math.random() < dt * 14) emit(tileCx(t), tileCy(t) - 10, 1, EMBER);
@@ -1041,8 +1151,8 @@ function updateSelect(inputs, dt) {
   for (const id of joined) {
     const inp = inputs[id] || EMPTY;
     const d = navDir(id, inp, dt);
-    if (d && d[0]) {
-      const ni = Math.max(0, Math.min(KITCHENS.length - 1, selIdx + d[0]));
+    if (d && (d[0] || d[1])) {
+      const ni = Math.max(0, Math.min(KITCHENS.length - 1, selIdx + (d[0] || d[1] * 5)));
       if (ni !== selIdx) { selIdx = ni; selT = 0; snd('pick'); if (unlocked(selIdx)) { kIdx = selIdx; newLevel(); } }
     }
     if (inp.aP) {
@@ -1194,6 +1304,24 @@ function drawIng(type, st, x, y, s = 1) {
         rr(dx - 4, dy, 8, 8, 3, '#f2e6d6');
       });
     }
+  } else if (type === 'dough') {
+    ell(0, 6, 25, 17, '#e3cda2'); ell(0, 2, 24, 18, '#f3e3c3'); ell(-7, -5, 9, 5, 'rgba(255,255,255,.55)');
+    [[-12, 6], [8, 8], [12, -3], [-2, 10]].forEach(([dx, dy]) => circ(dx, dy, 1.6, '#fffaf0'));
+  } else if (type === 'fish') {
+    if (st === 'raw') {
+      ctx.fillStyle = '#6f97b0'; ctx.beginPath(); ctx.moveTo(16, 0); ctx.lineTo(30, -13); ctx.lineTo(30, 13); ctx.closePath(); ctx.fill();
+      ell(-3, 0, 22, 13, '#8fb3c9'); ell(-3, 4, 17, 6, '#d7e6ee');
+      ctx.fillStyle = '#6f97b0'; ctx.beginPath(); ctx.moveTo(-6, -11); ctx.quadraticCurveTo(2, -20, 8, -11); ctx.fill();
+      circ(-15, -3, 3.5, '#fff'); circ(-15.5, -3, 2, '#17202c');
+      ctx.strokeStyle = '#6f97b0'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(-8, 0, 9, -0.9, 0.9); ctx.stroke();
+    } else if (st === 'chopped') {
+      [[-9, -5, -0.3], [9, 5, 0.2]].forEach(([dx, dy, a]) => { ctx.save(); ctx.translate(dx, dy); ctx.rotate(a); rr(-13, -8, 26, 16, 7, '#f4cbb8'); ctx.strokeStyle = '#fbe6dc'; ctx.lineWidth = 2; ctx.beginPath(); for (let k = -1; k <= 1; k++) { ctx.moveTo(k * 7 - 3, -6); ctx.lineTo(k * 7 + 3, 6); } ctx.stroke(); ctx.restore(); });
+    } else {
+      [[-8, -4, -0.25], [9, 5, 0.2]].forEach(([dx, dy, a]) => { ctx.save(); ctx.translate(dx, dy); ctx.rotate(a); rr(-15, -9, 30, 18, 9, '#c9842e'); rr(-14, -9, 28, 14, 8, '#e8a84a'); [[-7, -3], [2, -5], [8, 0], [-2, 2]].forEach(([x2, y2]) => circ(x2, y2, 2, '#f6c86a')); ctx.restore(); });
+    }
+  } else if (type === 'tortilla') {
+    circ(0, 2, 24, '#d9b56e'); circ(0, 0, 23, '#ecd39a');
+    [[-10, -6], [7, -9], [11, 6], [-6, 9], [1, 0]].forEach(([dx, dy], i) => ell(dx, dy, 3 + (i % 2), 2, '#c99a50'));
   } else if (type === 'potato') {
     if (st === 'raw') {
       ell(0, 2, 25, 18, '#b88a52'); ell(-4, -1, 19, 12, '#d0a26a');
@@ -1209,10 +1337,43 @@ function drawIng(type, st, x, y, s = 1) {
   ctx.restore();
 }
 
+function mixCol(a, b, t) {
+  const x = parseInt(a.slice(1), 16), y = parseInt(b.slice(1), 16), m = (sh) => Math.round(((x >> sh) & 255) + (((y >> sh) & 255) - ((x >> sh) & 255)) * t);
+  return 'rgb(' + m(16) + ',' + m(8) + ',' + m(0) + ')';
+}
+function drawPie(v, x, y, s = 1, plain) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  if (!plain) ell(0, 6, 34, 28, 'rgba(0,0,0,.22)');
+  if (v.st === 'burnt') { circ(0, 0, 31, '#2a2220'); circ(0, 0, 24, '#1a1514'); circ(-8, -6, 6, '#3b302b'); circ(9, 6, 4, '#3b302b'); ctx.restore(); return; }
+  const b = v.st === 'done' ? 1 : v.st === 'cooking' ? Math.min(1, v.cook / T.BAKE) : 0;
+  circ(0, 0, 31, mixCol('#ecd6a8', '#cf8236', b)); circ(0, 0, 25, mixCol('#f7e7c6', '#e9b56c', b));
+  if (v.items.includes('tomato')) { circ(0, 0, 24, mixCol('#e04a30', '#c8361f', b)); circ(-7, -8, 5, 'rgba(255,140,110,.6)'); }
+  if (v.items.includes('cheese')) {
+    [[-9, -6, 9], [8, -8, 8], [10, 7, 9], [-8, 9, 8], [0, 0, 10]].forEach(([dx, dy, r]) => circ(dx, dy, r, mixCol('#ffe58a', '#f3b84a', b)));
+    if (b > 0.6) [[-6, -2], [9, 2], [2, 10], [-11, 6]].forEach(([dx, dy]) => circ(dx, dy, 2.2, 'rgba(160,80,20,.5)'));
+  }
+  if (v.items.includes('mushroom')) [[-12, -2], [6, -13], [12, 9], [-4, 12]].forEach(([dx, dy]) => { ctx.fillStyle = '#b08460'; ctx.beginPath(); ctx.ellipse(dx, dy, 6, 5, 0, Math.PI, 0); ctx.closePath(); ctx.fill(); rr(dx - 2, dy, 4, 4, 1.5, '#eadbc6'); });
+  if (plain) { ctx.strokeStyle = 'rgba(120,60,20,.45)'; ctx.lineWidth = 2; ctx.beginPath(); for (let k = 0; k < 3; k++) { const a = k * Math.PI / 3; ctx.moveTo(Math.cos(a) * 30, Math.sin(a) * 30); ctx.lineTo(-Math.cos(a) * 30, -Math.sin(a) * 30); } ctx.stroke(); }
+  ctx.restore();
+}
+
 const SOUPCOL = { soup: ['#c43a22', '#e0532f', '#ff8a5c'], osoup: ['#a8681c', '#d39a3e', '#f7d08a'], msoup: ['#6b4a34', '#9a7255', '#c9a27e'] };
 function drawPlateContents(items, x, y, s) {
   const sp = items.find(k => SOUPCOL[k]);
   if (sp) { const c = SOUPCOL[sp]; circ(x, y, 21 * s, c[0]); circ(x, y, 18 * s, c[1]); circ(x - 6 * s, y - 6 * s, 4 * s, c[2]); circ(x + 7 * s, y + 4 * s, 2 * s, '#5fa040'); return; }
+  const pz = items.find(k => PIES[k]);
+  if (pz) { drawPie({ items: PIES[pz], st: 'done' }, x, y, 0.72 * s, true); return; }
+  if (items.includes('tortilla')) {
+    if (items.includes('patty')) ell(x, y - 5 * s, 19 * s, 7 * s, '#6e4024');
+    if (items.includes('ffish')) ell(x, y - 5 * s, 19 * s, 7 * s, '#e8a84a');
+    if (items.includes('lettuce')) for (let i = 0; i < 5; i++) ell(x + (-14 + i * 7) * s, y - 10 * s, 5 * s, 4 * s, i % 2 ? '#6cc04f' : '#9be07c');
+    if (items.includes('tomato')) for (let i = 0; i < 3; i++) circ(x + (-9 + i * 9) * s, y - 11 * s, 3.5 * s, '#e8402f');
+    ctx.fillStyle = '#ecc874'; ctx.beginPath(); ctx.ellipse(x, y - 6 * s, 24 * s, 20 * s, 0, 0, Math.PI); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#c99a3e'; ctx.lineWidth = 2 * s; ctx.beginPath(); ctx.ellipse(x, y - 6 * s, 24 * s, 20 * s, 0, 0.2, Math.PI - 0.2); ctx.stroke();
+    [[-10, 4], [6, 8], [12, 1]].forEach(([dx, dy]) => ell(x + dx * s, y + dy * s, 2.5 * s, 1.6 * s, '#c99a50'));
+    return;
+  }
+  if (items.includes('ffish')) { if (items.includes('fries')) drawIng('potato', 'cooked', x + 9 * s, y - 4 * s, 0.6 * s); drawIng('fish', 'cooked', x - 8 * s, y + 3 * s, 0.62 * s); return; }
   if (items.includes('fries')) { drawIng('potato', 'cooked', x, y - 2 * s, 0.75 * s); return; }
   if (items.includes('bun') || items.includes('patty')) {
     if (items.includes('bun')) rr(x - 22 * s, y + 4 * s, 44 * s, 9 * s, 4 * s, '#c48a45');
@@ -1309,6 +1470,7 @@ function drawItem(it, x, y, s = 1) {
   else if (it.k === 'pan') drawPan(it, x, y, s);
   else if (it.k === 'dirty') drawDirty(it.n, x, y, s);
   else if (it.k === 'ext') drawExt(x, y, s);
+  else if (it.k === 'pie') drawPie(it, x, y, s);
 }
 
 // ---------- static kitchen ----------
@@ -1320,6 +1482,13 @@ function shade(hex, v) {
 }
 const isCounter = (r, c) => r >= 0 && r < ROWS && c >= 0 && c < COLS && LAYOUT[r][c] !== '.';
 const isFloor = (r, c) => r >= 0 && r < ROWS && c >= 0 && c < COLS && LAYOUT[r][c] === '.';
+// ice: K.ice is a list of [c0, r0, c1, r1] rectangles; only floor tiles inside them are slippery
+const onIce = (c, r) => !!K.ice && isFloor(r, c) && K.ice.some(([c0, r0, c1, r1]) => c >= c0 && c <= c1 && r >= r0 && r <= r1);
+// portals: K.portals is a list of [c1, r1, c2, r2] floor tiles; walk (or throw) into one, come out of the other
+function portalAt(c, r) {
+  for (const [a, b, c2, d] of K.portals || []) { if (a === c && b === r) return [c2, d]; if (c2 === c && d === r) return [a, b]; }
+  return null;
+}
 
 function renderStatic() {
   const c = bgx; seed = 12345;
@@ -1352,6 +1521,15 @@ function renderStatic() {
   lg.addColorStop(0, 'rgba(255,244,210,.22)'); lg.addColorStop(0.55, 'rgba(255,244,210,0)'); lg.addColorStop(1, 'rgba(10,8,5,.38)');
   c.fillStyle = lg; c.fillRect(FX, FY, FW, FH);
   c.restore();
+  // ice patches
+  for (let r = 0; r < ROWS; r++) for (let col = 0; col < COLS; col++) if (onIce(col, r)) {
+    const x = GX + col * TS, y = GY + r * TS;
+    const ig = c.createLinearGradient(x, y, x + TS, y + TS); ig.addColorStop(0, 'rgba(214,240,255,.88)'); ig.addColorStop(1, 'rgba(160,210,240,.82)');
+    c.fillStyle = ig; c.fillRect(x, y, TS, TS);
+    c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 2;
+    for (let k = 0; k < 3; k++) { const sx = x + srnd() * 70 + 5, sy = y + srnd() * 70 + 10; c.beginPath(); c.moveTo(sx, sy + 14); c.lineTo(sx + 22, sy); c.stroke(); }
+    c.strokeStyle = 'rgba(120,170,205,.35)'; c.lineWidth = 1.5; c.beginPath(); const qx = x + srnd() * TS, qy = y + srnd() * TS; c.moveTo(qx, qy); c.lineTo(qx + 18, qy + 10); c.lineTo(qx + 26, qy + 30); c.stroke();
+  }
   // counters throw soft shadows onto the floor
   c.save(); c.shadowColor = 'rgba(50,30,10,.5)'; c.shadowBlur = 22; c.shadowOffsetX = 5; c.shadowOffsetY = 16;
   c.fillStyle = '#000';
@@ -1371,7 +1549,7 @@ function renderStatic() {
   }
 }
 
-const LABEL = { T: 'TOMATO', L: 'LETTUCE', B: 'BUNS', M: 'MEAT', O: 'ONION', H: 'CHEESE', U: 'MUSHROOM', P: 'POTATO', D: 'TRASH', R: 'RETURN', Q: 'PLATES', K: 'SINK', W: 'SERVE' };
+const LABEL = { T: 'TOMATO', L: 'LETTUCE', B: 'BUNS', M: 'MEAT', O: 'ONION', H: 'CHEESE', U: 'MUSHROOM', P: 'POTATO', G: 'DOUGH', F: 'FISH', A: 'TORTILLA', V: 'OVEN', D: 'TRASH', R: 'RETURN', Q: 'PLATES', K: 'SINK', W: 'SERVE' };
 function drawCounter(c, t, x, y, r, col) {
   const face = isFloor(r + 1, col), FH = face ? 22 : 0, th = TS - FH;
   const cx = x + TS / 2, dcy = y + 42;
@@ -1381,6 +1559,7 @@ function drawCounter(c, t, x, y, r, col) {
   if (t === 'K') { a = '#a7b3bc'; b = '#808d96'; wood = false; }
   if (t === 'W') { a = '#f5c95c'; b = '#d9a634'; wood = false; }
   if (t === 'R') { a = '#66707a'; b = '#4a535b'; wood = false; }
+  if (t === 'V') { a = '#8a4f3a'; b = '#62362a'; wood = false; }
   if (BELT[t]) { a = '#5b636b'; b = '#454c53'; wood = false; }
   const g = c.createLinearGradient(x, y, x, y + th); g.addColorStop(0, a); g.addColorStop(1, b);
   c.fillStyle = g; c.fillRect(x, y, TS, th);
@@ -1399,7 +1578,7 @@ function drawCounter(c, t, x, y, r, col) {
   if (isFloor(r, col + 1)) { c.fillStyle = 'rgba(0,0,0,.18)'; c.fillRect(x + TS - 3, y, 3, th); }
   // cabinet front
   if (face) {
-    const fc = t === 'S' ? '#363c43' : t === 'W' ? '#b8862a' : t === 'K' ? '#5d6b75' : '#2f5d6b';
+    const fc = t === 'S' || t === 'V' ? '#363c43' : t === 'W' ? '#b8862a' : t === 'K' ? '#5d6b75' : '#2f5d6b';
     c.fillStyle = fc; c.fillRect(x, y + th, TS, FH);
     c.fillStyle = 'rgba(0,0,0,.3)'; c.fillRect(x, y + th, TS, 4);
     c.fillStyle = 'rgba(255,255,255,.08)'; c.fillRect(x, y + TS - 4, TS, 2);
@@ -1434,7 +1613,15 @@ function drawCounter(c, t, x, y, r, col) {
       else { c.fillRect(x + 10, y, 4, th); c.fillRect(x + TS - 14, y, 4, th); }
       break;
     }
-    case 'T': case 'L': case 'B': case 'M': case 'O': case 'H': case 'U': case 'P':
+    case 'V':
+      rr(cx - 42, dcy - 36, 84, 72, 16, '#3a2a24', c);
+      c.strokeStyle = '#b5613f'; c.lineWidth = 7; c.beginPath(); c.arc(cx, dcy, 31, 0, Math.PI * 2); c.stroke();
+      c.strokeStyle = '#7a3a26'; c.lineWidth = 2;
+      for (let k = 0; k < 10; k++) { const an = k * Math.PI / 5; c.beginPath(); c.moveTo(cx + Math.cos(an) * 27.5, dcy + Math.sin(an) * 27.5); c.lineTo(cx + Math.cos(an) * 34.5, dcy + Math.sin(an) * 34.5); c.stroke(); }
+      circ(cx, dcy, 27, '#241815', c);
+      for (let k = 0; k < 5; k++) { circ(cx - 16 + k * 8, dcy - 18 + (k % 2) * 3, 4, '#ff7a2a', c); circ(cx - 16 + k * 8, dcy - 19 + (k % 2) * 3, 2, '#ffd27a', c); }
+      break;
+    case 'T': case 'L': case 'B': case 'M': case 'O': case 'H': case 'U': case 'P': case 'G': case 'F': case 'A':
       rr(cx - 40, dcy - 32, 80, 70, 8, 'rgba(0,0,0,.22)', c);
       rr(cx - 42, dcy - 36, 84, 70, 8, '#a8743f', c);
       rr(cx - 34, dcy - 28, 68, 54, 4, '#6e4724', c);
@@ -1505,7 +1692,7 @@ function drawTiles() {
   for (const row of grid) for (const t of row) {
     if (t.t === '.') continue;
     const cx = tileCx(t), cy = tileCy(t) - 8;
-    if (t.t === 'S') {
+    if (t.t === 'S' || t.t === 'V') {
       const v = t.item, hot = t.fire > 0 || (v && (v.st === 'cooking' || v.st === 'done' || v.st === 'burnt'));
       if (hot) {
         ctx.globalCompositeOperation = 'lighter';
@@ -1553,10 +1740,28 @@ function drawTiles() {
       const it = t.item, cx = ix, cy = iy;
       drawItem(it, cx, cy, 1);
       if (it.k === 'ing' && it.prog > 0) overlay.push(() => bar(cx - 36, by, 72, it.prog / T.CHOP, '#ffd23f'));
-      if (it.k === 'pot' || it.k === 'pan') overlay.push(() => drawVesselStatus(it, cx, by + 4, t.t === 'S'));
+      if (it.k === 'pot' || it.k === 'pan' || it.k === 'pie') overlay.push(() => drawVesselStatus(it, cx, by + 4, t.t === 'S' || t.t === 'V'));
     }
     if (t.fire > 0) drawFire(cx, cy + 4, t.fire);
   }
+}
+
+const PORTCOL = [['#e2ccff', '179,136,255', '#7a52cc'], ['#c4fff4', '79,224,200', '#2a9d8f']];
+function drawPortals() {
+  (K.portals || []).forEach(([a, b, c2, d], i) => {
+    const col = PORTCOL[i % PORTCOL.length];
+    for (const [c, r] of [[a, b], [c2, d]]) {
+      const x = GX + c * TS + TS / 2, y = GY + r * TS + TS / 2 + 6;
+      ctx.globalCompositeOperation = 'lighter'; glow(x, y, 75, col[1], 0.4 + 0.12 * Math.sin(clock * 4 + i)); ctx.globalCompositeOperation = 'source-over';
+      ell(x, y, 42, 28, col[2]); ell(x, y, 35, 22, '#140b26');
+      ctx.save(); ctx.translate(x, y); ctx.scale(1, 0.64); ctx.lineCap = 'round';
+      for (let k = 0; k < 3; k++) {
+        ctx.strokeStyle = col[0]; ctx.globalAlpha = 0.95 - k * 0.25; ctx.lineWidth = 5 - k;
+        const a0 = clock * (2.5 + k) + k * 2; ctx.beginPath(); ctx.arc(0, 0, 11 + k * 10, a0, a0 + Math.PI * 1.25); ctx.stroke();
+      }
+      ctx.restore(); ctx.globalAlpha = 1; ctx.lineCap = 'butt';
+    }
+  });
 }
 
 function drawShiftWarn() {
@@ -1584,7 +1789,7 @@ function drawShiftWarn() {
 
 function drawVesselStatus(v, cx, sy, onStove) {
   const y = sy;
-  const need = v.k === 'pot' ? T.SOUP : T.PATTY, over = v.k === 'pot' ? T.OVER_SOUP : T.OVER_PATTY;
+  const need = v.k === 'pot' ? T.SOUP : v.k === 'pie' ? T.BAKE : T.PATTY, over = v.k === 'pot' ? T.OVER_SOUP : v.k === 'pie' ? T.OVER_BAKE : T.OVER_PATTY;
   if (v.st === 'cooking') bar(cx - 36, y, 72, v.cook / need, '#6fdc8c');
   if (v.k === 'pot' && v.st === 'cooking' && v.items.length < 3) { rr(cx - 22, y + 12, 44, 24, 12, '#17202c'); txt(v.items.length + '/3', cx, y + 24, 17, '#fff'); }
   if (v.st === 'done') {
@@ -1826,10 +2031,10 @@ function hintFor(p) {
 const POTBASE = Object.fromEntries(Object.keys(ING).filter(k => ING[k].pot).map(k => [ING[k].pot, k]));
 const PANBASE = Object.fromEntries(Object.keys(ING).filter(k => ING[k].pan).map(k => [ING[k].pan, k]));
 function recipeIcons(r) {
-  return RECIPES[r].items.flatMap(k => POTBASE[k] ? [[POTBASE[k], 'chopped'], [POTBASE[k], 'chopped'], [POTBASE[k], 'chopped']]
+  return RECIPES[r].items.flatMap(k => PIES[k] ? [['dough', 'raw'], ...PIES[k].map(q => [q, 'chopped'])] : POTBASE[k] ? [[POTBASE[k], 'chopped'], [POTBASE[k], 'chopped'], [POTBASE[k], 'chopped']]
     : PANBASE[k] ? [[PANBASE[k], 'cooked']] : [[k, ING[k] && ING[k].chop ? 'chopped' : 'raw']]);
 }
-const RNOTE = { soup: 'in a pot', osoup: 'in a pot', msoup: 'in a pot', burger: 'patty fried', cheese: 'patty fried', fries: 'fried in a pan' };
+const RNOTE = { soup: 'in a pot', osoup: 'in a pot', msoup: 'in a pot', burger: 'patty fried', cheese: 'patty fried', fries: 'fried in a pan', pizza: 'baked in the oven', mpizza: 'baked in the oven', fishchips: 'both fried in pans', taco: 'patty fried', ftaco: 'fish fried' };
 function drawTicket(o, i) {
   const x = 22 + i * 226, y = 12, w = 212, h = 134;
   const frac = o.t / o.max;
@@ -2022,7 +2227,7 @@ function drawCountdown() {
     ctx.restore(); ctx.globalAlpha = 1;
   }
 }
-const MINICOL = { '.': null, S: '#4c535a', W: '#f5c95c', K: '#808d96', D: '#26313a', R: '#4a535b', X: '#f2dfb6', Q: '#8d5f33', E: '#e0362c' };
+const MINICOL = { '.': null, V: '#8a4f3a', S: '#4c535a', W: '#f5c95c', K: '#808d96', D: '#26313a', R: '#4a535b', X: '#f2dfb6', Q: '#8d5f33', E: '#e0362c' };
 function drawMiniKitchen(k, x, y, cs) {
   rr(x - 6, y - 6, COLS * cs + 12, ROWS * cs + 12, 8, '#0b1117');
   for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
@@ -2033,43 +2238,60 @@ function drawMiniKitchen(k, x, y, cs) {
     if (CRATE[t]) circ(x + c * cs + cs / 2, y + r * cs + cs / 2, cs * 0.3, BITS[CRATE[t]][0]);
   }
   for (const [c, r, kind] of k.vessels) circ(x + c * cs + cs / 2, y + r * cs + cs / 2, cs * 0.36, kind === 'pot' ? '#b4bec7' : '#30363b');
+  for (const [c0, r0, c1, r1] of k.ice || []) for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) if (k.layout[r][c] === '.') { ctx.fillStyle = 'rgba(190,228,250,.9)'; ctx.fillRect(x + c * cs, y + r * cs, cs, cs); }
+  (k.portals || []).forEach((q, i) => { circ(x + q[0] * cs + cs / 2, y + q[1] * cs + cs / 2, cs * 0.42, PORTCOL[i % 2][2]); circ(x + q[2] * cs + cs / 2, y + q[3] * cs + cs / 2, cs * 0.42, PORTCOL[i % 2][2]); });
 }
+const mapPos = i => { const g = Math.floor(i / 5), j = i % 5; return [g % 2 ? 1590 - j * 315 : 330 + j * 315, 238 + g * 122]; };
+const kTags = k => [k.shifts && 'Shifts', k.ice && 'Ice', k.portals && 'Portals', k.layout.some(r => /[<>^v]/.test(r)) && 'Belt'].filter(Boolean);
 function drawSelect() {
   ctx.fillStyle = 'rgba(10,15,22,.62)'; ctx.fillRect(0, 0, W, H);
   drawFloaters();
-  panel(150, 50, 1620, 980);
-  titleText('Pick a kitchen', 960, 128, 76);
-  const cw = 290, gap = 18, x0 = 960 - (KITCHENS.length * cw + (KITCHENS.length - 1) * gap) / 2;
+  panel(150, 40, 1620, 1000);
+  titleText('Pick a kitchen', 960, 108, 64);
+  // the map: three regions, a winding path, one stop per kitchen
+  REGIONS.forEach((g, gi) => {
+    const y = 178 + gi * 122;
+    rr(196, y, 1528, 114, 20, g.edge); rr(196, y, 1528, 108, 20, g.band);
+    ctx.save(); ctx.beginPath(); ctx.roundRect(196, y, 1528, 108, 20); ctx.clip();
+    if (gi === 0) for (let k = 0; k < 9; k++) { const hx = 260 + k * 175, hy = y + 92; rr(hx - 18, hy - 22, 36, 26, 3, 'rgba(120,150,90,.25)'); ctx.fillStyle = 'rgba(120,150,90,.25)'; ctx.beginPath(); ctx.moveTo(hx - 22, hy - 22); ctx.lineTo(hx, hy - 40); ctx.lineTo(hx + 22, hy - 22); ctx.fill(); }
+    if (gi === 1) { ctx.strokeStyle = 'rgba(70,130,170,.25)'; ctx.lineWidth = 3; for (let k = 0; k < 3; k++) { ctx.beginPath(); for (let x = 196; x <= 1724; x += 10) ctx.lineTo(x, y + 30 + k * 30 + Math.sin(x / 40 + clock * 1.5 + k) * 5); ctx.stroke(); } }
+    if (gi === 2) for (let k = 0; k < 8; k++) { const mx = 250 + k * 205, my = y + 108; ctx.fillStyle = 'rgba(130,150,170,.22)'; ctx.beginPath(); ctx.moveTo(mx - 90, my); ctx.lineTo(mx, my - 80); ctx.lineTo(mx + 90, my); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.beginPath(); ctx.moveTo(mx - 22, my - 56); ctx.lineTo(mx, my - 80); ctx.lineTo(mx + 22, my - 56); ctx.fill(); }
+    ctx.restore();
+    txt(g.name.toUpperCase(), gi % 2 ? 1700 : 220, y + 18, 16, 'rgba(42,57,76,.55)', gi % 2 ? 'right' : 'left', 800);
+  });
+  ctx.strokeStyle = 'rgba(90,70,40,.45)'; ctx.lineWidth = 7; ctx.setLineDash([4, 14]); ctx.lineCap = 'round';
+  ctx.beginPath(); KITCHENS.forEach((k, i) => { const [x, y] = mapPos(i); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.stroke();
+  ctx.setLineDash([]); ctx.lineCap = 'butt';
   KITCHENS.forEach((k, i) => {
-    const sel = i === selIdx, open = unlocked(i), pr = prog(k.id);
-    const x = x0 + i * (cw + gap), y = 205 - (sel ? 10 + Math.sin(clock * 3) * 3 : 0), h = 330;
-    rr(x, y + 8, cw, h, 20, 'rgba(0,0,0,.25)');
-    rr(x, y, cw, h, 20, sel ? '#30425a' : '#e9e1cf');
-    drawMiniKitchen(k, x + 17, y + 22, 16);
-    txt(k.name, x + cw / 2, y + 204, 30, sel ? '#fff' : '#2a394c');
-    if (k.shifts) { rr(x + cw - 112, y + 8, 100, 28, 14, '#ffd23f'); txt('Shifts!', x + cw - 62, y + 23, 17, '#17202c'); }
-    for (let s2 = 0; s2 < 3; s2++) drawStar(x + cw / 2 + (s2 - 1) * 46, y + 254, 18, s2 < pr.stars);
-    txt(!open ? 'Locked' : pr.best ? 'Best: ' + pr.best : 'Not played yet', x + cw / 2, y + 300, 20, sel ? '#c9d3dd' : '#8a7b63', 'center', 600);
-    if (!open) {
-      rr(x + 11, y + 16, cw - 22, 156, 10, 'rgba(23,32,44,.74)');
-      rr(x + cw / 2 - 26, y + 92, 52, 42, 8, '#ffd23f');
-      ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 8; ctx.beginPath(); ctx.arc(x + cw / 2, y + 92, 17, Math.PI, 0); ctx.stroke();
-      circ(x + cw / 2, y + 111, 6, '#5a3d07');
-    }
-    if (sel) { ctx.strokeStyle = '#ff8a4d'; ctx.lineWidth = 6; ctx.beginPath(); ctx.roundRect(x - 3, y - 3, cw + 6, h + 6, 22); ctx.stroke(); }
+    const [x, y0] = mapPos(i), sel = i === selIdx, open = unlocked(i), pr = prog(k.id);
+    const y = y0 - (sel ? 6 + Math.sin(clock * 4) * 4 : 0);
+    if (sel) { ctx.globalCompositeOperation = 'lighter'; glow(x, y, 80, '255,160,80', 0.5); ctx.globalCompositeOperation = 'source-over'; }
+    circ(x, y + 5, 33, 'rgba(0,0,0,.25)');
+    circ(x, y, 33, sel ? '#ff8a4d' : open ? '#2a394c' : '#9aa3ab');
+    circ(x, y, 27, sel ? '#30425a' : open ? k.wall[0] : '#c3c9ce');
+    if (open) txt(String(i + 1), x, y + 1, 28, '#fff');
+    else { rr(x - 11, y - 3, 22, 17, 4, '#5f6870'); ctx.strokeStyle = '#5f6870'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(x, y - 4, 7, Math.PI, 0); ctx.stroke(); }
+    for (let s2 = 0; s2 < 3; s2++) drawStar(x + (s2 - 1) * 22, y + 46, 9, s2 < pr.stars);
+    const tags = kTags(k);
+    if (tags.length) { const tw = tags[0].length * 9 + 18; rr(x + 20, y - 44, tw, 22, 11, '#ffd23f'); txt(tags[0], x + 20 + tw / 2, y - 33, 13, '#17202c'); }
   });
+  // details of the chosen kitchen
   const k = KITCHENS[selIdx], open = unlocked(selIdx);
-  txt(k.name, 240, 610, 44, '#2a394c', 'left');
-  txt(k.blurb, 240, 660, 25, '#6b5d48', 'left', 600);
-  const th = k.stars[joined.length === 1 ? 0 : 1];
-  txt('Stars at ' + th.join(' / ') + ' points   ·   ' + Math.round(k.time / 60 * 10) / 10 + ' minute round', 1680, 610, 22, '#8a7b63', 'right', 600);
+  txt(k.name, 240, 600, 42, '#2a394c', 'left');
+  wrapText(k.blurb, 240, 645, 1180, 23, '#6b5d48');
   k.recipes.forEach((r, j) => {
-    const cx = 240 + (j % 3) * 490, cy = 745 + Math.floor(j / 3) * 92;
+    const cx = 240 + (j % 3) * 410, cy = 752 + Math.floor(j / 3) * 92;
     drawPlate({ items: RECIPES[r].items }, cx + 38, cy, 0.95);
-    txt(RECIPES[r].name, cx + 88, cy - 18, 26, '#2a394c', 'left');
-    wrapText(RECIPES[r].how, cx + 88, cy + 14, 380, 18, '#6b5d48');
+    txt(RECIPES[r].name, cx + 88, cy - 20, 24, '#2a394c', 'left');
+    wrapText(RECIPES[r].how, cx + 88, cy + 10, 290, 16, '#6b5d48');
   });
-  const fy = 975;
+  drawMiniKitchen(k, 1500, 590, 14);
+  const th = k.stars[joined.length === 1 ? 0 : 1];
+  txt('Stars at ' + th.join(' / '), 1612, 752, 21, '#8a7b63', 'center', 600);
+  txt(Math.round(k.time / 60 * 10) / 10 + ' minute round', 1612, 782, 21, '#8a7b63', 'center', 600);
+  const tags = kTags(k);
+  tags.forEach((tg, j) => { const tw = tg.length * 11 + 24, tx = 1612 - (tags.length - 1) * 50 + j * 100; rr(tx - tw / 2, 806, tw, 28, 14, '#ffd23f'); txt(tg + '!', tx, 821, 16, '#17202c'); });
+  const fy = 985;
   if (open) { btn(760, fy, 'A', 24); txt('Start cooking', 795, fy + 2, 32, '#2a394c', 'left'); }
   else txt('Earn a star in ' + KITCHENS[selIdx - 1].name + ' to unlock', 860, fy + 2, 28, '#b5651d', 'center', 700);
   btn(1120, fy, 'B', 24); txt('Back', 1155, fy + 2, 32, '#2a394c', 'left');
@@ -2150,6 +2372,7 @@ function render() {
   if (shake > 0 && state === 'play') ctx.translate((Math.random() - 0.5) * shake * 18, (Math.random() - 0.5) * shake * 18);
   ctx.drawImage(bg, 0, 0);
   drawTiles();
+  drawPortals();
   drawParts(0);
   for (const f of floorItems) { ell(f.x, f.y + 14, 26, 9, 'rgba(0,0,0,.22)'); drawItem(f.it, f.x, f.y, 0.8); }
   [...players].sort((a, b) => a.y - b.y).forEach(drawPlayer);
@@ -2191,7 +2414,7 @@ window.__game = {
   get players() { return players; }, get grid() { return grid; }, get orders() { return orders; }, set orders(v) { orders = v; },
   get score() { return score; }, set score(v) { score = v; }, get timeLeft() { return timeLeft; }, set timeLeft(v) { timeLeft = v; },
   get joined() { return joined; }, keys, T, step(dt) { update(dt); render(); }, GX, GY, TS, rack: () => rack, ret: () => ret,
-  get kitchen() { return kIdx; }, get countT() { return countT; }, get streak() { return streak; }, get shiftIdx() { return shiftIdx; }, set shiftIdx(v) { shiftIdx = v; }, get shiftWarn() { return shiftWarn; }, get layout() { return LAYOUT; }, set streak(v) { streak = v; }, get flying() { return flying; }, get floorItems() { return floorItems; }, setKitchen(i) { kIdx = i; newLevel(); }, KITCHENS, RECIPES, ING, BELT_T,
+  get kitchen() { return kIdx; }, get countT() { return countT; }, get streak() { return streak; }, get shiftIdx() { return shiftIdx; }, set shiftIdx(v) { shiftIdx = v; }, get shiftWarn() { return shiftWarn; }, get layout() { return LAYOUT; }, set streak(v) { streak = v; }, get flying() { return flying; }, get floorItems() { return floorItems; }, setKitchen(i) { kIdx = i; newLevel(); }, onIce: (c, r) => onIce(c, r), PIES, render: () => { render(); drawSelect(); }, KITCHENS, RECIPES, ING, BELT_T,
   get looks() { return looks; }, get progress() { return progress; }, set progress(v) { progress = v; },
   get selIdx() { return selIdx; }, get newUnlock() { return newUnlock; }, nav,
 };
