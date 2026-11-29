@@ -1,0 +1,408 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}</style>
+</head>
+<body>
+<title>Couch Kitchen Controller Check</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito+Sans:wght@400;600;800&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: one TV-sized screen. Status banner on top, two player stations side by side, a shared kitchen floor below, diagnostics at the foot. Single deliberate dark look (read from the couch). */
+:root {
+  --bg: #17202c;
+  --tile: #1d2836;
+  --panel: #223042;
+  --line: #34465c;
+  --fg: #f3efe6;
+  --muted: #a9b4c2;
+  --p1: #ff7a52;
+  --p2: #4fc3f7;
+  --good: #6fdc8c;
+  --warn: #ffcf5a;
+  --bad: #ff6b6b;
+  --display: "Fredoka", "Trebuchet MS", system-ui, sans-serif;
+  --body: "Nunito Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", Consolas, ui-monospace, monospace;
+  color-scheme: dark;
+}
+html, body { height: 100%; }
+body {
+  background:
+    repeating-conic-gradient(var(--tile) 0 25%, var(--bg) 0 50%) 0 0 / 56px 56px;
+  background-color: var(--bg);
+  color: var(--fg);
+  font-family: var(--body);
+  font-size: clamp(15px, 1.15vw, 20px);
+  line-height: 1.45;
+}
+.wrap {
+  max-width: 1500px;
+  margin: 0 auto;
+  padding-block: 20px 32px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid;
+  gap: 18px;
+}
+h1, h2 { font-family: var(--display); margin: 0; text-wrap: balance; letter-spacing: 0.01em; }
+h1 { font-size: clamp(26px, 2.6vw, 44px); font-weight: 700; }
+.eyebrow { font-family: var(--display); text-transform: uppercase; letter-spacing: 0.12em; font-size: 0.78em; color: var(--muted); font-weight: 600; }
+
+.status {
+  background: var(--panel);
+  border: 2px solid var(--line);
+  border-radius: 18px;
+  padding: 18px 22px;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 18px;
+  align-items: center;
+}
+.status .dot { width: 22px; height: 22px; border-radius: 50%; background: var(--warn); grid-row: span 2; box-shadow: 0 0 0 6px color-mix(in srgb, var(--warn) 25%, transparent); }
+.status[data-state="good"] { border-color: var(--good); }
+.status[data-state="good"] .dot { background: var(--good); box-shadow: 0 0 0 6px color-mix(in srgb, var(--good) 25%, transparent); }
+.status[data-state="bad"] { border-color: var(--bad); }
+.status[data-state="bad"] .dot { background: var(--bad); box-shadow: 0 0 0 6px color-mix(in srgb, var(--bad) 25%, transparent); }
+.status p { margin: 0; color: var(--muted); max-width: 75ch; }
+.status h1 { font-size: clamp(22px, 2.1vw, 36px); }
+
+.note {
+  border-left: 5px solid var(--warn);
+  background: color-mix(in srgb, var(--warn) 10%, var(--panel));
+  padding: 12px 16px;
+  border-radius: 0 12px 12px 0;
+}
+.note p { margin: 0; }
+
+.stations { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 18px; }
+.station {
+  background: var(--panel);
+  border: 3px solid var(--line);
+  border-radius: 18px;
+  padding: 16px 18px 18px;
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.station.joined.p1 { border-color: var(--p1); }
+.station.joined.p2 { border-color: var(--p2); }
+.station header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.station h2 { font-size: clamp(22px, 1.9vw, 32px); }
+.p1 h2 { color: var(--p1); }
+.p2 h2 { color: var(--p2); }
+.chip { font-family: var(--display); font-weight: 600; font-size: 0.85em; padding: 3px 12px; border-radius: 999px; background: var(--bg); color: var(--muted); border: 1px solid var(--line); }
+.joined .chip { color: var(--bg); background: var(--good); border-color: var(--good); }
+.lost .chip { color: var(--bg); background: var(--bad); border-color: var(--bad); }
+.station canvas { width: 100%; aspect-ratio: 300 / 215; max-width: 100%; display: block; }
+.meta { font-family: var(--mono); font-size: 0.78em; color: var(--muted); overflow-wrap: anywhere; min-width: 0; }
+.pressed { font-family: var(--display); font-size: 1.05em; min-height: 1.5em; }
+
+.floor { background: var(--panel); border: 2px solid var(--line); border-radius: 18px; padding: 16px 18px 18px; display: grid; gap: 10px; }
+.floor p { margin: 0; color: var(--muted); }
+#floor { width: 100%; aspect-ratio: 16 / 5; max-width: 100%; display: block; border-radius: 12px; }
+
+details { background: var(--panel); border: 2px solid var(--line); border-radius: 14px; padding: 12px 18px; }
+summary { cursor: pointer; font-family: var(--display); font-weight: 600; }
+summary:focus-visible { outline: 3px solid var(--p2); outline-offset: 4px; border-radius: 6px; }
+.diag { display: grid; grid-template-columns: max-content 1fr; gap: 6px 18px; margin: 12px 0 4px; font-family: var(--mono); font-size: 0.8em; }
+.diag dt { color: var(--muted); }
+.diag dd { margin: 0; overflow-wrap: anywhere; min-width: 0; }
+@media (max-width: 520px) { .diag { grid-template-columns: 1fr; } .diag dd { margin-bottom: 6px; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+
+<div class="wrap">
+  <div class="eyebrow">Couch Kitchen · controller check</div>
+
+  <section class="status" id="status" data-state="wait" aria-live="polite">
+    <span class="dot" aria-hidden="true"></span>
+    <h1 id="statusTitle">Press a button on each controller</h1>
+    <p id="statusText">On Xbox: first hold the Menu button (three lines) until a menu opens, choose "Use game controls", then press A on each controller.</p>
+  </section>
+
+  <div class="note" id="cursorNote" hidden>
+    <p><strong>The controller also seems to be moving the browser's mouse cursor.</strong> If the cooks move too, the game can still work, but the cursor would wander across the screen while you play. Tell Claude what you saw.</p>
+  </div>
+
+  <div class="stations">
+    <article class="station p1" id="st0">
+      <header><h2>Player 1</h2><span class="chip" id="chip0">Not joined</span></header>
+      <canvas id="pad0" width="600" height="430" aria-label="Player 1 controller"></canvas>
+      <div class="pressed" id="pressed0">Press any button</div>
+      <div class="meta" id="meta0">No controller yet</div>
+    </article>
+    <article class="station p2" id="st1">
+      <header><h2>Player 2</h2><span class="chip" id="chip1">Not joined</span></header>
+      <canvas id="pad1" width="600" height="430" aria-label="Player 2 controller"></canvas>
+      <div class="pressed" id="pressed1">Press any button</div>
+      <div class="meta" id="meta1">No controller yet</div>
+    </article>
+  </div>
+
+  <section class="floor">
+    <h2 style="font-size:clamp(20px,1.7vw,28px)">Kitchen floor</h2>
+    <p>Move your cook with the left stick or the d-pad. Hold A to chop. If both cooks move at the same time, the game will work on this screen.</p>
+    <canvas id="floor" width="1600" height="500" aria-label="Two cooks on a kitchen floor"></canvas>
+  </section>
+
+  <details>
+    <summary>Details for Claude</summary>
+    <dl class="diag" id="diag"></dl>
+  </details>
+</div>
+
+<script>
+(function () {
+  const BTN = ['A','B','X','Y','LB','RB','LT','RT','View','Menu','L-stick','R-stick','Up','Down','Left','Right','Xbox'];
+  const COLORS = ['#ff7a52', '#4fc3f7'];
+  const FACE = { 0: '#5fd16f', 1: '#ff5c5c', 2: '#4f8dff', 3: '#ffd23f' };
+
+  // Old Edge on Xbox used this switch to stop the controller acting as a mouse. Harmless elsewhere.
+  try { if ('gamepadInputEmulation' in navigator) navigator.gamepadInputEmulation = 'gamepad'; } catch (e) {}
+
+  const state = {
+    api: typeof navigator.getGamepads === 'function',
+    blocked: null,
+    slots: [null, null],          // gamepad index per player, in order of first button press
+    seen: {},                     // index -> id
+    events: [],
+    pointerWhileStick: 0,
+    cooks: [{ x: 420, y: 250, chop: 0 }, { x: 1180, y: 250, chop: 0 }],
+    lastT: performance.now(),
+  };
+
+  let lastPointer = 0;
+  addEventListener('pointermove', () => { lastPointer = performance.now(); }, { passive: true });
+  addEventListener('mousemove', () => { lastPointer = performance.now(); }, { passive: true });
+  addEventListener('gamepadconnected', e => log('connected #' + e.gamepad.index + ' ' + e.gamepad.id));
+  addEventListener('gamepaddisconnected', e => log('disconnected #' + e.gamepad.index));
+
+  function log(s) { state.events.unshift(new Date().toLocaleTimeString() + '  ' + s); state.events.length = Math.min(state.events.length, 8); }
+
+  function readPads() {
+    if (!state.api) return [];
+    try {
+      const list = navigator.getGamepads();
+      state.blocked = false;
+      return Array.from(list || []).filter(Boolean);
+    } catch (e) {
+      if (state.blocked !== true) log('getGamepads threw: ' + e.name + ': ' + e.message);
+      state.blocked = true;
+      state.blockErr = e.name + ': ' + e.message;
+      return [];
+    }
+  }
+
+  const anyPressed = gp => gp.buttons.some(b => b.pressed || b.value > 0.5);
+
+  function frame(t) {
+    const dt = Math.min(0.05, (t - state.lastT) / 1000); state.lastT = t;
+    const pads = readPads();
+    const byIndex = {};
+    pads.forEach(gp => { byIndex[gp.index] = gp; state.seen[gp.index] = gp.id; });
+
+    // Join: first button press claims the next free player slot.
+    pads.forEach(gp => {
+      if (state.slots.includes(gp.index)) return;
+      if (!anyPressed(gp)) return;
+      const free = state.slots.indexOf(null);
+      if (free !== -1) { state.slots[free] = gp.index; log('Player ' + (free + 1) + ' joined with #' + gp.index); }
+    });
+
+    let stickActive = false;
+    for (let p = 0; p < 2; p++) {
+      const idx = state.slots[p];
+      const gp = idx == null ? null : byIndex[idx];
+      drawPad(p, gp);
+      updateStation(p, idx, gp);
+      if (gp) {
+        const ax = gp.axes;
+        let mx = Math.abs(ax[0]) > 0.2 ? ax[0] : 0;
+        let my = Math.abs(ax[1]) > 0.2 ? ax[1] : 0;
+        const b = gp.buttons;
+        if (b[14] && b[14].pressed) mx = -1;
+        if (b[15] && b[15].pressed) mx = 1;
+        if (b[12] && b[12].pressed) my = -1;
+        if (b[13] && b[13].pressed) my = 1;
+        if (mx || my) stickActive = true;
+        const c = state.cooks[p];
+        c.x = Math.max(60, Math.min(1540, c.x + mx * 520 * dt));
+        c.y = Math.max(70, Math.min(440, c.y + my * 520 * dt));
+        c.chop = b[0] && b[0].pressed ? c.chop + dt : 0;
+      }
+    }
+    if (stickActive && t - lastPointer < 120) {
+      state.pointerWhileStick++;
+      if (state.pointerWhileStick > 20) document.getElementById('cursorNote').hidden = false;
+    }
+    drawFloor(t);
+    updateStatus(pads);
+    updateDiag(pads);
+    requestAnimationFrame(frame);
+  }
+
+  function updateStation(p, idx, gp) {
+    const st = document.getElementById('st' + p);
+    const chip = document.getElementById('chip' + p);
+    const pressed = document.getElementById('pressed' + p);
+    const meta = document.getElementById('meta' + p);
+    st.classList.toggle('joined', !!gp);
+    st.classList.toggle('lost', idx != null && !gp);
+    if (idx == null) { chip.textContent = 'Not joined'; pressed.textContent = p === 0 ? 'Press any button' : 'Press a button on the other controller'; meta.textContent = 'No controller yet'; return; }
+    if (!gp) { chip.textContent = 'Disconnected'; pressed.textContent = 'Controller went away. Press a button to reconnect.'; return; }
+    chip.textContent = 'Joined';
+    const names = gp.buttons.map((b, i) => (b.pressed || b.value > 0.5) ? (BTN[i] || 'Button ' + i) : null).filter(Boolean);
+    pressed.textContent = names.length ? 'Pressing: ' + names.join(' + ') : 'Ready';
+    meta.textContent = '#' + gp.index + ' · ' + gp.id + ' · mapping: ' + (gp.mapping || 'none');
+  }
+
+  function updateStatus(pads) {
+    const box = document.getElementById('status');
+    const title = document.getElementById('statusTitle');
+    const text = document.getElementById('statusText');
+    const joined = state.slots.filter(i => i != null).length;
+    let s = 'wait', h, d;
+    if (!state.api) { s = 'bad'; h = "This browser can't read game controllers"; d = 'The Gamepad API is missing here. The game would need a computer connected to the TV.'; }
+    else if (state.blocked) { s = 'bad'; h = 'Controller access is blocked on this page'; d = 'The browser refused to share controllers with this page (' + state.blockErr + '). That may be how the page is hosted, not the Xbox itself. Tell Claude this message.'; }
+    else if (joined === 0) { h = 'Press a button on each controller'; d = pads.length ? 'A controller is visible. Press A on it to join as Player 1.' : 'On Xbox: first hold the Menu button (three lines) until a menu opens, choose "Use game controls", then press A on each controller.'; }
+    else if (joined === 1) { h = 'Player 1 is in. Now the second controller'; d = 'Press A on the other controller. If nothing happens, check that it is switched on and paired with this console or computer.'; }
+    else { s = 'good'; h = 'Both controllers work as separate players'; d = 'Move both cooks at once on the kitchen floor below. If they move independently, the game can run right here.'; }
+    box.dataset.state = s;
+    if (title.textContent !== h) title.textContent = h;
+    if (text.textContent !== d) text.textContent = d;
+  }
+
+  let diagT = 0;
+  function updateDiag(pads) {
+    const now = performance.now(); if (now - diagT < 500) return; diagT = now;
+    const rows = [
+      ['Browser', navigator.userAgent],
+      ['Gamepad API', state.api ? 'yes' : 'no'],
+      ['Blocked', state.blocked == null ? 'not checked yet' : (state.blocked ? 'yes: ' + state.blockErr : 'no')],
+      ['Input emulation', 'gamepadInputEmulation' in navigator ? String(navigator.gamepadInputEmulation) : 'not present'],
+      ['In a frame', window.top !== window ? 'yes' : 'no'],
+      ['Controllers seen', Object.keys(state.seen).length ? Object.entries(state.seen).map(([i, id]) => '#' + i + ' ' + id).join(' | ') : 'none'],
+      ['Visible now', String(pads.length)],
+      ['Players', state.slots.map((s, i) => 'P' + (i + 1) + '=' + (s == null ? '-' : '#' + s)).join('  ')],
+      ['Cursor moved with stick', String(state.pointerWhileStick)],
+      ['Events', state.events.join(' | ') || 'none'],
+    ];
+    const dl = document.getElementById('diag');
+    dl.replaceChildren(...rows.flatMap(([k, v]) => { const dt = document.createElement('dt'); dt.textContent = k; const dd = document.createElement('dd'); dd.textContent = v; return [dt, dd]; }));
+  }
+
+  // ---- drawing ----
+  function drawPad(p, gp) {
+    const cv = document.getElementById('pad' + p);
+    const ctx = cv.getContext('2d');
+    const s = cv.width / 300;
+    ctx.setTransform(s, 0, 0, s, 0, 0);
+    ctx.clearRect(0, 0, 300, 215);
+    const col = COLORS[p];
+    const on = i => gp && gp.buttons[i] && (gp.buttons[i].pressed || gp.buttons[i].value > 0.5);
+    const val = i => gp && gp.buttons[i] ? gp.buttons[i].value : 0;
+    const ax = i => gp && gp.axes[i] != null ? gp.axes[i] : 0;
+    const dim = gp ? 1 : 0.45;
+    ctx.globalAlpha = dim;
+
+    // triggers (fill shows how far pulled)
+    [[6, 46], [7, 194]].forEach(([i, x]) => {
+      ctx.fillStyle = '#2b3a4e'; rr(ctx, x, 6, 60, 14, 6); ctx.fill();
+      ctx.fillStyle = col; rr(ctx, x, 6, 60 * val(i), 14, 6); ctx.fill();
+      label(ctx, i === 6 ? 'LT' : 'RT', x + 30, 13, 9, '#f3efe6');
+    });
+    // bumpers
+    [[4, 40], [5, 188]].forEach(([i, x]) => {
+      ctx.fillStyle = on(i) ? col : '#3a4d66'; rr(ctx, x, 26, 72, 14, 7); ctx.fill();
+      label(ctx, i === 4 ? 'LB' : 'RB', x + 36, 33, 9, on(i) ? '#17202c' : '#f3efe6');
+    });
+    // body
+    ctx.fillStyle = '#e9e4d8';
+    ctx.beginPath();
+    ctx.moveTo(60, 44); ctx.lineTo(240, 44);
+    ctx.bezierCurveTo(285, 44, 298, 120, 292, 175);
+    ctx.bezierCurveTo(288, 212, 248, 214, 232, 188);
+    ctx.lineTo(206, 150); ctx.lineTo(94, 150); ctx.lineTo(68, 188);
+    ctx.bezierCurveTo(52, 214, 12, 212, 8, 175);
+    ctx.bezierCurveTo(2, 120, 15, 44, 60, 44);
+    ctx.fill();
+    ctx.lineWidth = 4; ctx.strokeStyle = col; ctx.stroke();
+
+    // Xbox / view / menu
+    circle(ctx, 150, 66, 10, on(16) ? col : '#c9c2b2');
+    circle(ctx, 128, 92, 6, on(8) ? col : '#9a9384');
+    circle(ctx, 172, 92, 6, on(9) ? col : '#9a9384');
+
+    // sticks
+    stick(ctx, 72, 92, ax(0), ax(1), on(10), col);
+    stick(ctx, 190, 130, ax(2), ax(3), on(11), col);
+
+    // d-pad
+    const dx = 110, dy = 130;
+    ctx.fillStyle = '#4a4f5a'; rr(ctx, dx - 7, dy - 22, 14, 44, 3); ctx.fill(); rr(ctx, dx - 22, dy - 7, 44, 14, 3); ctx.fill();
+    ctx.fillStyle = col;
+    if (on(12)) { rr(ctx, dx - 7, dy - 22, 14, 15, 3); ctx.fill(); }
+    if (on(13)) { rr(ctx, dx - 7, dy + 7, 14, 15, 3); ctx.fill(); }
+    if (on(14)) { rr(ctx, dx - 22, dy - 7, 15, 14, 3); ctx.fill(); }
+    if (on(15)) { rr(ctx, dx + 7, dy - 7, 15, 14, 3); ctx.fill(); }
+
+    // face buttons
+    [[3, 232, 70, 'Y'], [2, 212, 92, 'X'], [1, 252, 92, 'B'], [0, 232, 114, 'A']].forEach(([i, x, y, t]) => {
+      circle(ctx, x, y, 11, on(i) ? FACE[i] : '#3b3f48');
+      label(ctx, t, x, y + 0.5, 11, on(i) ? '#17202c' : FACE[i]);
+    });
+    ctx.globalAlpha = 1;
+  }
+
+  function stick(ctx, x, y, ax, ay, pressed, col) {
+    circle(ctx, x, y, 19, '#4a4f5a');
+    circle(ctx, x + ax * 9, y + ay * 9, 13, pressed ? col : '#2f333b');
+    if (Math.abs(ax) > 0.15 || Math.abs(ay) > 0.15) { ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x + ax * 9, y + ay * 9, 13, 0, Math.PI * 2); ctx.stroke(); }
+  }
+  function circle(ctx, x, y, r, f) { ctx.fillStyle = f; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); }
+  function rr(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, Math.max(0, w), h, r) : ctx.rect(x, y, Math.max(0, w), h); }
+  function label(ctx, t, x, y, size, f) { ctx.fillStyle = f; ctx.font = '700 ' + size + 'px Fredoka, "Trebuchet MS", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t, x, y); }
+
+  function drawFloor(t) {
+    const cv = document.getElementById('floor');
+    const ctx = cv.getContext('2d');
+    const W = 1600, H = 500, T = 100;
+    for (let y = 0; y < H; y += T) for (let x = 0; x < W; x += T) {
+      ctx.fillStyle = ((x + y) / T) % 2 ? '#2a3a4f' : '#324560';
+      ctx.fillRect(x, y, T, T);
+    }
+    // a counter along the top
+    ctx.fillStyle = '#8a6a4a'; ctx.fillRect(0, 0, W, 34);
+    ctx.fillStyle = '#a7835d'; ctx.fillRect(0, 26, W, 8);
+    for (let p = 0; p < 2; p++) {
+      const c = state.cooks[p];
+      const joined = state.slots[p] != null;
+      ctx.globalAlpha = joined ? 1 : 0.35;
+      // shadow
+      ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(c.x, c.y + 38, 40, 12, 0, 0, Math.PI * 2); ctx.fill();
+      // body
+      circle(ctx, c.x, c.y, 40, COLORS[p]);
+      // chef hat
+      circle(ctx, c.x - 16, c.y - 44, 16, '#f7f4ec'); circle(ctx, c.x + 16, c.y - 44, 16, '#f7f4ec'); circle(ctx, c.x, c.y - 54, 19, '#f7f4ec');
+      ctx.fillStyle = '#f7f4ec'; ctx.fillRect(c.x - 24, c.y - 44, 48, 16);
+      label(ctx, 'P' + (p + 1), c.x, c.y + 4, 30, '#17202c');
+      if (c.chop > 0) {
+        const k = (Math.sin(c.chop * 28) + 1) / 2;
+        ctx.strokeStyle = '#f7f4ec'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(c.x + 50, c.y - 20 + k * 30); ctx.lineTo(c.x + 84, c.y - 34 + k * 30); ctx.stroke();
+        label(ctx, 'chop!', c.x, c.y - 92, 26, '#ffd23f');
+      }
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  requestAnimationFrame(frame);
+})();
+</script>
+
+</body>
+</html>
