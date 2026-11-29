@@ -2027,10 +2027,19 @@ function drawCounter(c, t, x, y, r, col) {
   const g = c.createLinearGradient(x, y, x, y + th); g.addColorStop(0, a); g.addColorStop(1, b);
   c.fillStyle = g; c.fillRect(x, y, TS, th);
   if (wood) {
-    c.strokeStyle = 'rgba(110,60,20,.18)'; c.lineWidth = 2;
-    for (let k = 1; k < 4; k++) { c.beginPath(); c.moveTo(x, y + k * th / 4); c.lineTo(x + TS, y + k * th / 4); c.stroke(); }
-    c.strokeStyle = 'rgba(110,60,20,.12)';
-    for (let k = 0; k < 4; k++) { const gx = x + srnd() * TS, gy = y + srnd() * th; c.beginPath(); c.moveTo(gx, gy); c.quadraticCurveTo(gx + 10, gy - 3, gx + 22, gy); c.stroke(); }
+    const hsh = (a1, a2) => { const v = Math.sin(a1 * 127.1 + a2 * 311.7 + kIdx * 74.7) * 43758.5453; return v - Math.floor(v); };
+    const ph2 = th / 4;
+    for (let k = 0; k < 4; k++) {
+      const py2 = y + k * ph2, tint = hsh(r * 4 + k, 3) - 0.5;
+      c.fillStyle = tint > 0 ? 'rgba(255,235,200,' + (tint * 0.28).toFixed(3) + ')' : 'rgba(90,45,15,' + (-tint * 0.22).toFixed(3) + ')';
+      c.fillRect(x, py2, TS, ph2);
+      c.strokeStyle = 'rgba(120,65,25,.16)'; c.lineWidth = 1.2;
+      for (let q = 0; q < 2; q++) { const gy = py2 + ph2 * (0.3 + q * 0.4) + (hsh(r * 4 + k, q + col * 7) - 0.5) * 4, wv = hsh(k + q, r) * 6.28;
+        c.beginPath(); c.moveTo(x, gy + Math.sin(wv + col * 1.7) * 1.5); c.bezierCurveTo(x + 33, gy + Math.sin(wv + col * 1.7 + 1) * 2.5, x + 66, gy + Math.sin(wv + col * 1.7 + 2) * 2.5, x + TS, gy + Math.sin(wv + col * 1.7 + 3) * 1.5); c.stroke(); }
+      if (hsh(col * 5 + k, r * 3) < 0.4) { const jx = x + 15 + hsh(col, k + r) * 70; c.fillStyle = 'rgba(90,45,15,.28)'; c.fillRect(jx, py2 + 1, 2, ph2 - 2); c.fillStyle = 'rgba(255,240,215,.22)'; c.fillRect(jx + 2, py2 + 1, 1, ph2 - 2); }
+      if (hsh(col * 3 + k, r * 5 + 1) < 0.08) { const kx = x + 20 + hsh(k, col) * 60, ky = py2 + ph2 / 2; c.fillStyle = 'rgba(100,50,18,.35)'; c.beginPath(); c.ellipse(kx, ky, 5, 2.5, 0, 0, 7); c.fill(); }
+      if (k) { c.fillStyle = 'rgba(90,45,15,.22)'; c.fillRect(x, py2 - 1, TS, 1.5); c.fillStyle = 'rgba(255,240,215,.18)'; c.fillRect(x, py2 + 0.5, TS, 1); }
+    }
   } else {
     c.fillStyle = 'rgba(255,255,255,.08)'; c.fillRect(x, y + 4, TS, th * 0.35);
     if (t === 'S' || t === 'K' || t === 'R') { c.fillStyle = 'rgba(255,255,255,.05)'; for (let k = 0; k < 14; k++) c.fillRect(x, y + 4 + srnd() * (th - 8), TS, 1); }
@@ -2652,7 +2661,11 @@ function drawPlayer(p) {
   ctx.save(); ctx.beginPath(); ctx.ellipse(0, 0, 33, 36, 0, 0, Math.PI * 2); ctx.clip();
   drawPattern(look.pat || 0, col, dark, light, behind);
   if (!behind) drawOutfit(look.outfit, dark);
+  { const sg = ctx.createRadialGradient(10, 22, 6, 4, 10, 46); sg.addColorStop(0, 'rgba(0,0,0,0)'); sg.addColorStop(0.55, 'rgba(0,0,0,0)'); sg.addColorStop(1, 'rgba(15,20,30,.28)'); ctx.fillStyle = sg; ctx.fillRect(-34, -37, 68, 74);
+    const hg = ctx.createRadialGradient(-12, -16, 0, -12, -16, 26); hg.addColorStop(0, 'rgba(255,255,255,.3)'); hg.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = hg; ctx.fillRect(-34, -37, 68, 74);
+    const bg2 = ctx.createLinearGradient(0, 20, 0, 37); bg2.addColorStop(0, 'rgba(255,240,210,0)'); bg2.addColorStop(1, 'rgba(255,240,210,.18)'); ctx.fillStyle = bg2; ctx.fillRect(-34, 20, 68, 17); }
   ctx.restore();
+  ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.beginPath(); ctx.ellipse(-17, -20, 4, 6.5, -0.6, 0, 7); ctx.fill();
   ctx.strokeStyle = 'rgba(255,255,255,.4)'; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.beginPath(); ctx.ellipse(0, 0, 27, 30, 0, 3.55, 4.45); ctx.stroke(); ctx.lineCap = 'butt';
   if (!behind) drawFace(look.face, p, i, dashing);
   else drawOutfitBack(look.outfit, dark);
@@ -2836,9 +2849,15 @@ function drawFloats() {
 }
 
 function panel(x, y, w, h) {
-  rr(x, y + 10, w, h, 28, 'rgba(0,0,0,.45)');
-  rr(x, y, w, h, 28, '#f6f1e7');
-  rr(x + 8, y + 8, w - 16, h - 16, 22, '#fbf8f1');
+  ctx.globalCompositeOperation = 'lighter'; glow(x + w / 2, y + h / 2, Math.max(w, h) * 0.75, '255,200,120', 0.12); ctx.globalCompositeOperation = 'source-over';
+  rr(x, y + 14, w, h, 28, 'rgba(0,0,0,.4)');
+  rr(x - 4, y - 4, w + 8, h + 8, 31, '#d9c7a4');
+  rr(x, y, w, h, 28, '#efe5d2');
+  const pg = ctx.createLinearGradient(0, y, 0, y + h); pg.addColorStop(0, '#fffdf8'); pg.addColorStop(1, '#f5eee1');
+  rr(x + 8, y + 8, w - 16, h - 16, 22, pg);
+  ctx.save(); ctx.setLineDash([10, 8]); ctx.strokeStyle = 'rgba(190,160,115,.45)'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.roundRect(x + 18, y + 18, w - 36, h - 36, 16); ctx.stroke(); ctx.restore();
+  rr(x + 30, y + 3, w - 60, 3, 1.5, 'rgba(255,255,255,.8)');
 }
 
 function menuIcon(x, y) {
