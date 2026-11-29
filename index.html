@@ -2679,6 +2679,19 @@ function recipeIcons(r) {
     : PANBASE[k] ? [[PANBASE[k], 'cooked']] : [[k, ING[k] && ING[k].chop ? 'chopped' : 'raw']]);
 }
 const RNOTE = { soup: 'in a pot', osoup: 'in a pot', msoup: 'in a pot', burger: 'patty fried', cheese: 'patty fried', fries: 'fried in a pan', pizza: 'baked in the oven', mpizza: 'baked in the oven', fishchips: 'both fried in pans', taco: 'patty fried', ftaco: 'fish fried' };
+function ticketGroups(r) {
+  const out = [];
+  for (const [ty, st] of recipeIcons(r)) { const g = out.find(q => q[0] === ty && q[1] === st); if (g) g[2]++; else out.push([ty, st, 1]); }
+  return out;
+}
+function hudPanel(x, y, w, h, r) {
+  rr(x, y + 6, w, h, r, 'rgba(0,0,0,.35)');
+  rr(x, y, w, h, r, '#0b1016');
+  const g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, '#2f4259'); g.addColorStop(0.5, '#223246'); g.addColorStop(1, '#18232f');
+  rr(x + 4, y + 4, w - 8, h - 8, r - 3, g);
+  ctx.strokeStyle = 'rgba(255,255,255,.12)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect(x + 5, y + 5, w - 10, h - 10, r - 4); ctx.stroke();
+  rr(x + 14, y + 7, w - 28, 3, 1.5, 'rgba(255,255,255,.14)');
+}
 function drawTicket(o, i) {
   const x = 22 + i * 226, y = 12, w = 212, h = 134;
   const frac = o.t / o.max;
@@ -2693,10 +2706,17 @@ function drawTicket(o, i) {
   ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.fillRect(0, 0, w, 10);
   ctx.restore();
   txt(RECIPES[o.r].name, w / 2, 18, RECIPES[o.r].name.length > 11 ? 19 : 22, '#fff');
-  drawPlate({ items: RECIPES[o.r].items }, 52, 72, 0.95);
-  const ings = recipeIcons(o.r), sp = ings.length > 3 ? 26 : 34, bx = ings.length > 3 ? 24 : 30;
-  ings.forEach(([ty, st], j) => { rr(104 + j * sp, 71 - bx / 2, bx, bx, 7, '#ece3d0'); drawIng(ty, st, 104 + bx / 2 + j * sp, 71, bx / 54); });
-  if (RNOTE[o.r]) txt(RNOTE[o.r], 155, 98, 15, '#6b5d48', 'center', 600);
+  drawPlate({ items: RECIPES[o.r].items }, 44, 70, 0.82);
+  const groups = ticketGroups(o.r), n = groups.length;
+  const cs = n <= 1 ? 50 : n === 2 ? 44 : n === 3 ? 36 : 28, gap = n >= 4 ? 5 : 7, x0 = 82 + (126 - (n * cs + (n - 1) * gap)) / 2, cyc = RNOTE[o.r] ? 64 : 72;
+  groups.forEach(([ty, st, cnt], j) => {
+    const bx = x0 + j * (cs + gap), by = cyc - cs / 2;
+    rr(bx, by + 2, cs, cs, 9, 'rgba(120,95,60,.22)'); rr(bx, by, cs, cs, 9, '#fffdf7');
+    ctx.strokeStyle = '#e4d8bf'; ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect(bx, by, cs, cs, 9); ctx.stroke();
+    drawIng(ty, st, bx + cs / 2, by + cs / 2, cs / 50);
+    if (cnt > 1) { circ(bx + cs - 2, by + 3, 11, '#17202c'); txt('x' + cnt, bx + cs - 2, by + 4, 13, '#fff'); }
+  });
+  if (RNOTE[o.r]) { const nw = Math.min(196, RNOTE[o.r].length * 8.2 + 22); rr(w / 2 - nw / 2 + 4, 88, nw - 8, 20, 10, '#f0e6d2'); txt(RNOTE[o.r], w / 2, 98.5, 14, '#6b5d48', 'center', 700); }
   const col = frac > 0.5 ? '#5fd16f' : frac > 0.25 ? '#ffc93d' : '#ff5c4d';
   rr(10, h - 19, w - 20, 11, 5.5, '#e2d8c3');
   if (frac > 0) { rr(10, h - 19, Math.max(11, (w - 20) * frac), 11, 5.5, col); rr(13, h - 18, Math.max(5, (w - 20) * frac - 6), 3, 1.5, 'rgba(255,255,255,.5)'); }
@@ -2709,13 +2729,18 @@ function drawHUD() {
   orders.forEach(drawTicket);
   if (!orders.length) { rr(84, 50, 352, 52, 26, 'rgba(23,32,44,.6)'); txt('Orders will appear here', 260, 76, 26, '#e8eef3', 'center', 600); }
   drawStreak();
-  rr(1496, 14, 408, 128, 22, '#0b1016'); rr(1500, 18, 400, 120, 20, '#223042');
-  ctx.fillStyle = 'rgba(255,255,255,.06)'; ctx.fillRect(1700, 32, 2, 92);
+  hudPanel(1496, 14, 408, 128, 22);
+  ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(1699, 32, 2, 92); ctx.fillStyle = 'rgba(255,255,255,.07)'; ctx.fillRect(1701, 32, 2, 92);
   const low = timeLeft <= 30, frac = timeLeft / T.ROUND;
   // clock
-  circ(1548, 80, 30, '#0b1016'); circ(1548, 80, 27, '#f3efe6');
-  ctx.fillStyle = low ? '#ff5c4d' : '#5fd16f'; ctx.beginPath(); ctx.moveTo(1548, 80); ctx.arc(1548, 80, 22, -Math.PI / 2, -Math.PI / 2 + frac * Math.PI * 2); ctx.closePath(); ctx.fill();
-  circ(1548, 80, 4, '#17202c');
+  if (low && state === 'play') { ctx.globalCompositeOperation = 'lighter'; glow(1548, 80, 60, '255,80,60', 0.3 + Math.sin(clock * 8) * 0.15); ctx.globalCompositeOperation = 'source-over'; }
+  circ(1548, 82, 33, 'rgba(0,0,0,.35)'); circ(1548, 80, 32, '#0b1016'); circ(1548, 80, 29, '#c9ced6'); circ(1548, 80, 26, '#fbf8f1');
+  ctx.fillStyle = low ? '#ff5c4d' : '#5fd16f'; ctx.beginPath(); ctx.moveTo(1548, 80); ctx.arc(1548, 80, 21, -Math.PI / 2, -Math.PI / 2 + frac * Math.PI * 2); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = '#8a94a1'; ctx.lineWidth = 2.5; ctx.beginPath();
+  for (let k = 0; k < 12; k++) { const an = k * Math.PI / 6; ctx.moveTo(1548 + Math.cos(an) * 22, 80 + Math.sin(an) * 22); ctx.lineTo(1548 + Math.cos(an) * 25, 80 + Math.sin(an) * 25); }
+  ctx.stroke();
+  const ha = -Math.PI / 2 + frac * Math.PI * 2; ctx.strokeStyle = '#17202c'; ctx.lineWidth = 3.5; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(1548, 80); ctx.lineTo(1548 + Math.cos(ha) * 18, 80 + Math.sin(ha) * 18); ctx.stroke(); ctx.lineCap = 'butt';
+  circ(1548, 80, 4.5, '#17202c'); rr(1542, 44, 12, 7, 3, '#0b1016'); rr(1544, 42, 8, 5, 2, '#c9ced6');
   const mm = Math.floor(Math.ceil(timeLeft) / 60), ss = Math.ceil(timeLeft) % 60;
   txt('TIME', 1640, 44, 20, '#a9b4c2');
   const tp = low && timeLeft <= 10 ? 1 + (Math.ceil(timeLeft) - timeLeft) * 0.25 : 1;
@@ -2723,7 +2748,8 @@ function drawHUD() {
   txt(mm + ':' + String(ss).padStart(2, '0'), 0, 0, 50, low && Math.sin(clock * 8) > 0 ? '#ff5c4d' : '#f3efe6');
   ctx.restore();
   // score with a coin
-  circ(1740, 80, 22, '#c48a12'); circ(1740, 78, 20, '#ffd23f'); txt('★', 1740, 79, 22, '#c48a12');
+  circ(1740, 83, 24, 'rgba(0,0,0,.35)'); circ(1740, 80, 23, '#8a5d08'); circ(1740, 78, 21, '#e0a419'); circ(1740, 77, 17, '#ffd23f'); txt('★', 1740, 78, 22, '#c48a12');
+  ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(1740, 77, 13, 3.6, 4.5); ctx.stroke(); ctx.lineCap = 'butt';
   txt('SCORE', 1830, 44, 20, '#a9b4c2');
   const sp = 1 + scorePop * 0.3;
   ctx.save(); ctx.translate(1830, 94); ctx.scale(sp, sp);
@@ -2733,7 +2759,7 @@ function drawHUD() {
 
 function drawStreak() {
   const x = 1186, y = 18, w = 290, h = 120, mul = Math.max(1, Math.min(4, streak));
-  rr(x, y, w, h, 20, '#0b1016'); rr(x + 4, y + 4, w - 8, h - 8, 17, '#1b2633');
+  hudPanel(x, y - 4, w, h + 8, 20);
   txt('TIP STREAK', x + w / 2, y + 26, 18, '#a9b4c2');
   const sp = 1 + streakPop * 0.35;
   ctx.save(); ctx.translate(x + 74, y + 74); ctx.scale(sp, sp);
@@ -2741,7 +2767,8 @@ function drawStreak() {
   ctx.restore();
   for (let k = 0; k < 4; k++) {
     const on = k < streak, cx = x + 150 + k * 32, cy = y + 74;
-    circ(cx, cy, 12, on ? (k === 3 ? '#ff9a3d' : '#ffd23f') : '#2c3a4a');
+    circ(cx, cy + 2, 13, 'rgba(0,0,0,.35)'); circ(cx, cy, 13, on ? (k === 3 ? '#c4600f' : '#c48a12') : '#141d27'); circ(cx, cy - 1, 10, on ? (k === 3 ? '#ff9a3d' : '#ffd23f') : '#2c3a4a');
+    if (on) circ(cx - 3, cy - 5, 3, 'rgba(255,255,255,.65)');
     if (on && streak >= 4) { ctx.globalCompositeOperation = 'lighter'; glow(cx, cy, 26, '255,170,60', 0.25 + Math.sin(clock * 8 + k) * 0.1); ctx.globalCompositeOperation = 'source-over'; }
   }
   txt('serve oldest first', x + w / 2, y + 104, 15, '#6f7d8c', 'center', 600);
