@@ -3002,6 +3002,23 @@ function drawSettings() {
   txt('Stick up/down picks, left/right changes.  B or Y: ' + (setFrom === 'pause' ? 'back to cooking.' : 'close.'), 960, 778, 22, '#8a7b63', 'center', 600);
 }
 
+// screen changes: an iris opens onto each new kitchen, other screens fade in
+let shownState = 'title', fadeA = 0, fadeIris = false;
+function drawTransition() {
+  if (state !== shownState) {
+    const quiet = state === 'settings' || shownState === 'settings' || (state === 'pause' && shownState === 'play') || (state === 'play' && shownState === 'pause');
+    if (!quiet) { fadeA = 1; fadeIris = state === 'play'; }
+    shownState = state;
+  }
+  if (fadeA <= 0) return;
+  ctx.fillStyle = '#0e141c';
+  if (fadeIris) {
+    const k = 1 - fadeA, r = 1150 * k * k;
+    ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.arc(960, 590, Math.max(1, r), 0, Math.PI * 2, true); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,190,90,' + (0.6 * fadeA) + ')'; ctx.lineWidth = 10; ctx.beginPath(); ctx.arc(960, 590, Math.max(1, r), 0, Math.PI * 2); ctx.stroke();
+  } else { ctx.globalAlpha = fadeA; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
+  fadeA = Math.max(0, fadeA - (fadeIris ? 0.035 : 0.07));
+}
 function render() {
   ctx.save();
   if (shake > 0 && state === 'play') ctx.translate((Math.random() - 0.5) * shake * 18, (Math.random() - 0.5) * shake * 18);
@@ -3031,6 +3048,7 @@ function render() {
   else if (state === 'settings') { if (setFrom === 'title') drawTitle(); else drawHUD(); drawSettings(); }
   else if (state === 'end') drawEnd();
   drawParts(2);
+  drawTransition();
 }
 
 // ---------- loop ----------
@@ -3055,7 +3073,7 @@ window.__game = {
   get kitchen() { return kIdx; }, get countT() { return countT; }, get streak() { return streak; }, get shiftIdx() { return shiftIdx; }, set shiftIdx(v) { shiftIdx = v; }, get shiftWarn() { return shiftWarn; }, get layout() { return LAYOUT; }, set streak(v) { streak = v; }, get flying() { return flying; }, get floorItems() { return floorItems; }, setKitchen(i) { kIdx = i; newLevel(); }, onIce: (c, r) => onIce(c, r), PIES, render: () => { render(); drawSelect(); }, KITCHENS, RECIPES, ING, BELT_T,
   get looks() { return looks; }, get progress() { return progress; }, set progress(v) { progress = v; },
   get selIdx() { return selIdx; }, mapStep, mapPos, get newUnlock() { return newUnlock; }, nav,
-  get settings() { return settings; }, get pauseQuit() { return pauseQuit; }, drawPause, get setRow() { return setRow; }, LOOK_ROWS, drawPlayer, drawTitle, drawSettings, volF, applyLooks, renderStatic, drawWindowLive, FLOOR_STYLE, regionOf,
+  get settings() { return settings; }, get pauseQuit() { return pauseQuit; }, drawPause, get setRow() { return setRow; }, LOOK_ROWS, drawPlayer, drawTitle, drawSettings, volF, applyLooks, renderStatic, drawWindowLive, get fadeA() { return fadeA; }, get fadeIris() { return fadeIris; }, FLOOR_STYLE, regionOf,
 };
 })();
 </script>
