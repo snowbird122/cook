@@ -64,25 +64,29 @@ const KITCHENS = [
     vessels: [[1, 0, 'pot'], [2, 0, 'pot'], [3, 0, 'pan']], spawns: [[5, 2], [10, 6]],
     recipes: ['salad', 'soup', 'burger'], intro: ['salad', 'soup'], stars: [[40, 100, 170], [60, 150, 250]], time: 180, pace: 1,
     floor: ['#ebe0c9', '#d3c3a5'], wall: ['#26364a', '#131b25'] },
-  { id: 'split', name: 'Split Shift', blurb: 'A wall down the middle. Prep on the left, cook on the right, pass food across.',
+  { id: 'split', name: 'Split Shift', blurb: 'A wall down the middle, and the gap in it moves. Pass food across, or throw it.',
     layout: ['CTCOCLCCCSSSCWWC', 'C......C.......C', 'X......C.......R', 'C......C.......K', 'C..............Q', 'X......C.......C', 'C......C.......E', 'C......C.......C', 'CCXCCXCCCCDCCCCC'],
     vessels: [[9, 0, 'pot'], [10, 0, 'pot'], [11, 0, 'pot']], spawns: [[3, 4], [11, 4]],
     recipes: ['salad', 'soup', 'osoup'], intro: ['salad', 'soup'], stars: [[40, 100, 160], [60, 140, 230]], time: 180, pace: 1,
+    shifts: [{ at: 60, layout: ['CTCOCLCCCSSSCWWC', 'C..............C', 'X......C.......R', 'C......C.......K', 'C......C.......Q', 'X......C.......C', 'C......C.......E', 'C..............C', 'CCXCCXCCCCDCCCCC'], msg: 'The wall is moving!' }, { at: 120, msg: 'The wall is moving back!' }],
     floor: ['#e3e9ec', '#c4d0d8'], wall: ['#382c4a', '#18121f'] },
-  { id: 'burger', name: 'Burger Bar', blurb: 'Three hot pans. Burgers, cheeseburgers and fries.',
+  { id: 'burger', name: 'Burger Bar', blurb: 'Three hot pans. Burgers, cheeseburgers and fries. The counters slide mid-shift.',
     layout: ['CSSSCCCWWCRCKQCC', 'C..............C', 'B..CCXCC..CCXC.H', 'C..............C', 'M..............P', 'C..CCECC..CCXC.C', 'C..............L', 'C..............C', 'CXCCCCCCCDCCCCCC'],
     vessels: [[1, 0, 'pan'], [2, 0, 'pan'], [3, 0, 'pan']], spawns: [[6, 3], [9, 4]],
     recipes: ['burger', 'cheese', 'fries'], intro: ['burger', 'fries'], stars: [[50, 120, 200], [70, 170, 280]], time: 180, pace: 1,
+    shifts: [{ at: 60, layout: ['CSSSCCCWWCRCKQCC', 'C..............C', 'B..............H', 'C..CCXCC..CCXC.C', 'M..............P', 'C..............C', 'C..CCECC..CCXC.L', 'C..............C', 'CXCCCCCCCDCCCCCC'], msg: 'The counters are sliding!' }, { at: 120, msg: 'The counters slide back!' }],
     floor: ['#f0e9dc', '#9fb3bc'], wall: ['#4a2424', '#1d1010'] },
-  { id: 'belt', name: 'Conveyor Café', blurb: 'A moving belt loops round the middle. Drop food on it and it rides across.',
+  { id: 'belt', name: 'Conveyor Café', blurb: 'A moving belt loops round the middle, and it changes direction mid-round.',
     layout: ['CSSSSCWWCRCKQCCC', 'C..............C', 'C..............C', 'C...>>>>>>>v...C', 'E...^<<<<<<<...C', 'C..............X', 'X..............C', 'C..............C', 'CUCXCLCOCXCTCPDC'],
     vessels: [[1, 0, 'pot'], [2, 0, 'pot'], [3, 0, 'pan'], [4, 0, 'pan']], spawns: [[2, 5], [13, 2]],
     recipes: ['msoup', 'garden', 'fries'], intro: ['garden', 'fries'], stars: [[40, 100, 170], [60, 150, 240]], time: 180, pace: 1,
+    shifts: [{ at: 60, layout: ['CSSSSCWWCRCKQCCC', 'C..............C', 'C..............C', 'C...v<<<<<<<...C', 'E...>>>>>>>^...C', 'C..............X', 'X..............C', 'C..............C', 'CUCXCLCOCXCTCPDC'], msg: 'The belt is reversing!' }, { at: 120, msg: 'The belt flips again!' }],
     floor: ['#e8efe0', '#c5d6b6'], wall: ['#1d4036', '#0d1d18'] },
-  { id: 'rush', name: 'Rush Hour', blurb: 'The big one. Six dishes, four burners, orders come fast.',
+  { id: 'rush', name: 'Rush Hour', blurb: 'The big one. Six dishes, four burners, fast orders, and islands that close in.',
     layout: ['CSSSSCCWWCRCKQCC', 'C..............C', 'T...CCXCCXCC...L', 'C..............C', 'O..............B', 'C...CCXCCECC...M', 'C..............C', 'H..............P', 'CXCCCCCDCCCCCXCC'],
     vessels: [[1, 0, 'pot'], [2, 0, 'pot'], [3, 0, 'pan'], [4, 0, 'pan']], spawns: [[2, 4], [13, 4]],
     recipes: ['salad', 'soup', 'osoup', 'burger', 'cheese', 'fries'], intro: ['salad', 'soup'], stars: [[50, 130, 220], [80, 190, 320]], time: 200, pace: 0.8,
+    shifts: [{ at: 70, layout: ['CSSSSCCWWCRCKQCC', 'C..............C', 'T..............L', 'C...CCXCCXCC...C', 'O...CCXCCECC...B', 'C..............M', 'C..............C', 'H..............P', 'CXCCCCCDCCCCCXCC'], msg: 'The islands are closing in!' }, { at: 140, msg: 'The islands open up!' }],
     floor: ['#f1e2d0', '#d6b48f'], wall: ['#4a381c', '#1e160a'] },
 ];
 let kIdx = 0, K = KITCHENS[0], LAYOUT = K.layout, RECIPE_KEYS = K.recipes;
@@ -142,6 +146,7 @@ let state = 'title', joined = [], score = 0, delivered = 0, missed = 0;
 let countT = 0, goT = 0, countShown = 0;
 let flying = [], floorItems = [];
 let streak = 0, bestStreak = 0, streakPop = 0;
+let shiftIdx = 0, shiftWarn = 0, shiftTiles = [], shiftBanner = 0, shiftMsg = '';
 const THROW_V = 1500, THROW_RANGE = 720;
 let timeLeft = T.ROUND, spawnT = 1, oid = 0, endLock = 0, alarmT = 0, lastTick = 99, clock = 0, serveFlash = 0;
 let parts = [], shake = 0, endT = 0, endStars = 0, shownScore = 0, scorePop = 0, best = 0, newBest = false, newUnlock = -1;
@@ -220,6 +225,78 @@ function combine(h, t) {
   return null;
 }
 
+// ---------- kitchens that change mid-round ----------
+// A shift swaps in a new layout. Counters that move carry what was on them to the
+// neighbouring tile of the same kind; anything left without a counter falls to the floor.
+const kindOf = ch => BELT[ch] ? 'belt' : ch;
+const shiftLayout = i => K.shifts[i].layout || K.layout;  // a shift with no layout goes back to the start
+function shiftDiff(next) {
+  const out = [];
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (LAYOUT[r][c] !== next[r][c]) out.push([c, r]);
+  return out;
+}
+function applyShift(next) {
+  const FIELDS = ['item', 'fire', 'spread', 'dirty', 'clean', 'wash', 'belt', 'bfrom'];
+  const moved = [], claimed = new Set();
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+    const t = grid[r][c], oc = t.t, nc = next[r][c];
+    if (oc === nc || oc === '.' || kindOf(oc) === kindOf(nc)) continue;
+    const has = t.item || t.fire > 0 || t.dirty || t.clean || t.wash;
+    if (!has) continue;
+    let dest = null;
+    for (const [dc, dr] of [[0, 1], [0, -1], [1, 0], [-1, 0], [1, 1], [-1, 1], [1, -1], [-1, -1]]) {
+      const c2 = c + dc, r2 = r + dr;
+      if (r2 < 0 || r2 >= ROWS || c2 < 0 || c2 >= COLS || claimed.has(r2 * COLS + c2)) continue;
+      if (kindOf(next[r2][c2]) === kindOf(oc) && kindOf(LAYOUT[r2][c2]) !== kindOf(oc)) { dest = [c2, r2]; break; }
+    }
+    const snap = {}; for (const f of FIELDS) snap[f] = t[f];
+    moved.push({ from: t, dest, snap });
+    if (dest) claimed.add(dest[1] * COLS + dest[0]);
+  }
+  // clear the movers, then drop them in their new spots
+  for (const m of moved) { const t = m.from; t.item = null; t.fire = 0; t.spread = 0; t.dirty = 0; t.clean = 0; t.wash = 0; t.belt = 0; t.bfrom = null; }
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) grid[r][c].t = next[r][c];
+  for (const m of moved) {
+    if (m.dest) { const d = grid[m.dest[1]][m.dest[0]]; for (const f in m.snap) d[f] = m.snap[f]; }
+    else if (m.snap.item) floorItems.push({ it: m.snap.item, x: tileCx(m.from), y: tileCy(m.from) });
+  }
+  LAYOUT = next;
+  rack = ret = null;
+  for (const row of grid) for (const t of row) { if (t.t === 'Q') rack = t; if (t.t === 'R') ret = t; }
+  // nobody and nothing gets stuck inside a counter that just appeared
+  for (const p of players) { const fl = nearestFloor(p.x, p.y); if (fl) { p.x = fl[0]; p.y = fl[1]; collide(p); } }
+  for (const f of floorItems) {
+    const t = tileAt(Math.floor((f.x - GX) / TS), Math.floor((f.y - GY) / TS));
+    if (!t || t.t === '.') continue;
+    if (!t.item && (t.t === 'C' || t.t === 'X' || BELT[t.t])) { t.item = f.it; f.gone = true; continue; }
+    const fl = nearestFloor(f.x, f.y); if (fl) { f.x = fl[0]; f.y = fl[1]; }
+  }
+  floorItems = floorItems.filter(f => !f.gone);
+  try { renderStatic(); } catch (e) {}
+}
+// centre of the closest floor tile, or null if this spot is already floor
+function nearestFloor(x, y) {
+  const c0 = Math.floor((x - GX) / TS), r0 = Math.floor((y - GY) / TS), t0 = tileAt(c0, r0);
+  if (t0 && t0.t === '.') return null;
+  let best = null, bd = 1e9;
+  for (const row of grid) for (const t of row) if (t.t === '.') { const d = Math.hypot(tileCx(t) - x, tileCy(t) - y); if (d < bd) { bd = d; best = t; } }
+  return best ? [tileCx(best), tileCy(best)] : null;
+}
+function updateShift(dt) {
+  shiftBanner = Math.max(0, shiftBanner - dt);
+  if (!K.shifts || shiftIdx >= K.shifts.length) return;
+  const sh = K.shifts[shiftIdx], el = T.ROUND - timeLeft, next = shiftLayout(shiftIdx);
+  if (el >= sh.at - 5 && !shiftWarn) { shiftWarn = 1; shiftTiles = shiftDiff(next); shiftMsg = sh.msg; snd('alarm'); }
+  if (shiftWarn && el < sh.at) { const n = Math.ceil(sh.at - el); if (n !== shiftWarn) { shiftWarn = n; snd('tick'); } }
+  if (el >= sh.at) {
+    const tiles = shiftDiff(next);
+    applyShift(next);
+    shiftIdx++; shiftWarn = 0; shiftTiles = []; shiftBanner = 1.6;
+    shake = Math.max(shake, 0.7); snd('shift');
+    for (const [c, r] of tiles) emit(GX + c * TS + 50, GY + r * TS + 50, 6, { kind: 'puff', col: ['#efe7da', '#cfc4b0'], speed: 120, life: 0.7, size: 12, grow: 30, drag: 3, alpha: 0.8 });
+  }
+}
+
 // ---------- level ----------
 function tileAt(c, r) { return r >= 0 && r < ROWS && c >= 0 && c < COLS ? grid[r][c] : null; }
 const tileCx = t => GX + t.c * TS + TS / 2;
@@ -241,6 +318,7 @@ function newLevel() {
     if (t.t === 'R') ret = t;
   }
   orders = []; floats = []; pending = []; flying = []; floorItems = []; streak = 0; bestStreak = 0; streakPop = 0;
+  shiftIdx = 0; shiftWarn = 0; shiftTiles = []; shiftBanner = 0; shiftMsg = '';
   score = 0; delivered = 0; missed = 0; timeLeft = T.ROUND; spawnT = 1.5; alarmT = 0; lastTick = 99; serveFlash = 0;
   shownScore = 0; scorePop = 0; shake = 0;
 }
@@ -364,6 +442,7 @@ const SND = {
   help: () => { tone(988, 0.08, 'square', 0.05); tone(988, 0.1, 'square', 0.05, 0, 0.12); },
   yay: () => { tone(660, 0.09, 'triangle', 0.12, 300); tone(990, 0.16, 'triangle', 0.1, 200, 0.08); },
   streak: n => { [784, 988, 1175, 1568].slice(0, Math.min(4, n)).forEach((f, i) => tone(f, 0.12, 'triangle', 0.1, 0, 0.18 + i * 0.07)); },
+  shift: () => { noise(0.9, 0.3, 'lowpass', 180, 0.8, 0, 900, 0.05); tone(70, 0.7, 'sawtooth', 0.08, -20); tone(55, 0.8, 'sine', 0.2, -10, 0.1); },
   tick: () => { tone(1500, 0.05, 'triangle', 0.12); },
   star: n => { const f = [880, 1109, 1319][n || 0]; tone(f, 0.6, 'triangle', 0.14); tone(f * 1.5, 0.6, 'sine', 0.06, 0, 0.05); tone(f * 2, 0.7, 'sine', 0.05, 0, 0.1); noise(0.3, 0.05, 'highpass', 7000, 0.7, 0.05); },
   start: () => { [523, 659, 784, 1047].forEach((f, i) => tone(f, i === 3 ? 0.4 : 0.14, 'triangle', 0.15, 0, i * 0.11)); noise(0.5, 0.04, 'highpass', 7000, 0.7, 0.33); },
@@ -907,6 +986,7 @@ function updatePlay(dt, inputs) {
     if (free && t.belt >= BELT_T) moves.push([t, n, d]);
   }
   for (const [t, n, d] of moves) { if (n.item) continue; n.item = t.item; t.item = null; t.belt = 0; n.belt = 0; n.bfrom = d; }
+  updateShift(dt);
   const burning = grid.some(row => row.some(t => t.fire > 0));
   if (burning) { alarmT -= dt; if (alarmT <= 0) { alarmT = 1.1; snd('alarm'); } } else alarmT = 0;
   serveFlash = Math.max(0, serveFlash - dt);
@@ -1479,6 +1559,29 @@ function drawTiles() {
   }
 }
 
+function drawShiftWarn() {
+  if (shiftWarn) {
+    const a = 0.5 + 0.5 * Math.sin(clock * 12);
+    for (const [c, r] of shiftTiles) {
+      const x = GX + c * TS, y = GY + r * TS;
+      ctx.save(); ctx.beginPath(); ctx.rect(x + 4, y + 4, TS - 8, TS - 8); ctx.clip();
+      ctx.globalAlpha = 0.18 + a * 0.22;
+      for (let k = -4; k < 6; k++) { ctx.fillStyle = k % 2 ? '#ffd23f' : '#17202c'; ctx.beginPath(); ctx.moveTo(x + k * 25, y); ctx.lineTo(x + k * 25 + 25, y); ctx.lineTo(x + k * 25 - 75, y + TS); ctx.lineTo(x + k * 25 - 100, y + TS); ctx.fill(); }
+      ctx.restore();
+      ctx.globalAlpha = 0.6 + a * 0.4; ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 4; ctx.setLineDash([12, 8]);
+      ctx.beginPath(); ctx.roundRect(x + 6, y + 6, TS - 12, TS - 12, 10); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
+    }
+  }
+  if (shiftWarn || shiftBanner > 0) {
+    const msg = shiftWarn ? shiftMsg + '  ' + shiftWarn : 'Shift!';
+    const sc = shiftWarn ? 1 + Math.sin(clock * 10) * 0.03 : easeOutBack(Math.min(1, (1.6 - shiftBanner) * 4));
+    ctx.save(); ctx.translate(960, 208); ctx.scale(sc, sc); ctx.globalAlpha = shiftWarn ? 1 : Math.min(1, shiftBanner * 2);
+    rr(-300, -34, 600, 68, 34, '#17202c'); rr(-294, -28, 588, 56, 28, '#ffd23f');
+    txt(msg, 0, 1, 30, '#17202c');
+    ctx.restore(); ctx.globalAlpha = 1;
+  }
+}
+
 function drawVesselStatus(v, cx, sy, onStove) {
   const y = sy;
   const need = v.k === 'pot' ? T.SOUP : T.PATTY, over = v.k === 'pot' ? T.OVER_SOUP : T.OVER_PATTY;
@@ -1944,6 +2047,7 @@ function drawSelect() {
     rr(x, y, cw, h, 20, sel ? '#30425a' : '#e9e1cf');
     drawMiniKitchen(k, x + 17, y + 22, 16);
     txt(k.name, x + cw / 2, y + 204, 30, sel ? '#fff' : '#2a394c');
+    if (k.shifts) { rr(x + cw - 112, y + 8, 100, 28, 14, '#ffd23f'); txt('Shifts!', x + cw - 62, y + 23, 17, '#17202c'); }
     for (let s2 = 0; s2 < 3; s2++) drawStar(x + cw / 2 + (s2 - 1) * 46, y + 254, 18, s2 < pr.stars);
     txt(!open ? 'Locked' : pr.best ? 'Best: ' + pr.best : 'Not played yet', x + cw / 2, y + 300, 20, sel ? '#c9d3dd' : '#8a7b63', 'center', 600);
     if (!open) {
@@ -2056,6 +2160,7 @@ function render() {
   }
   drawParts(1);
   overlay.forEach(f => f());
+  if (state === 'play' || state === 'pause') drawShiftWarn();
   ctx.restore();
   if (state !== 'title' && state !== 'select') drawHUD();
   if (state === 'play' && (countT > 0 || goT > 0)) drawCountdown();
@@ -2086,7 +2191,7 @@ window.__game = {
   get players() { return players; }, get grid() { return grid; }, get orders() { return orders; }, set orders(v) { orders = v; },
   get score() { return score; }, set score(v) { score = v; }, get timeLeft() { return timeLeft; }, set timeLeft(v) { timeLeft = v; },
   get joined() { return joined; }, keys, T, step(dt) { update(dt); render(); }, GX, GY, TS, rack: () => rack, ret: () => ret,
-  get kitchen() { return kIdx; }, get countT() { return countT; }, get streak() { return streak; }, set streak(v) { streak = v; }, get flying() { return flying; }, get floorItems() { return floorItems; }, setKitchen(i) { kIdx = i; newLevel(); }, KITCHENS, RECIPES, ING, BELT_T,
+  get kitchen() { return kIdx; }, get countT() { return countT; }, get streak() { return streak; }, get shiftIdx() { return shiftIdx; }, set shiftIdx(v) { shiftIdx = v; }, get shiftWarn() { return shiftWarn; }, get layout() { return LAYOUT; }, set streak(v) { streak = v; }, get flying() { return flying; }, get floorItems() { return floorItems; }, setKitchen(i) { kIdx = i; newLevel(); }, KITCHENS, RECIPES, ING, BELT_T,
   get looks() { return looks; }, get progress() { return progress; }, set progress(v) { progress = v; },
   get selIdx() { return selIdx; }, get newUnlock() { return newUnlock; }, nav,
 };
