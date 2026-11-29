@@ -255,6 +255,9 @@ const cv = document.getElementById('c');
 const ctx = cv.getContext('2d');
 const bg = document.createElement('canvas'); bg.width = W; bg.height = H;
 const bgx = bg.getContext('2d');
+const vig = document.createElement('canvas'); vig.width = W; vig.height = H;
+try { const vc = vig.getContext('2d'), vg = vc.createRadialGradient(960, 600, 520, 960, 600, 1150);
+  vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.3)'); vc.fillStyle = vg; vc.fillRect(0, 0, W, H); } catch (e) {}
 function fit() {
   const s = Math.min(innerWidth / W, innerHeight / H);
   cv.style.width = Math.floor(W * s) + 'px';
@@ -1973,21 +1976,22 @@ function drawCounter(c, t, x, y, r, col) {
   } else {
     c.fillStyle = 'rgba(255,255,255,.08)'; c.fillRect(x, y + 4, TS, th * 0.35);
   }
-  c.fillStyle = 'rgba(0,0,0,.14)'; c.fillRect(x, y, 2, th);
+  if (!isCounter(r, col - 1) || LAYOUT[r][col - 1] !== t) { c.fillStyle = 'rgba(0,0,0,.1)'; c.fillRect(x, y, 2, th); }
   // bevels where the worktop meets the floor
   if (isFloor(r - 1, col)) { c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(x, y, TS, 3); }
   if (isFloor(r, col - 1)) { c.fillStyle = 'rgba(255,255,255,.2)'; c.fillRect(x, y, 3, th); }
   if (isFloor(r, col + 1)) { c.fillStyle = 'rgba(0,0,0,.18)'; c.fillRect(x + TS - 3, y, 3, th); }
   // cabinet front
   if (face) {
-    const fc = t === 'S' || t === 'V' ? '#363c43' : t === 'W' ? '#b8862a' : t === 'K' ? '#5d6b75' : '#2f5d6b';
+    const fc = t === 'S' || t === 'V' ? '#363c43' : t === 'W' ? '#b8862a' : t === 'K' ? '#5d6b75' : ['#2f5d6b', '#2c4f7c', '#6b4428'][regionOf(kIdx)];
+    c.fillStyle = 'rgba(255,255,255,.28)'; c.fillRect(x, y + th - 5, TS, 2); c.fillStyle = 'rgba(0,0,0,.2)'; c.fillRect(x, y + th - 3, TS, 3);
     c.fillStyle = fc; c.fillRect(x, y + th, TS, FH);
     c.fillStyle = 'rgba(0,0,0,.3)'; c.fillRect(x, y + th, TS, 4);
     c.fillStyle = 'rgba(255,255,255,.08)'; c.fillRect(x, y + TS - 4, TS, 2);
     c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(x, y + th, 2, FH);
     if (t === 'S') for (let k = -1; k <= 1; k++) { circ(cx + k * 24, y + th + 12, 5.5, '#d8dde2', c); circ(cx + k * 24, y + th + 10, 1.8, '#6a737b', c); }
     else if (LABEL[t]) txt(LABEL[t], cx, y + th + 12, 14, t === 'W' ? '#5a3d07' : 'rgba(255,255,255,.85)', 'center', 700, c);
-    else rr(cx - 14, y + th + 9, 28, 5, 2.5, 'rgba(255,255,255,.35)', c);
+    else { c.strokeStyle = 'rgba(255,255,255,.14)'; c.lineWidth = 2; c.strokeRect(x + 6, y + th + 6, TS - 12, FH - 10); rr(cx - 12, y + th + 9, 24, 4, 2, 'rgba(255,255,255,.45)', c); }
   } else if (LABEL[t]) {
     rr(cx - 36, y + 82, 72, 15, 6, 'rgba(246,241,231,.92)', c);
     txt(LABEL[t], cx, y + 90, 11, '#5a3a20', 'center', 700, c);
@@ -2207,7 +2211,15 @@ function drawVesselStatus(v, cx, sy, onStove) {
   }
 }
 
-function hand(x, y, i) { circ(x, y, 9, PDARK[i]); circ(x, y, 7, PLIGHT[i]); }
+function hand(x, y, i) { circ(x, y, 9.5, PDARK[i]); circ(x, y, 7.5, PLIGHT[i]); circ(x - 2.5, y - 2.5, 2.5, 'rgba(255,255,255,.5)'); }
+function arm(bx, by, hx, hy, i) {
+  const sx = bx + Math.max(-21, Math.min(21, (hx - bx) * 0.6)), sy = by + 2 + Math.max(-10, Math.min(12, (hy - by) * 0.5));
+  if (Math.hypot(hx - sx, hy - sy) > 10) {
+    ctx.lineCap = 'round'; ctx.strokeStyle = PDARK[i]; ctx.lineWidth = 12; ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(hx, hy); ctx.stroke();
+    ctx.strokeStyle = PCOL[i]; ctx.lineWidth = 7.5; ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(hx, hy); ctx.stroke(); ctx.lineCap = 'butt';
+  }
+  hand(hx, hy, i);
+}
 
 const CREAM = '#fbf8f1';
 function pStar(x, y, r, f) { ctx.fillStyle = f; ctx.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, q = k % 2 ? r * 0.45 : r; ctx.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } ctx.closePath(); ctx.fill(); }
@@ -2530,17 +2542,18 @@ function drawPlayer(p) {
   const behind = p.fy < -0.5;
   const px = -p.fy, py = p.fx;
   if (p.held && behind) drawItem(p.held, x + p.fx * 40, y - 58, 0.8);
-  if (behind && !p.held) { hand(x - 33, y + 6, i); hand(x + 33, y + 6, i); }
+  if (behind && !p.held) { arm(x, y, x - 33, y + 6, i); arm(x, y, x + 33, y + 6, i); }
   ctx.save(); ctx.translate(x, y + 34); ctx.scale(sx, sy); ctx.translate(0, -34);
   if (!behind) drawOutfitUnder(look.outfit);
   // body
   const g = ctx.createLinearGradient(-30, -34, 26, 36); g.addColorStop(0, light); g.addColorStop(0.45, col); g.addColorStop(1, dark);
   ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(0, 0, 33, 36, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(23,32,44,.35)'; ctx.stroke();
+  ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(23,32,44,.6)'; ctx.stroke();
   ctx.save(); ctx.beginPath(); ctx.ellipse(0, 0, 33, 36, 0, 0, Math.PI * 2); ctx.clip();
   drawPattern(look.pat || 0, col, dark, light, behind);
   if (!behind) drawOutfit(look.outfit, dark);
   ctx.restore();
+  ctx.strokeStyle = 'rgba(255,255,255,.4)'; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.beginPath(); ctx.ellipse(0, 0, 27, 30, 0, 3.55, 4.45); ctx.stroke(); ctx.lineCap = 'butt';
   if (!behind) drawFace(look.face, p, i, dashing);
   else drawOutfitBack(look.outfit, dark);
   // hat, wobbling with each step
@@ -2553,18 +2566,18 @@ function drawPlayer(p) {
   if (p.held && !behind) {
     const ix = x + p.fx * 40, iy = y + p.fy * 30 + 8;
     drawItem(p.held, ix, iy, 0.85);
-    hand(ix + px * 28, iy + py * 20, i); hand(ix - px * 28, iy - py * 20, i);
+    arm(x, y, ix + px * 28, iy + py * 20, i); arm(x, y, ix - px * 28, iy - py * 20, i);
   } else if (!p.held && !behind) {
     if (p.working && p.target) {
       const k = Math.abs(Math.sin(clock * 22));
-      hand(x + p.fx * 36 + px * 14, y + p.fy * 26 + 6 - k * 10, i); hand(x + p.fx * 30 - px * 18, y + p.fy * 24 + 10, i);
+      arm(x, y, x + p.fx * 36 + px * 14, y + p.fy * 26 + 6 - k * 10, i); arm(x, y, x + p.fx * 30 - px * 18, y + p.fy * 24 + 10, i);
     } else if (mood === 'cheer' || mood === 'panic' || (p.emote && p.emote.k === 'yay')) {
       // arms up: cheering, or flailing at a fire
       const w = mood === 'panic' ? Math.sin(clock * 24) * 7 : Math.sin(clock * 10) * 3;
-      hand(x - 40 + w, y - 26, i); hand(x + 40 - w, y - 26, i);
+      arm(x, y, x - 40 + w, y - 26, i); arm(x, y, x + 40 - w, y - 26, i);
     } else {
       const sw = p.moving ? Math.sin(ph) * 6 : 0;
-      hand(x - 34, y + 8 + sw, i); hand(x + 34, y + 8 - sw, i);
+      arm(x, y, x - 34, y + 8 + sw, i); arm(x, y, x + 34, y + 8 - sw, i);
     }
   }
   // label
@@ -3006,6 +3019,7 @@ function render() {
   }
   drawParts(1);
   overlay.forEach(f => f());
+  if (state === 'play' || state === 'pause' || state === 'end') ctx.drawImage(vig, 0, 0);
   if (state === 'play' || state === 'pause') drawShiftWarn();
   ctx.restore();
   if (state !== 'title' && state !== 'select' && state !== 'settings') drawHUD();
