@@ -141,6 +141,7 @@ let players = [], orders = [], floats = [], pending = [];
 let state = 'title', joined = [], score = 0, delivered = 0, missed = 0;
 let countT = 0, goT = 0, countShown = 0;
 let flying = [], floorItems = [];
+let streak = 0, bestStreak = 0, streakPop = 0;
 const THROW_V = 1500, THROW_RANGE = 720;
 let timeLeft = T.ROUND, spawnT = 1, oid = 0, endLock = 0, alarmT = 0, lastTick = 99, clock = 0, serveFlash = 0;
 let parts = [], shake = 0, endT = 0, endStars = 0, shownScore = 0, scorePop = 0, best = 0, newBest = false, newUnlock = -1;
@@ -239,7 +240,7 @@ function newLevel() {
     if (t.t === 'Q') { t.clean = 4; rack = t; }
     if (t.t === 'R') ret = t;
   }
-  orders = []; floats = []; pending = []; flying = []; floorItems = [];
+  orders = []; floats = []; pending = []; flying = []; floorItems = []; streak = 0; bestStreak = 0; streakPop = 0;
   score = 0; delivered = 0; missed = 0; timeLeft = T.ROUND; spawnT = 1.5; alarmT = 0; lastTick = 99; serveFlash = 0;
   shownScore = 0; scorePop = 0; shake = 0;
 }
@@ -249,17 +250,17 @@ function startGame() {
   players = joined.map((src, i) => ({
     i, src, x: GX + K.spawns[i][0] * TS + TS / 2, y: GY + K.spawns[i][1] * TS + TS / 2,
     fx: 0, fy: 1, held: null, dash: 0, dashCd: 0, target: null, working: false, spraying: false, walk: 0, moving: false, chopT: 0, in: EMPTY,
-    vx: 0, vy: 0, trail: [], stepPh: 0,
+    vx: 0, vy: 0, trail: [], stepPh: 0, mood: null, emote: null, hop: 0,
   }));
   state = 'play'; countT = 3; countShown = 4; goT = 0;
   try { localStorage.setItem('couchkitchen-kitchen', String(kIdx)); } catch (e) {}
 }
 
 // ---------- input ----------
-const EMPTY = { mx: 0, my: 0, a: 0, b: 0, x: 0, y: 0, aP: 0, bP: 0, xP: 0, yP: 0 };
+const EMPTY = { mx: 0, my: 0, a: 0, b: 0, x: 0, y: 0, l: 0, r: 0, aP: 0, bP: 0, xP: 0, yP: 0, lP: 0, rP: 0 };
 const KSETS = [
-  { up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD', a: 'Space', x: 'KeyE', b: 'ShiftLeft', y: 'Escape' },
-  { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', a: 'KeyK', x: 'KeyL', b: 'KeyJ', y: 'KeyP' },
+  { up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD', a: 'Space', x: 'KeyE', b: 'ShiftLeft', y: 'Escape', l: 'KeyQ', r: 'KeyR' },
+  { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', a: 'KeyK', x: 'KeyL', b: 'KeyJ', y: 'KeyP', l: 'KeyU', r: 'KeyO' },
 ];
 const GAME_KEYS = new Set(KSETS.flatMap(s => Object.values(s)));
 const keys = new Set();
@@ -279,18 +280,18 @@ function readInputs() {
     let mx = gp.axes[0] || 0, my = gp.axes[1] || 0;
     if (Math.hypot(mx, my) < 0.25) { mx = 0; my = 0; }
     if (b(14)) mx = -1; if (b(15)) mx = 1; if (b(12)) my = -1; if (b(13)) my = 1;
-    raw['pad' + gp.index] = { mx, my, a: b(0), b: b(1), x: b(2), y: b(3), dev: 'Controller' };
+    raw['pad' + gp.index] = { mx, my, a: b(0), b: b(1), x: b(2), y: b(3), l: b(4), r: b(5), dev: 'Controller' };
   }
   KSETS.forEach((s, i) => {
     const k = c => keys.has(c) ? 1 : 0;
-    raw['key' + i] = { mx: k(s.right) - k(s.left), my: k(s.down) - k(s.up), a: k(s.a), b: k(s.b), x: k(s.x), y: k(s.y), dev: 'Keyboard ' + (i === 0 ? 'WASD' : 'arrows') };
+    raw['key' + i] = { mx: k(s.right) - k(s.left), my: k(s.down) - k(s.up), a: k(s.a), b: k(s.b), x: k(s.x), y: k(s.y), l: k(s.l), r: k(s.r), dev: 'Keyboard ' + (i === 0 ? 'WASD' : 'arrows') };
   });
   const out = {};
   for (const id in raw) {
     const r = raw[id], p = prevBtn[id] || {};
-    out[id] = { ...r, aP: r.a && !p.a, bP: r.b && !p.b, xP: r.x && !p.x, yP: r.y && !p.y };
+    out[id] = { ...r, aP: r.a && !p.a, bP: r.b && !p.b, xP: r.x && !p.x, yP: r.y && !p.y, lP: r.l && !p.l, rP: r.r && !p.r };
     if (out[id].aP || out[id].bP || out[id].xP || out[id].yP) unlockAudio();
-    prevBtn[id] = { a: r.a, b: r.b, x: r.x, y: r.y };
+    prevBtn[id] = { a: r.a, b: r.b, x: r.x, y: r.y, l: r.l, r: r.r };
   }
   return out;
 }
@@ -360,6 +361,9 @@ const SND = {
   ignite: () => { noise(0.7, 0.32, 'lowpass', 300, 0.7, 0, 3200, 0.06); tone(90, 0.5, 'sine', 0.22, -35); },
   throw: () => { noise(0.16, 0.09, 'bandpass', 900, 1.2, 0, 3200); tone(420, 0.1, 'triangle', 0.06, 380); },
   catch: () => { tone(660, 0.07, 'triangle', 0.13, 200); noise(0.04, 0.06, 'highpass', 3000); },
+  help: () => { tone(988, 0.08, 'square', 0.05); tone(988, 0.1, 'square', 0.05, 0, 0.12); },
+  yay: () => { tone(660, 0.09, 'triangle', 0.12, 300); tone(990, 0.16, 'triangle', 0.1, 200, 0.08); },
+  streak: n => { [784, 988, 1175, 1568].slice(0, Math.min(4, n)).forEach((f, i) => tone(f, 0.12, 'triangle', 0.1, 0, 0.18 + i * 0.07)); },
   tick: () => { tone(1500, 0.05, 'triangle', 0.12); },
   star: n => { const f = [880, 1109, 1319][n || 0]; tone(f, 0.6, 'triangle', 0.14); tone(f * 1.5, 0.6, 'sine', 0.06, 0, 0.05); tone(f * 2, 0.7, 'sine', 0.05, 0, 0.1); noise(0.3, 0.05, 'highpass', 7000, 0.7, 0.05); },
   start: () => { [523, 659, 784, 1047].forEach((f, i) => tone(f, i === 3 ? 0.4 : 0.14, 'triangle', 0.15, 0, i * 0.11)); noise(0.5, 0.04, 'highpass', 7000, 0.7, 0.33); },
@@ -508,6 +512,10 @@ function drawParts(layer) {
 }
 
 // ---------- gameplay ----------
+// cooks react: 'cheer' after a serve, 'panic' near a fire, 'sad' when an order is missed
+function react(k, t, hop) { for (const p of players) { if (p.mood && p.mood.k === 'panic' && k !== 'panic' && p.mood.t > 0.3) continue; p.mood = { k, t }; if (hop) p.hop = Math.max(p.hop, hop); } }
+const EMOTES = { help: { text: 'Help!', col: '#ff5c5c' }, yay: { text: 'Yay!', col: '#5fd16f' } };
+function emote(p, k) { if (p.emote && p.emote.k === k && p.emote.t > 1.1) return; p.emote = { k, t: 1.6 }; p.hop = 0.32; snd(k); }
 function float(text, x, y, color = '#fff') { floats.push({ text, x, y, t: 1.4, color }); }
 
 function findTarget(p) {
@@ -604,15 +612,22 @@ function serve(p, t) {
   orders.forEach((o, i) => { if (o.r === k && (oi < 0 || o.t < orders[oi].t)) oi = i; });
   if (oi < 0) { float('Nobody ordered ' + RECIPES[k].name, tileCx(t), tileCy(t) + 70, '#ff9a8a'); snd('nope'); return; }
   const o = orders[oi];
-  const tip = Math.round(10 * o.t / o.max);
+  // tip streak: serve tickets in the order they came in and the tip multiplier grows (x1 -> x4)
+  if (oi === 0) streak++; else { if (streak >= 2) float('Streak reset: serve the oldest ticket first', 960, 200, '#ffd23f'); streak = 0; }
+  const mul = Math.max(1, Math.min(4, streak));
+  bestStreak = Math.max(bestStreak, streak);
+  const tip = Math.round(8 * o.t / o.max) * mul;
   const pts = RECIPES[k].pts + tip;
+  streakPop = mul > 1 ? 1 : 0;
   score += pts; delivered++;
   orders.splice(oi, 1);
   p.held = null;
   pending.push(T.DIRTY_BACK);
   serveFlash = 0.5; scorePop = 1;
-  float('+' + pts + (tip >= 7 ? '  Speedy!' : ''), tileCx(t) + 50, tileCy(t) + 60, '#8dffa0');
-  snd('serve');
+  float('+' + pts + (mul > 1 ? '  Tips x' + mul + '!' : o.t / o.max > 0.7 ? '  Speedy!' : ''), tileCx(t) + 50, tileCy(t) + 60, mul > 1 ? '#ffe066' : '#8dffa0');
+  snd('serve'); if (mul > 1) snd('streak', mul);
+  react('cheer', 1.3, 0.34);
+  if (streak >= 3) for (const q of players) emit(q.x, q.y - 30, 14, SPARKLE);
   emit(tileCx(t), tileCy(t) + 20, 40, { kind: 'conf', col: CONF, dir: Math.PI / 2, spread: 1.1, speed: 380, grav: 600, drag: 1.4, life: 1.3, size: 7, spin: 12 });
   emit(tileCx(t), tileCy(t), 12, SPARKLE);
 }
@@ -722,6 +737,7 @@ function ignite(t) {
   if (t.fire > 0) return;
   t.fire = T.FIRE_HP; t.spread = 0;
   float('FIRE!', tileCx(t), tileCy(t) - 50, '#ffb21f');
+  react('panic', 2.2, 0.3);
   snd('ignite'); shake = Math.max(shake, 0.4);
   emit(tileCx(t), tileCy(t) - 10, 16, Object.assign({}, EMBER, { speed: 280, spread: 1.3 }));
 }
@@ -821,7 +837,8 @@ function updatePlay(dt, inputs) {
     const o = orders[i]; o.t -= dt;
     if (o.t <= 0) {
       orders.splice(i, 1); missed++; score = Math.max(0, score - 10);
-      float('-10  ' + RECIPES[o.r].name + ' missed', 400, 160, '#ff8a8a'); snd('fail');
+      float('-10  ' + RECIPES[o.r].name + ' missed' + (streak >= 2 ? ' (streak lost)' : ''), 400, 160, '#ff8a8a'); snd('fail');
+      streak = 0; react('sad', 1.6);
     }
   }
   for (let i = pending.length - 1; i >= 0; i--) { pending[i] -= dt; if (pending[i] <= 0) { pending.splice(i, 1); ret.dirty++; } }
@@ -831,7 +848,16 @@ function updatePlay(dt, inputs) {
     p.in = inputs[p.src] || EMPTY;
     if (p.in.yP) { state = 'pause'; return; }
   }
+  const fires = [];
+  for (const row of grid) for (const t of row) if (t.fire > 0) fires.push(t);
   for (const p of players) {
+    if (p.in.lP) emote(p, 'help');
+    if (p.in.rP) emote(p, 'yay');
+    if (p.emote) { p.emote.t -= dt; if (p.emote.t <= 0) p.emote = null; }
+    if (p.mood) { p.mood.t -= dt; if (p.mood.t <= 0) p.mood = null; }
+    p.hop = Math.max(0, p.hop - dt);
+    // anyone near a fire stays worried until it is out
+    if (fires.some(t => Math.hypot(tileCx(t) - p.x, tileCy(t) - p.y) < 420)) p.mood = { k: 'panic', t: Math.max(0.4, p.mood && p.mood.k === 'panic' ? p.mood.t : 0) };
     movePlayer(p, dt);
     p.target = findTarget(p);
     if (p.in.aP) interactA(p);
@@ -884,6 +910,7 @@ function updatePlay(dt, inputs) {
   const burning = grid.some(row => row.some(t => t.fire > 0));
   if (burning) { alarmT -= dt; if (alarmT <= 0) { alarmT = 1.1; snd('alarm'); } } else alarmT = 0;
   serveFlash = Math.max(0, serveFlash - dt);
+  streakPop = Math.max(0, streakPop - dt * 2.5);
 }
 
 // Stick / d-pad as menu presses: fires once on push, then repeats while held.
@@ -1506,6 +1533,20 @@ function drawOutfitBack(o) {
 }
 function drawFace(f, p, i, dashing) {
   const ex = p.fx * 9, ey = p.fy * 4 - 10, dk = '#17202c';
+  const mood = p.mood && p.mood.t > 0 ? p.mood.k : null;
+  if (mood && !dashing) {
+    const mx2 = ex * 0.8;
+    ctx.strokeStyle = dk; ctx.lineWidth = 3;
+    if (f === 2) { rr(-21 + ex, ey - 7, 18, 13, 5, dk); rr(3 + ex, ey - 7, 18, 13, 5, dk); }
+    else if (mood === 'cheer') for (const sd of [-1, 1]) { ctx.beginPath(); ctx.arc(sd * 11 + ex, ey + 2, 6, 1.15 * Math.PI, 1.85 * Math.PI); ctx.stroke(); }
+    else if (mood === 'panic') for (const sd of [-1, 1]) { ell(sd * 11 + ex, ey - 1, 8, 9.5, '#fff'); circ(sd * 11 + ex, ey - 1, 2.6, dk); }
+    else for (const sd of [-1, 1]) { ell(sd * 11 + ex, ey + 1, 5, 6, dk); ctx.beginPath(); ctx.moveTo(sd * 11 + ex - 7, ey - 7 - sd * 3); ctx.lineTo(sd * 11 + ex + 7, ey - 7 + sd * 3); ctx.stroke(); }
+    ctx.globalAlpha = mood === 'cheer' ? 0.55 : 0.3; circ(-20 + ex * 0.6, ey + 11, 5.5, '#ff4f7a'); circ(20 + ex * 0.6, ey + 11, 5.5, '#ff4f7a'); ctx.globalAlpha = 1;
+    if (mood === 'cheer') { ctx.fillStyle = '#5a1f1f'; ctx.beginPath(); ctx.arc(mx2, ey + 8, 9, 0, Math.PI); ctx.closePath(); ctx.fill(); ell(mx2, ey + 13.5, 4.5, 2.4, '#ff7a8a'); }
+    else if (mood === 'panic') ell(mx2, ey + 13, 5, 6.5, '#5a1f1f');
+    else { ctx.beginPath(); ctx.arc(mx2, ey + 16, 6, 1.15 * Math.PI, 1.85 * Math.PI); ctx.stroke(); }
+    return;
+  }
   const blink = ((clock + i * 1.7) % 3.4) < 0.12;
   const line = (x1, y1, x2, y2, w = 3) => { ctx.strokeStyle = dk; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); };
   const eye = exx => { ell(exx, ey, 7, 8.5, '#fff'); circ(exx + p.fx * 2.5, ey + p.fy * 2 + 1, 4.3, dk); circ(exx + p.fx * 2.5 - 1.5, ey + p.fy * 2 - 1, 1.5, '#fff'); };
@@ -1581,7 +1622,9 @@ function drawHat(h, p, col, dark, light, behind) {
 function drawPlayer(p) {
   const i = p.i, col = PCOL[i], dark = PDARK[i], light = PLIGHT[i], look = looks[i];
   const dashing = (p.dash || 0) > 0, ph = p.walk || 0;
-  const bob = p.moving ? Math.abs(Math.sin(ph)) * 6 : 0;
+  const hopY = p.hop > 0 ? Math.sin((1 - p.hop / 0.34) * Math.PI) * 24 : 0;
+  const bob = (p.moving ? Math.abs(Math.sin(ph)) * 6 : 0) + Math.max(0, hopY);
+  const mood = p.mood && p.mood.t > 0 ? p.mood.k : null;
   let sx = 1, sy = 1;
   if (dashing) { sx = 1.13; sy = 0.87; }
   else if (p.moving) { const q = Math.cos(ph * 2) * 0.05; sx = 1 + q; sy = 1 - q; }
@@ -1625,6 +1668,10 @@ function drawPlayer(p) {
     if (p.working && p.target) {
       const k = Math.abs(Math.sin(clock * 22));
       hand(x + p.fx * 36 + px * 14, y + p.fy * 26 + 6 - k * 10, i); hand(x + p.fx * 30 - px * 18, y + p.fy * 24 + 10, i);
+    } else if (mood === 'cheer' || mood === 'panic' || (p.emote && p.emote.k === 'yay')) {
+      // arms up: cheering, or flailing at a fire
+      const w = mood === 'panic' ? Math.sin(clock * 24) * 7 : Math.sin(clock * 10) * 3;
+      hand(x - 40 + w, y - 26, i); hand(x + 40 - w, y - 26, i);
     } else {
       const sw = p.moving ? Math.sin(ph) * 6 : 0;
       hand(x - 34, y + 8 + sw, i); hand(x + 34, y + 8 - sw, i);
@@ -1648,7 +1695,21 @@ function drawPlayer(p) {
   }
   const hint = hintFor(p);
   if (hint) btn(x + 48, y - 54 + Math.sin(clock * 6) * 3, hint, 15);
+  if (mood === 'panic' && !behind) {
+    // sweat drops
+    for (const sd of [-1, 1]) { const k = (clock * 1.6 + (sd > 0 ? 0.5 : 0)) % 1; ctx.globalAlpha = 1 - k; drop(x + sd * 36, y - 30 + k * 26, '#7fd3ff'); }
+    ctx.globalAlpha = 1;
+  }
+  if (p.emote) {
+    const e = EMOTES[p.emote.k], age = 1.6 - p.emote.t, sc = Math.min(1, easeOutBack(Math.min(1, age * 5))) * Math.min(1, p.emote.t * 4);
+    ctx.save(); ctx.translate(x, y - 148); ctx.scale(sc, sc);
+    ctx.fillStyle = '#17202c'; ctx.beginPath(); ctx.moveTo(-10, 24); ctx.lineTo(0, 40); ctx.lineTo(10, 24); ctx.fill();
+    rr(-64, -28, 128, 56, 26, '#17202c'); rr(-60, -24, 120, 48, 22, e.col);
+    txt(e.text, 0, 1, 30, '#fff');
+    ctx.restore();
+  }
 }
+function drop(x, y, col) { ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x, y - 9); ctx.quadraticCurveTo(x + 7, y + 1, x, y + 5); ctx.quadraticCurveTo(x - 7, y + 1, x, y - 9); ctx.fill(); }
 
 function hintFor(p) {
   const t = p.target;
@@ -1696,6 +1757,7 @@ function drawHUD() {
   ctx.fillStyle = 'rgba(255,255,255,.07)'; ctx.fillRect(0, 150, W, 2);
   orders.forEach(drawTicket);
   if (!orders.length) txt('Orders will appear here', 260, 76, 26, '#7f8c99', 'center', 600);
+  drawStreak();
   rr(1496, 14, 408, 128, 22, '#0b1016'); rr(1500, 18, 400, 120, 20, '#223042');
   ctx.fillStyle = 'rgba(255,255,255,.06)'; ctx.fillRect(1700, 32, 2, 92);
   const low = timeLeft <= 30, frac = timeLeft / T.ROUND;
@@ -1716,6 +1778,22 @@ function drawHUD() {
   ctx.save(); ctx.translate(1830, 94); ctx.scale(sp, sp);
   txt(String(Math.round(shownScore)), 0, 0, 50, '#ffd23f');
   ctx.restore();
+}
+
+function drawStreak() {
+  const x = 1186, y = 18, w = 290, h = 120, mul = Math.max(1, Math.min(4, streak));
+  rr(x, y, w, h, 20, '#0b1016'); rr(x + 4, y + 4, w - 8, h - 8, 17, '#1b2633');
+  txt('TIP STREAK', x + w / 2, y + 26, 18, '#a9b4c2');
+  const sp = 1 + streakPop * 0.35;
+  ctx.save(); ctx.translate(x + 74, y + 74); ctx.scale(sp, sp);
+  txt('x' + mul, 0, 0, 46, mul >= 4 ? '#ff9a3d' : mul > 1 ? '#ffd23f' : '#6f7d8c');
+  ctx.restore();
+  for (let k = 0; k < 4; k++) {
+    const on = k < streak, cx = x + 150 + k * 32, cy = y + 74;
+    circ(cx, cy, 12, on ? (k === 3 ? '#ff9a3d' : '#ffd23f') : '#2c3a4a');
+    if (on && streak >= 4) { ctx.globalCompositeOperation = 'lighter'; glow(cx, cy, 26, '255,170,60', 0.25 + Math.sin(clock * 8 + k) * 0.1); ctx.globalCompositeOperation = 'source-over'; }
+  }
+  txt('serve oldest first', x + w / 2, y + 104, 15, '#6f7d8c', 'center', 600);
 }
 
 function drawFloats() {
@@ -1809,15 +1887,17 @@ function drawTitle() {
     ctx.restore();
   } else txt('Press A on each controller to join', 960, 780, 34, '#6b5d48');
   txt('Controls', 960, 862, 30, '#2a394c');
-  const ctrls = [['stick', 'Move'], ['A', 'Pick up / put down'], ['X', 'Hold: chop/wash  Tap: throw'], ['B', 'Dash'], ['Y', 'Pause']];
-  let cx = 290;
+  const ctrls = [['stick', 'Move'], ['A', 'Pick up / put down'], ['X', 'Hold: chop  Tap: throw'], ['B', 'Dash'], ['LB', 'Emote'], ['Y', 'Pause']];
+  let cx = 300;
   ctrls.forEach(([b, label], j) => {
-    const w = [170, 320, 440, 160, 170][j];
-    if (b === 'stick') { circ(cx + 22, 918, 22, '#4a4f5a'); circ(cx + 22, 918, 13, '#2f333b'); } else btn(cx + 22, 918, b, 22);
+    const w = [130, 290, 345, 120, 150, 130][j];
+    if (b === 'stick') { circ(cx + 22, 918, 22, '#4a4f5a'); circ(cx + 22, 918, 13, '#2f333b'); }
+    else if (b === 'LB') { rr(cx - 6, 900, 60, 36, 12, '#4a4f5a'); txt('LB RB', cx + 24, 919, 15, '#fff'); cx += 14; }
+    else btn(cx + 22, 918, b, 22);
     txt(label, cx + 54, 919, 25, '#2a394c', 'left', 600);
     cx += w + 30;
   });
-  txt('Keyboard also works: P1 = WASD, Space, E, Shift.  P2 = arrows, K, L, J.', 960, 1000, 18, '#8a7b63', 'center', 500);
+  txt('Keyboard also works: P1 = WASD, Space, E, Shift, emotes Q/R.  P2 = arrows, K, L, J, emotes U/O.', 960, 1000, 18, '#8a7b63', 'center', 500);
 }
 
 function drawCountdown() {
@@ -1935,7 +2015,7 @@ function drawEnd() {
     rr(-110, -30, 220, 60, 30, '#c48a12'); rr(-110, -34, 220, 60, 30, '#ffd23f'); txt('New best!', 0, -3, 32, '#5a3d07');
     ctx.restore();
   }
-  txt(delivered + ' served  ·  ' + missed + ' missed', 960, 650, 32, '#6b5d48', 'center', 600);
+  txt(delivered + ' served  ·  ' + missed + ' missed  ·  best streak ' + bestStreak, 960, 650, 32, '#6b5d48', 'center', 600);
   txt('Stars at ' + th.join(' / ') + ' points' + (best > 0 ? '   ·   Best here: ' + best : ''), 960, 700, 22, '#8a7b63', 'center', 500);
   if (newUnlock >= 0 && endT > 2) {
     const b = Math.min(1, (endT - 2) * 4);
@@ -2006,7 +2086,7 @@ window.__game = {
   get players() { return players; }, get grid() { return grid; }, get orders() { return orders; }, set orders(v) { orders = v; },
   get score() { return score; }, set score(v) { score = v; }, get timeLeft() { return timeLeft; }, set timeLeft(v) { timeLeft = v; },
   get joined() { return joined; }, keys, T, step(dt) { update(dt); render(); }, GX, GY, TS, rack: () => rack, ret: () => ret,
-  get kitchen() { return kIdx; }, get countT() { return countT; }, get flying() { return flying; }, get floorItems() { return floorItems; }, setKitchen(i) { kIdx = i; newLevel(); }, KITCHENS, RECIPES, ING, BELT_T,
+  get kitchen() { return kIdx; }, get countT() { return countT; }, get streak() { return streak; }, set streak(v) { streak = v; }, get flying() { return flying; }, get floorItems() { return floorItems; }, setKitchen(i) { kIdx = i; newLevel(); }, KITCHENS, RECIPES, ING, BELT_T,
   get looks() { return looks; }, get progress() { return progress; }, set progress(v) { progress = v; },
   get selIdx() { return selIdx; }, get newUnlock() { return newUnlock; }, nav,
 };
