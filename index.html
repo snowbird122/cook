@@ -1203,13 +1203,23 @@ function updateSettings(inputs, dt) {
 function openSelect() {
   state = 'select'; selIdx = kIdx; selT = 0; snd('pick');
 }
+// the map snakes (the middle row runs right-to-left), so move by where kitchens sit ON SCREEN, not by list order
+const mapCell = i => { const g = Math.floor(i / 5), j = i % 5; return [g, g % 2 ? 4 - j : j]; };
+const mapIdx = (g, c) => g * 5 + (g % 2 ? 4 - c : c);
+function mapStep(i, dx, dy) {
+  const rows = Math.ceil(KITCHENS.length / 5);
+  let [g, c] = mapCell(i);
+  g = Math.max(0, Math.min(rows - 1, g + dy)); c = Math.max(0, Math.min(4, c + dx));
+  const ni = mapIdx(g, c);
+  return ni < KITCHENS.length ? ni : i;
+}
 function updateSelect(inputs, dt) {
   selT += dt;
   for (const id of joined) {
     const inp = inputs[id] || EMPTY;
     const d = navDir(id, inp, dt);
     if (d && (d[0] || d[1])) {
-      const ni = Math.max(0, Math.min(KITCHENS.length - 1, selIdx + (d[0] || d[1] * 5)));
+      const ni = mapStep(selIdx, d[0], d[1]);
       if (ni !== selIdx) { selIdx = ni; selT = 0; snd('pick'); if (unlocked(selIdx)) { kIdx = selIdx; newLevel(); } }
     }
     if (inp.aP) {
@@ -2540,7 +2550,7 @@ function drawSelect() {
   if (open) { btn(760, fy, 'A', 24); txt('Start cooking', 795, fy + 2, 32, '#2a394c', 'left'); }
   else txt('Earn a star in ' + KITCHENS[selIdx - 1].name + ' to unlock', 860, fy + 2, 28, '#b5651d', 'center', 700);
   btn(1120, fy, 'B', 24); txt('Back', 1155, fy + 2, 32, '#2a394c', 'left');
-  arrowTri(330, fy, -1, '#2a394c'); arrowTri(380, fy, 1, '#2a394c'); txt('choose', 405, fy + 2, 26, '#6b5d48', 'left', 600);
+  circ(340, fy, 18, '#2a394c'); circ(340, fy, 9, '#4a5b70'); txt('Stick: choose', 372, fy + 2, 26, '#6b5d48', 'left', 600);
 }
 
 function wrapText(s, x, y, maxW, size, color) {
@@ -2690,7 +2700,7 @@ window.__game = {
   get joined() { return joined; }, keys, T, step(dt) { update(dt); render(); }, GX, GY, TS, rack: () => rack, ret: () => ret,
   get kitchen() { return kIdx; }, get countT() { return countT; }, get streak() { return streak; }, get shiftIdx() { return shiftIdx; }, set shiftIdx(v) { shiftIdx = v; }, get shiftWarn() { return shiftWarn; }, get layout() { return LAYOUT; }, set streak(v) { streak = v; }, get flying() { return flying; }, get floorItems() { return floorItems; }, setKitchen(i) { kIdx = i; newLevel(); }, onIce: (c, r) => onIce(c, r), PIES, render: () => { render(); drawSelect(); }, KITCHENS, RECIPES, ING, BELT_T,
   get looks() { return looks; }, get progress() { return progress; }, set progress(v) { progress = v; },
-  get selIdx() { return selIdx; }, get newUnlock() { return newUnlock; }, nav,
+  get selIdx() { return selIdx; }, mapStep, mapPos, get newUnlock() { return newUnlock; }, nav,
   get settings() { return settings; }, get setRow() { return setRow; }, LOOK_ROWS, drawPlayer, drawTitle, drawSettings, volF, applyLooks,
 };
 })();
