@@ -1335,6 +1335,12 @@ function ingSprite(type, st) {
   try {
     rc.setTransform(ING_SS, 0, 0, ING_SS, ING_R * ING_SS, ING_R * ING_SS);
     ctx = rc; drawIngRaw(type, st, 0, 0, 1); ctx = saved;
+    rc.setTransform(1, 0, 0, 1, 0, 0); rc.globalCompositeOperation = 'source-atop';
+    const c0 = ING_R * ING_SS, sh = rc.createLinearGradient(0, c0 - 6 * ING_SS, 0, c0 + 26 * ING_SS);
+    sh.addColorStop(0, 'rgba(40,20,10,0)'); sh.addColorStop(1, 'rgba(40,20,10,.22)'); rc.fillStyle = sh; rc.fillRect(0, 0, n, n);
+    const hl = rc.createRadialGradient(c0 - 9 * ING_SS, c0 - 11 * ING_SS, 0, c0 - 9 * ING_SS, c0 - 11 * ING_SS, 17 * ING_SS);
+    hl.addColorStop(0, 'rgba(255,255,255,.38)'); hl.addColorStop(1, 'rgba(255,255,255,0)'); rc.fillStyle = hl; rc.fillRect(0, 0, n, n);
+    rc.globalCompositeOperation = 'source-over';
     const sil = mk(), sc = sil.getContext('2d');
     sc.drawImage(raw, 0, 0); sc.globalCompositeOperation = 'source-in'; sc.fillStyle = 'rgba(45,30,22,.78)'; sc.fillRect(0, 0, n, n);
     out = mk(); const oc = out.getContext('2d'), w = 2.6 * ING_SS;
@@ -1986,6 +1992,12 @@ function renderStatic() {
   c.fillStyle = '#000';
   for (let r = 0; r < ROWS; r++) for (let col = 0; col < COLS; col++) if (isCounter(r, col)) c.fillRect(GX + col * TS, GY + r * TS, TS, TS);
   c.restore();
+  for (let r = 0; r < ROWS; r++) for (let col = 0; col < COLS; col++) if (isFloor(r, col)) {
+    const x = GX + col * TS, y = GY + r * TS;
+    if (isCounter(r - 1, col)) { const g2 = c.createLinearGradient(0, y, 0, y + 34); g2.addColorStop(0, 'rgba(40,24,10,.32)'); g2.addColorStop(1, 'rgba(40,24,10,0)'); c.fillStyle = g2; c.fillRect(x, y, TS, 34); }
+    if (isCounter(r, col - 1)) { const g2 = c.createLinearGradient(x, 0, x + 18, 0); g2.addColorStop(0, 'rgba(40,24,10,.2)'); g2.addColorStop(1, 'rgba(40,24,10,0)'); c.fillStyle = g2; c.fillRect(x, y, 18, TS); }
+    if (isCounter(r, col + 1)) { const g2 = c.createLinearGradient(x + TS, 0, x + TS - 18, 0); g2.addColorStop(0, 'rgba(40,24,10,.2)'); g2.addColorStop(1, 'rgba(40,24,10,0)'); c.fillStyle = g2; c.fillRect(x + TS - 18, y, 18, TS); }
+  }
   for (let r = 0; r < ROWS; r++) for (let col = 0; col < COLS; col++) if (isCounter(r, col)) drawCounter(c, LAYOUT[r][col], GX + col * TS, GY + r * TS, r, col);
   // serve window awning over both serve tiles
   const ws = []; for (let col = 0; col < COLS; col++) if (LAYOUT[0][col] === 'W') ws.push(col);
@@ -2133,8 +2145,18 @@ function drawFire(x, y, f) {
 }
 
 let overlay = [];
+function drawFloorLight() {
+  ctx.globalCompositeOperation = 'lighter';
+  for (const row of grid) for (const t of row) {
+    const cx = tileCx(t), cy = tileCy(t);
+    if (t.fire > 0) glow(cx, cy + 40, 300, '255,120,40', 0.2 + Math.sin(clock * 11 + t.c) * 0.04 + Math.sin(clock * 23) * 0.03);
+    else if ((t.t === 'S' || t.t === 'V') && t.item && t.item.st === 'cooking') glow(cx, cy + 60, 120, '255,140,60', 0.1 + Math.sin(clock * 5 + t.c) * 0.02);
+  }
+  ctx.globalCompositeOperation = 'source-over';
+}
 function drawTiles() {
   overlay = [];
+  drawFloorLight();
   for (const p of players) if (p.target) {
     const t = p.target, x = GX + t.c * TS, y = GY + t.r * TS;
     ctx.globalAlpha = 0.2; rr(x + 4, y + 4, TS - 8, TS - 8, 14, PCOL[p.i]);
