@@ -2107,16 +2107,28 @@ function drawCounter(c, t, x, y, r, col) {
       c.fillStyle = 'rgba(0,0,0,.15)'; c.fillRect(cx - 42, dcy - 6, 84, 3);
       break;
     case 'W':
-      rr(cx - 42, dcy - 32, 84, 64, 10, '#ffe08a', c);
-      c.strokeStyle = '#d9a634'; c.lineWidth = 6; c.lineCap = 'round';
-      for (let k = 0; k < 2; k++) { c.beginPath(); c.moveTo(cx - 16, dcy + 4 - k * 18); c.lineTo(cx, dcy - 10 - k * 18); c.lineTo(cx + 16, dcy + 4 - k * 18); c.stroke(); }
-      c.lineCap = 'butt';
-      if (LAYOUT[0][col - 1] !== 'W') { circ(cx - 30, dcy + 22, 10, '#c9a227', c); circ(cx - 30, dcy + 19, 9, '#ffe27a', c); circ(cx - 30, dcy + 10, 3, '#8a6d14', c); }
+      { // the pass: a warm, lamp-lit shelf with arrows pointing out to the diners
+      const wg = c.createLinearGradient(0, dcy - 32, 0, dcy + 32); wg.addColorStop(0, '#fff1b8'); wg.addColorStop(1, '#ffd66a');
+      rr(cx - 42, dcy - 32, 84, 64, 10, '#d9a634', c); rr(cx - 42, dcy - 32, 84, 60, 10, wg, c);
+      c.strokeStyle = 'rgba(255,255,255,.6)'; c.lineWidth = 2; c.beginPath(); c.roundRect(cx - 39, dcy - 29, 78, 54, 8); c.stroke();
+      c.lineCap = 'round'; c.lineJoin = 'round';
+      for (let k = 0; k < 2; k++) { c.beginPath(); c.moveTo(cx - 16, dcy + 4 - k * 18); c.lineTo(cx, dcy - 10 - k * 18); c.lineTo(cx + 16, dcy + 4 - k * 18);
+        c.strokeStyle = 'rgba(255,255,255,.7)'; c.lineWidth = 10; c.stroke(); c.strokeStyle = '#d18f1e'; c.lineWidth = 6; c.stroke(); }
+      c.lineCap = 'butt'; c.lineJoin = 'miter';
+      if (LAYOUT[0][col - 1] !== 'W') { // service bell
+        ell(cx - 30, dcy + 25, 12, 4, 'rgba(0,0,0,.25)', c); rr(cx - 42, dcy + 20, 24, 5, 2.5, '#6b4a10', c);
+        c.fillStyle = '#e0b52c'; c.beginPath(); c.arc(cx - 30, dcy + 21, 11, Math.PI, 0); c.closePath(); c.fill();
+        c.fillStyle = 'rgba(255,255,255,.65)'; c.beginPath(); c.ellipse(cx - 34, dcy + 15, 3, 5, -0.6, 0, Math.PI * 2); c.fill();
+        circ(cx - 30, dcy + 8, 3, '#8a6d14', c);
+      }
+      }
       break;
     case 'R':
-      rr(cx - 38, dcy - 30, 76, 60, 10, '#2a2420', c);
+      rr(cx - 40, dcy - 32, 80, 64, 11, '#8a959e', c); rr(cx - 40, dcy - 32, 80, 4, 2, 'rgba(255,255,255,.35)', c);
+      rr(cx - 34, dcy - 26, 68, 52, 7, '#1e1a17', c);
       c.strokeStyle = '#4a3f37'; c.lineWidth = 4;
-      for (let k = -2; k <= 2; k++) { c.beginPath(); c.moveTo(cx - 30, dcy + k * 11); c.lineTo(cx + 30, dcy + k * 11); c.stroke(); }
+      for (let k = -2; k <= 2; k++) { c.beginPath(); c.moveTo(cx - 28, dcy + k * 10); c.lineTo(cx + 28, dcy + k * 10); c.stroke(); }
+      c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(cx - 34, dcy - 26, 68, 6);
       break;
     case 'K': {
       rr(cx - 40, dcy - 30, 80, 62, 16, '#5f7480', c);
@@ -2132,10 +2144,16 @@ function drawCounter(c, t, x, y, r, col) {
       rr(cx - 34, dcy - 26, 68, 52, 6, '#6e4724', c);
       break;
     case 'D':
-      circ(cx, dcy + 4, 36, 'rgba(0,0,0,.25)', c);
-      circ(cx, dcy, 35, '#4b5b66', c); circ(cx, dcy, 29, '#26313a', c);
-      c.strokeStyle = '#5f717d'; c.lineWidth = 3; c.beginPath(); c.arc(cx, dcy, 22, 0, Math.PI * 2); c.stroke();
-      circ(cx, dcy, 7, '#6d808c', c);
+      { // an open bin: steel rim, deep inside, a few scraps of paper
+      circ(cx + 2, dcy + 5, 37, 'rgba(0,0,0,.28)', c);
+      circ(cx, dcy, 36, '#3c4a54', c); circ(cx, dcy, 33, '#93a3ae', c);
+      c.strokeStyle = 'rgba(255,255,255,.7)'; c.lineWidth = 3; c.lineCap = 'round'; c.beginPath(); c.arc(cx, dcy, 33, 3.5, 4.6); c.stroke(); c.lineCap = 'butt';
+      const tg = c.createRadialGradient(cx, dcy + 6, 4, cx, dcy, 28); tg.addColorStop(0, '#2b3238'); tg.addColorStop(1, '#0e1215');
+      circ(cx, dcy, 27, tg, c);
+      c.fillStyle = 'rgba(0,0,0,.45)'; c.beginPath(); c.arc(cx, dcy, 27, Math.PI * 1.05, Math.PI * 1.95); c.arc(cx, dcy - 6, 25, Math.PI * 1.95, Math.PI * 1.05, true); c.fill();
+      const scrap = (sx, sy, r, col) => { c.fillStyle = col; c.beginPath(); for (let k = 0; k < 7; k++) { const an = k / 7 * Math.PI * 2, rr2 = r * (0.7 + srnd() * 0.4); c.lineTo(sx + Math.cos(an) * rr2, sy + Math.sin(an) * rr2); } c.closePath(); c.fill(); };
+      scrap(cx - 9, dcy + 9, 8, '#c9ced2'); scrap(cx + 10, dcy + 12, 6, '#a7b0b6'); scrap(cx + 4, dcy + 2, 5, '#7f9b5a');
+      }
       break;
   }
 }
