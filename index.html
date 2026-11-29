@@ -252,7 +252,7 @@ try { const lk = +localStorage.getItem('couchkitchen-kitchen'); if (lk > 0 && lk
 
 // ---------- canvas ----------
 const cv = document.getElementById('c');
-const ctx = cv.getContext('2d');
+let ctx = cv.getContext('2d');
 const bg = document.createElement('canvas'); bg.width = W; bg.height = H;
 const bgx = bg.getContext('2d');
 const vig = document.createElement('canvas'); vig.width = W; vig.height = H;
@@ -1326,7 +1326,29 @@ function btn(x, y, label, r = 20) {
 }
 
 // ---------- item drawing ----------
+const ING_R = 44, ING_SS = 2, ingCache = {};
+function ingSprite(type, st) {
+  const key = type + '|' + st; if (ingCache[key]) return ingCache[key];
+  const n = ING_R * 2 * ING_SS, mk = () => { const cv2 = document.createElement('canvas'); cv2.width = n; cv2.height = n; return cv2; };
+  const raw = mk(), rc = raw.getContext('2d'), saved = ctx;
+  let out = raw;
+  try {
+    rc.setTransform(ING_SS, 0, 0, ING_SS, ING_R * ING_SS, ING_R * ING_SS);
+    ctx = rc; drawIngRaw(type, st, 0, 0, 1); ctx = saved;
+    const sil = mk(), sc = sil.getContext('2d');
+    sc.drawImage(raw, 0, 0); sc.globalCompositeOperation = 'source-in'; sc.fillStyle = 'rgba(45,30,22,.78)'; sc.fillRect(0, 0, n, n);
+    out = mk(); const oc = out.getContext('2d'), w = 2.6 * ING_SS;
+    oc.globalAlpha = 0.22; oc.drawImage(sil, 0, 4 * ING_SS); oc.globalAlpha = 1;
+    for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6; oc.drawImage(sil, Math.cos(a) * w, Math.sin(a) * w); }
+    oc.drawImage(raw, 0, 0);
+  } catch (e) { ctx = saved; }
+  return (ingCache[key] = out);
+}
 function drawIng(type, st, x, y, s = 1) {
+  const r = ING_R * s;
+  ctx.drawImage(ingSprite(type, st), x - r, y - r, r * 2, r * 2);
+}
+function drawIngRaw(type, st, x, y, s = 1) {
   ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
   if (st === 'burnt') {
     circ(0, 0, 21, '#2a2522'); circ(-7, -6, 6, '#463c36'); circ(8, 5, 4, '#463c36');
@@ -1438,9 +1460,9 @@ function mixCol(a, b, t) {
 function drawPie(v, x, y, s = 1, plain) {
   ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
   if (!plain) ell(0, 6, 34, 28, 'rgba(0,0,0,.22)');
-  if (v.st === 'burnt') { circ(0, 0, 31, '#2a2220'); circ(0, 0, 24, '#1a1514'); circ(-8, -6, 6, '#3b302b'); circ(9, 6, 4, '#3b302b'); ctx.restore(); return; }
+  if (v.st === 'burnt') { circ(0, 0, 31, '#2a2220'); ring(0, 0, 31); circ(0, 0, 24, '#1a1514'); circ(-8, -6, 6, '#3b302b'); circ(9, 6, 4, '#3b302b'); ctx.restore(); return; }
   const b = v.st === 'done' ? 1 : v.st === 'cooking' ? Math.min(1, v.cook / T.BAKE) : 0;
-  circ(0, 0, 31, mixCol('#ecd6a8', '#cf8236', b)); circ(0, 0, 25, mixCol('#f7e7c6', '#e9b56c', b));
+  circ(0, 0, 31, mixCol('#ecd6a8', '#cf8236', b)); ring(0, 0, 31); circ(0, 0, 25, mixCol('#f7e7c6', '#e9b56c', b));
   if (v.items.includes('tomato')) { circ(0, 0, 24, mixCol('#e04a30', '#c8361f', b)); circ(-7, -8, 5, 'rgba(255,140,110,.6)'); }
   if (v.items.includes('cheese')) {
     [[-9, -6, 9], [8, -8, 8], [10, 7, 9], [-8, 9, 8], [0, 0, 10]].forEach(([dx, dy, r]) => circ(dx, dy, r, mixCol('#ffe58a', '#f3b84a', b)));
@@ -1488,7 +1510,8 @@ function drawPlateContents(items, x, y, s) {
 function drawPlate(pl, x, y, s = 1) {
   ell(x, y + 4 * s, 34 * s, 26 * s, 'rgba(0,0,0,.25)');
   ell(x, y, 34 * s, 26 * s, '#f4f6f8');
-  ell(x, y, 24 * s, 18 * s, '#dfe5ea');
+  ctx.strokeStyle = 'rgba(45,55,70,.35)'; ctx.lineWidth = 2.5 * s; ctx.beginPath(); ctx.ellipse(x, y, 34 * s, 26 * s, 0, 0, Math.PI * 2); ctx.stroke();
+  ell(x, y, 24 * s, 18 * s, '#dfe5ea'); ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 2 * s; ctx.beginPath(); ctx.ellipse(x, y, 29 * s, 22 * s, 0, 3.4, 4.6); ctx.stroke();
   drawPlateContents(pl.items, x, y - 2 * s, s);
 }
 
@@ -1505,6 +1528,8 @@ function drawDirty(n, x, y, s = 1) {
   if (n > 1) txtO('x' + n, x + 30 * s, top - 22 * s, 24 * s, '#fff');
 }
 
+const OUTL = 'rgba(45,30,22,.72)';
+function ring(x, y, r, w = 2.6) { ctx.strokeStyle = OUTL; ctx.lineWidth = w; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke(); }
 function metal(r, a, b) { const g = ctx.createLinearGradient(-r, -r, r, r); g.addColorStop(0, a); g.addColorStop(1, b); return g; }
 function rimShine(r) { ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, r, Math.PI * 1.08, Math.PI * 1.62); ctx.stroke(); }
 
@@ -1512,7 +1537,7 @@ function drawPot(v, x, y, s = 1) {
   ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
   ell(0, 7, 36, 31, 'rgba(0,0,0,.25)');
   rr(-47, -7, 16, 14, 6, '#2f363d'); rr(31, -7, 16, 14, 6, '#2f363d');
-  circ(0, 0, 33, metal(33, '#b4bec7', '#4e5861')); circ(0, 0, 27, '#3b444d'); circ(0, 3, 22, '#333b43');
+  circ(0, 0, 33, metal(33, '#b4bec7', '#4e5861')); ring(0, 0, 33); circ(0, 0, 27, '#3b444d'); circ(0, 3, 22, '#333b43');
   if (v.st === 'burnt') { circ(0, 0, 25, '#151210'); circ(-7, -6, 6, '#2e2622'); circ(8, 5, 4, '#2e2622'); }
   else if (v.st === 'done') { const c = SOUPCOL[ING[v.items[0]].pot]; circ(0, 0, 25, c[1]); circ(-8, -8, 6, c[2]); circ(7, 5, 2.2, '#5fa040'); circ(-5, 9, 2, '#5fa040'); circ(10, -6, 1.8, '#5fa040'); }
   else if (v.st === 'cooking') {
@@ -1531,7 +1556,7 @@ function drawPan(v, x, y, s = 1) {
   ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
   ell(0, 6, 33, 29, 'rgba(0,0,0,.25)');
   rr(20, -6, 42, 12, 6, '#3a2c22'); rr(50, -4, 10, 8, 4, '#5a4434');
-  circ(0, 0, 31, metal(31, '#8c969f', '#30363b')); circ(0, 0, 25, '#1d2125');
+  circ(0, 0, 31, metal(31, '#8c969f', '#30363b')); ring(0, 0, 31); circ(0, 0, 25, '#1d2125');
   if (v.st === 'cooking' || v.st === 'done') circ(0, 0, 24, 'rgba(255,200,90,.14)');
   rimShine(28);
   if (v.item) {
@@ -1547,7 +1572,7 @@ function drawExt(x, y, s = 1) {
   ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
   ell(0, 24, 18, 6, 'rgba(0,0,0,.25)');
   const g = ctx.createLinearGradient(-13, 0, 13, 0); g.addColorStop(0, '#ff6b5c'); g.addColorStop(0.5, '#e0362c'); g.addColorStop(1, '#a8241d');
-  rr(-13, -26, 26, 50, 10, g);
+  rr(-13, -26, 26, 50, 10, g); ctx.strokeStyle = OUTL; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.roundRect(-13, -26, 26, 50, 10); ctx.stroke();
   rr(-13, -8, 26, 10, 0, '#f2f2f2'); rr(-8, -5, 16, 4, 2, '#e0362c');
   rr(-6, -34, 12, 10, 3, '#2b2b2b'); rr(2, -34, 20, 6, 3, '#2b2b2b');
   ctx.strokeStyle = '#2b2b2b'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-6, -30); ctx.quadraticCurveTo(-24, -20, -16, 6); ctx.stroke();
@@ -1925,6 +1950,12 @@ function renderStatic() {
   const lg = c.createRadialGradient(960, 580, 80, 960, 600, 1000);
   lg.addColorStop(0, 'rgba(255,244,210,.22)'); lg.addColorStop(0.55, 'rgba(255,244,210,0)'); lg.addColorStop(1, 'rgba(10,8,5,.38)');
   c.fillStyle = lg; c.fillRect(FX, FY, FW, FH);
+  const beam = ['255,236,190', '235,248,255', '255,240,215'][regionOf(kIdx)];
+  for (let k = 0; k < 4; k++) {
+    const bx = FX + 140 + k * 420 + srnd() * 80, bw = 110 + srnd() * 70;
+    const bgr = c.createLinearGradient(0, FY, 0, FY + 620); bgr.addColorStop(0, 'rgba(' + beam + ',.16)'); bgr.addColorStop(1, 'rgba(' + beam + ',0)');
+    c.fillStyle = bgr; c.beginPath(); c.moveTo(bx, FY); c.lineTo(bx + bw, FY); c.lineTo(bx + bw + 260, FY + 620); c.lineTo(bx + 260, FY + 620); c.closePath(); c.fill();
+  }
   c.restore();
   // ice patches
   for (let r = 0; r < ROWS; r++) for (let col = 0; col < COLS; col++) if (onIce(col, r)) {
@@ -2107,7 +2138,7 @@ function drawTiles() {
         ctx.strokeStyle = 'rgba(255,120,50,.95)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(cx, cy, 31, 0, Math.PI * 2); ctx.stroke();
       }
     }
-    if (CRATE[t.t]) if (!t.item) { ell(cx, cy + 16, 24, 7, 'rgba(0,0,0,.25)'); drawIng(CRATE[t.t], 'raw', cx, cy - 2, 1.05); }
+    if (CRATE[t.t]) if (!t.item) { const ty = CRATE[t.t]; ell(cx, cy + 14, 30, 9, 'rgba(0,0,0,.28)'); drawIng(ty, 'raw', cx - 15, cy - 9, 0.66); drawIng(ty, 'raw', cx + 15, cy - 9, 0.66); drawIng(ty, 'raw', cx, cy + 3, 0.86); }
     if (t.t === 'Q') {
       for (let i = 0; i < Math.min(t.clean, 5); i++) { ell(cx, cy + 8 - i * 6, 32, 22, '#c9d1d8'); ell(cx, cy + 5 - i * 6, 32, 22, '#f7f9fb'); ell(cx, cy + 5 - i * 6, 22, 15, '#e6ebef'); }
       if (t.clean > 1) badge('x' + t.clean, cx + 34, cy - 30);
