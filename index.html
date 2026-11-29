@@ -217,12 +217,12 @@ try {
   if (s) for (const k of ['music', 'sfx']) { const v = Math.round(s[k]); if (v >= 0 && v <= 10) settings[k] = v; }
 } catch (e) {}
 const SET_ROWS = [['Music', 'music'], ['Sound effects', 'sfx']];
-let setRow = 0, setFrom = 'title';
+let setRow = 0, setFrom = 'title', pauseQuit = false;
 // 8 = the original mix; 0 = silent; 10 = a bit louder
 const volF = v => v <= 0 ? 0 : Math.pow(v / 8, 1.6);
 function saveSettings() { try { localStorage.setItem('couchkitchen-settings', JSON.stringify(settings)); } catch (e) {} }
 function applySfxVol() { if (sfxBus) sfxBus.gain.setTargetAtTime(volF(settings.sfx), ac.currentTime, 0.03); }
-function openSettings(from) { setFrom = from; state = 'settings'; setRow = 0; snd('pick'); }
+function openSettings(from) { pauseQuit = false; setFrom = from; state = 'settings'; setRow = 0; snd('pick'); }
 
 // ---------- progress: stars + best per kitchen ----------
 let progress = {};
@@ -1189,7 +1189,7 @@ function updateTitle(inputs, dt) {
 function updateSettings(inputs, dt) {
   for (const id in inputs) {
     const inp = inputs[id];
-    if (inp.bP || inp.yP || inp.aP && setRow === SET_ROWS.length) { state = setFrom; snd('place'); return; }
+    if (inp.bP || inp.yP || inp.aP && setRow === SET_ROWS.length) { state = setFrom === 'pause' ? 'play' : setFrom; snd('place'); return; }
     const d = navDir(id, inp, dt);
     if (!d) continue;
     if (d[1]) { setRow = (setRow + d[1] + SET_ROWS.length + 1) % (SET_ROWS.length + 1); snd('pick'); }
@@ -1247,9 +1247,14 @@ function update(dt) {
   else if (state === 'pause') {
     for (const id of joined) {
       const inp = inputs[id] || EMPTY;
+      if (pauseQuit) {
+        if (inp.aP) { pauseQuit = false; state = 'title'; newLevel(); break; }
+        if (inp.bP || inp.yP) { pauseQuit = false; snd('place'); break; }
+        continue;
+      }
       if (inp.aP || inp.yP) { state = 'play'; break; }
       if (inp.xP) { openSettings('pause'); break; }
-      if (inp.bP) { state = 'title'; newLevel(); break; }
+      if (inp.bP) { pauseQuit = true; snd('nope'); break; }
     }
   }
   else if (state === 'settings') updateSettings(inputs, dt); else if (state === 'end') {
@@ -2618,6 +2623,13 @@ function drawPause() {
   ctx.fillStyle = 'rgba(10,15,22,.7)'; ctx.fillRect(0, 0, W, H);
   panel(660, 330, 600, 420);
   titleText('Paused', 960, 420, 72);
+  if (pauseQuit) {
+    txt('Quit this round?', 960, 520, 40, '#c62f3a', 'center', 800);
+    txt('Your score in this kitchen will be lost.', 960, 572, 26, '#6b5d48', 'center', 600);
+    btn(780, 640, 'A', 24); txt('Yes, quit to menu', 815, 642, 34, '#2a394c', 'left');
+    btn(780, 705, 'B', 24); txt('No, keep cooking', 815, 707, 34, '#2a394c', 'left');
+    return;
+  }
   btn(780, 520, 'A', 24); txt('Keep cooking', 815, 522, 34, '#2a394c', 'left');
   btn(780, 600, 'X', 24); txt('Settings (volume)', 815, 602, 34, '#2a394c', 'left');
   btn(780, 680, 'B', 24); txt('Quit to menu', 815, 682, 34, '#2a394c', 'left');
@@ -2646,8 +2658,8 @@ function drawSettings() {
     if (sel) { const bob = Math.sin(clock * 6) * 2; arrowTri(1196 - bob, sy + 4, -1, '#2a394c'); arrowTri(1284 + bob, sy + 4, 1, '#2a394c'); }
   });
   const by = 470 + SET_ROWS.length * 120 - 10, bsel = setRow === SET_ROWS.length;
-  rr(810, by - 34, 300, 68, 34, bsel ? '#4f8dff' : '#e2d8c3'); txt('Done', 960, by, 32, bsel ? '#fff' : '#6b5d48');
-  txt('Stick up/down picks, left/right changes.  B or Y closes.', 960, 778, 22, '#8a7b63', 'center', 600);
+  rr(810, by - 34, 300, 68, 34, bsel ? '#4f8dff' : '#e2d8c3'); txt(setFrom === 'pause' ? 'Back to cooking' : 'Done', 960, by, 32, bsel ? '#fff' : '#6b5d48');
+  txt('Stick up/down picks, left/right changes.  B or Y: ' + (setFrom === 'pause' ? 'back to cooking.' : 'close.'), 960, 778, 22, '#8a7b63', 'center', 600);
 }
 
 function render() {
@@ -2701,7 +2713,7 @@ window.__game = {
   get kitchen() { return kIdx; }, get countT() { return countT; }, get streak() { return streak; }, get shiftIdx() { return shiftIdx; }, set shiftIdx(v) { shiftIdx = v; }, get shiftWarn() { return shiftWarn; }, get layout() { return LAYOUT; }, set streak(v) { streak = v; }, get flying() { return flying; }, get floorItems() { return floorItems; }, setKitchen(i) { kIdx = i; newLevel(); }, onIce: (c, r) => onIce(c, r), PIES, render: () => { render(); drawSelect(); }, KITCHENS, RECIPES, ING, BELT_T,
   get looks() { return looks; }, get progress() { return progress; }, set progress(v) { progress = v; },
   get selIdx() { return selIdx; }, mapStep, mapPos, get newUnlock() { return newUnlock; }, nav,
-  get settings() { return settings; }, get setRow() { return setRow; }, LOOK_ROWS, drawPlayer, drawTitle, drawSettings, volF, applyLooks,
+  get settings() { return settings; }, get pauseQuit() { return pauseQuit; }, drawPause, get setRow() { return setRow; }, LOOK_ROWS, drawPlayer, drawTitle, drawSettings, volF, applyLooks,
 };
 })();
 </script>
