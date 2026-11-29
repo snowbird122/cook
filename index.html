@@ -121,7 +121,7 @@ summary:focus-visible { outline: 3px solid var(--p2); outline-offset: 4px; borde
   <section class="status" id="status" data-state="wait" aria-live="polite">
     <span class="dot" aria-hidden="true"></span>
     <h1 id="statusTitle">Press a button on each controller</h1>
-    <p id="statusText">Browsers hide controllers until a button is pressed. Press A on one controller, then A on the other.</p>
+    <p id="statusText">On Xbox: first hold the Menu button (three lines) until a menu opens, choose "Use game controls", then press A on each controller.</p>
   </section>
 
   <div class="note" id="cursorNote" hidden>
@@ -268,7 +268,7 @@ summary:focus-visible { outline: 3px solid var(--p2); outline-offset: 4px; borde
     let s = 'wait', h, d;
     if (!state.api) { s = 'bad'; h = "This browser can't read game controllers"; d = 'The Gamepad API is missing here. The game would need a computer connected to the TV.'; }
     else if (state.blocked) { s = 'bad'; h = 'Controller access is blocked on this page'; d = 'The browser refused to share controllers with this page (' + state.blockErr + '). That may be how the page is hosted, not the Xbox itself. Tell Claude this message.'; }
-    else if (joined === 0) { h = 'Press a button on each controller'; d = pads.length ? 'A controller is visible. Press A on it to join as Player 1.' : 'Browsers hide controllers until a button is pressed. Press A on one controller, then A on the other.'; }
+    else if (joined === 0) { h = 'Press a button on each controller'; d = pads.length ? 'A controller is visible. Press A on it to join as Player 1.' : 'On Xbox: first hold the Menu button (three lines) until a menu opens, choose "Use game controls", then press A on each controller.'; }
     else if (joined === 1) { h = 'Player 1 is in. Now the second controller'; d = 'Press A on the other controller. If nothing happens, check that it is switched on and paired with this console or computer.'; }
     else { s = 'good'; h = 'Both controllers work as separate players'; d = 'Move both cooks at once on the kitchen floor below. If they move independently, the game can run right here.'; }
     box.dataset.state = s;
