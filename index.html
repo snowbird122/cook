@@ -198,6 +198,16 @@ const KITCHENS = [
     vessels: [[4, 0, 'pot'], [5, 0, 'pot'], [15, 1, 'bowl'], [15, 2, 'bowl']], spawns: [[2, 3], [13, 5]], ice: [[1, 4, 14, 4]],
     recipes: ['cake', 'ccake', 'mcocoa', 'hcocoa'], intro: ['cake', 'mcocoa'], stars: [[50, 130, 210], [75, 185, 295]], time: 210, pace: 0.85,
     floor: ['#f2f0fb', '#d6d0ee'], wall: ['#3d2f6b', '#160f2c'] },
+  { id: 'gate', name: 'Grumble Gate', blurb: 'The Grumbles come in waves! Feed them before they lose patience. Each one you miss bangs on the gate, and if all the hearts go, they get in.',
+    layout: ['CSSSCCWWCCRCKQCC', 'C..............C', 'Y..............L', 'C...CCXCCCD....C', 'J..............T', 'C...CECCXCC....C', 'C..............C', 'C..............C', 'CCCCCCCCCCCCCCCC'],
+    vessels: [[1, 0, 'pot'], [2, 0, 'pot'], [3, 0, 'pot']], spawns: [[2, 4], [13, 4]],
+    recipes: ['salad', 'soup', 'hcocoa'], intro: ['salad', 'hcocoa'], stars: [[40, 100, 160], [60, 150, 240]], time: 180, pace: 1, horde: { hearts: 5, gap: 32 },
+    floor: ['#e9e2d0', '#cfc2a6'], wall: ['#3b4a2a', '#151c0e'] },
+  { id: 'night', name: 'Grumble Night', blurb: 'The big horde: bigger waves of Grumbles who want burgers and fries, and only four hearts.',
+    layout: ['CSSSCCCWWCRCKQCC', 'C..............C', 'B..CCXCC..CCXC.H', 'C..............C', 'M..............P', 'C..CCECC..CCXC.C', 'C..............L', 'C..............C', 'CXCCCCCCCDCCCCCC'],
+    vessels: [[1, 0, 'pan'], [2, 0, 'pan'], [3, 0, 'pan']], spawns: [[6, 3], [9, 4]],
+    recipes: ['burger', 'cheese', 'fries'], intro: ['burger', 'fries'], stars: [[50, 120, 200], [70, 170, 280]], time: 180, pace: 1, horde: { hearts: 4, gap: 28 },
+    floor: ['#dcdbe8', '#b8b6cc'], wall: ['#2a2550', '#0e0c20'] },
 ];
 const REGIONS = [{ name: 'Town', band: '#dfe9c9', edge: '#b9cf9a' }, { name: 'Harbor', band: '#cfe3ee', edge: '#9cc3d8' }, { name: 'Mountain', band: '#eef1f4', edge: '#c7d0d8' }, { name: 'Sweet Hills', band: '#f7e3ea', edge: '#e2b8c6' }];
 let kIdx = 0, K = KITCHENS[0], LAYOUT = K.layout, RECIPE_KEYS = K.recipes;
@@ -275,7 +285,7 @@ let progress = {};
 try { progress = JSON.parse(localStorage.getItem('couchkitchen-progress') || '{}') || {}; } catch (e) { progress = {}; }
 try { const old = +localStorage.getItem('couchkitchen-best') || 0; if (old && !progress.diner) progress.diner = { stars: 0, best: old }; } catch (e) {}
 const prog = id => progress[id] || { stars: 0, best: 0 };
-const OPEN = [0, 15];
+const OPEN = [0, 15, 18];
 const unlocked = i => OPEN.includes(i) || prog(KITCHENS[i - 1].id).stars >= 1;
 function saveProgress() { try { localStorage.setItem('couchkitchen-progress', JSON.stringify(progress)); } catch (e) {} }
 try { const lk = +localStorage.getItem('couchkitchen-kitchen'); if (lk > 0 && lk < KITCHENS.length && unlocked(lk)) kIdx = lk; } catch (e) {}
@@ -305,6 +315,7 @@ let streak = 0, bestStreak = 0, streakPop = 0;
 let shiftIdx = 0, shiftWarn = 0, shiftTiles = [], shiftBanner = 0, shiftMsg = '';
 const THROW_V = 1500, THROW_RANGE = 720;
 let timeLeft = T.ROUND, spawnT = 1, oid = 0, endLock = 0, alarmT = 0, lastTick = 99, clock = 0, serveFlash = 0;
+let hearts = 0, heartsMax = 0, waveN = 0, waveT = 0, waveQ = 0, waveIdx = 0, waveSpawnT = 0, waveCleared = 0, gateBang = 0, gateSeed = 0, heartPop = 0, overrun = false, gateBonus = 0;
 let parts = [], shake = 0, endT = 0, endStars = 0, shownScore = 0, scorePop = 0, best = 0, newBest = false, newUnlock = -1;
 let selIdx = 0, selT = 0;
 const nav = {};
@@ -697,6 +708,7 @@ function newLevel() {
   shiftIdx = 0; shiftWarn = 0; shiftTiles = []; shiftBanner = 0; shiftMsg = '';
   score = 0; delivered = 0; missed = 0; timeLeft = T.ROUND; spawnT = 1.5; alarmT = 0; lastTick = 99; serveFlash = 0;
   shownScore = 0; scorePop = 0; shake = 0;
+  hearts = heartsMax = K.horde ? K.horde.hearts : 0; waveN = 0; waveT = 3; waveQ = 0; waveIdx = 0; waveSpawnT = 0; waveCleared = 0; gateBang = 0; heartPop = 0; overrun = false; gateBonus = 0;
 }
 
 function startGame() {
@@ -806,6 +818,8 @@ const SND = {
     tone(523, 0.35, 'triangle', 0.1); noise(0.4, 0.05, 'highpass', 6500, 0.7, 0.2);
   },
   fail: () => { tone(330, 0.2, 'triangle', 0.16, -40); tone(262, 0.22, 'triangle', 0.16, -30, 0.17); tone(196, 0.45, 'triangle', 0.16, -60, 0.34); },
+  bang: () => { noise(0.22, 0.5, 'lowpass', 380, 0.8); tone(92, 0.3, 'sine', 0.32, -40); noise(0.22, 0.42, 'lowpass', 320, 0.8, 0.2); tone(84, 0.32, 'sine', 0.28, -30, 0.2); },
+  growl: () => { tone(110, 0.55, 'sawtooth', 0.045, -25); tone(147, 0.5, 'sawtooth', 0.035, -35, 0.1); noise(0.45, 0.05, 'lowpass', 520, 1); },
   alarm: () => { tone(880, 0.17, 'square', 0.035); tone(660, 0.2, 'square', 0.035, 0, 0.2); },
   dash: () => { noise(0.2, 0.18, 'bandpass', 500, 0.9, 0, 2600, 0.02); tone(200, 0.12, 'sine', 0.05, 250); },
   join: () => { tone(523, 0.1, 'triangle', 0.14); tone(784, 0.12, 'triangle', 0.14, 0, 0.08); tone(1047, 0.3, 'sine', 0.1, 0, 0.16); },
@@ -1111,6 +1125,7 @@ function serve(p, t) {
   p.held = null;
   pending.push(T.DIRTY_BACK);
   serveFlash = 0.5; scorePop = 1;
+  if (K.horde) float('Yum!', tileCx(t) - 60, tileCy(t) + 20, '#d4b8ff');
   float('+' + pts + (mul > 1 ? '  Tips x' + mul + '!' : o.t / o.max > 0.7 ? '  Speedy!' : ''), tileCx(t) + 50, tileCy(t) + 60, mul > 1 ? '#ffe066' : '#8dffa0');
   snd('serve'); if (mul > 1) snd('streak', mul);
   react('cheer', 1.3, 0.34);
@@ -1302,12 +1317,46 @@ function collide(p) {
   }
 }
 
-function addOrder() {
+function addOrder(extra = 0) {
   let pool = RECIPE_KEYS;
   if (T.ROUND - timeLeft < 20) pool = K.intro;
   const r = pool[Math.floor(Math.random() * pool.length)];
-  orders.push({ r, t: RECIPES[r].time, max: RECIPES[r].time, id: ++oid, born: clock });
+  orders.push({ r, t: RECIPES[r].time + extra, max: RECIPES[r].time + extra, id: ++oid, born: clock });
   snd('order');
+}
+// horde kitchens: Grumbles arrive in waves, each wave a little bigger; later ones in a wave wait a little longer
+function updateHorde(dt) {
+  waveT -= dt; waveSpawnT -= dt;
+  if (waveN > 0 && !waveQ && !orders.length) {
+    if (waveCleared !== waveN) { waveCleared = waveN; notify('Wave ' + waveN + ' fed! More Grumbles coming...', '#8dffa0'); }
+    waveT = Math.min(waveT, 4);
+  }
+  if (!waveQ && waveT <= 0) {
+    const n = Math.min(5 - orders.length, 2 + Math.floor(waveN / 2));
+    if (n <= 0) { waveT = 3; return; }
+    waveN++; waveQ = n; waveIdx = 0; waveSpawnT = 0; waveT = K.horde.gap;
+    notify('Wave ' + waveN + ': ' + n + ' hungry Grumbles!', '#d4b8ff'); snd('growl');
+  }
+  if (waveQ > 0 && waveSpawnT <= 0 && orders.length < 5) { addOrder(waveIdx * 12); waveIdx++; waveQ--; waveSpawnT = 0.8; }
+}
+function gateHit(o) {
+  if (overrun) return;
+  hearts = Math.max(0, hearts - 1); heartPop = 1; gateBang = 1.4; gateSeed = o.id; shake = Math.max(shake, 0.8);
+  streak = 0; snd('bang'); react('sad', 1.6);
+  notify(hearts ? 'BANG! A hungry Grumble hit the gate. ' + hearts + (hearts === 1 ? ' heart' : ' hearts') + ' left!' : 'The Grumbles broke in!', '#ff8a8a');
+  if (!hearts) { overrun = true; endRound(); }
+}
+const starsEarned = () => overrun ? 0 : STARS(players.length).filter(v => score >= v).length;
+function endRound() {
+  state = 'end'; endLock = 1.2; endT = 0; endStars = 0;
+  newBest = !overrun && score > best && score > 0;
+  if (newBest) best = score;
+  const earned = starsEarned(), pr = prog(K.id);
+  const wasLocked = kIdx + 1 < KITCHENS.length && !unlocked(kIdx + 1);
+  progress[K.id] = { stars: Math.max(pr.stars, earned), best: overrun ? pr.best : Math.max(pr.best, score) };
+  newUnlock = wasLocked && unlocked(kIdx + 1) ? kIdx + 1 : -1;
+  saveProgress();
+  snd(overrun ? 'fail' : 'end');
 }
 
 function updatePlay(dt, inputs) {
@@ -1323,34 +1372,34 @@ function updatePlay(dt, inputs) {
   timeLeft -= dt;
   if (timeLeft <= 10 && Math.ceil(timeLeft) !== lastTick && timeLeft > 0) { lastTick = Math.ceil(timeLeft); snd('tick'); }
   if (timeLeft <= 0) {
-    timeLeft = 0; state = 'end'; endLock = 1.2; endT = 0; endStars = 0;
-    newBest = score > best && score > 0;
-    if (newBest) best = score;
-    const earned = STARS(players.length).filter(v => score >= v).length, pr = prog(K.id);
-    const wasLocked = kIdx + 1 < KITCHENS.length && !unlocked(kIdx + 1);
-    progress[K.id] = { stars: Math.max(pr.stars, earned), best: Math.max(pr.best, score) };
-    newUnlock = wasLocked && unlocked(kIdx + 1) ? kIdx + 1 : -1;
-    saveProgress();
-    snd('end'); return;
+    timeLeft = 0;
+    if (K.horde) { gateBonus = hearts * 15; score += gateBonus; }
+    endRound(); return;
   }
 
   // orders
-  spawnT -= dt;
-  // keep the kitchen busy: never fewer than 3 tickets for long
-  if (orders.length < 2) spawnT = Math.min(spawnT, 1.5);
-  else if (orders.length < 3) spawnT = Math.min(spawnT, 4);
-  if (spawnT <= 0) {
-    if (orders.length < 5) addOrder();
-    spawnT = orders.length < 3 ? 4 : (T.ROUND - timeLeft < 30 ? 13 : 11) * K.pace;
+  if (K.horde) updateHorde(dt);
+  else {
+    spawnT -= dt;
+    // keep the kitchen busy: never fewer than 3 tickets for long
+    if (orders.length < 2) spawnT = Math.min(spawnT, 1.5);
+    else if (orders.length < 3) spawnT = Math.min(spawnT, 4);
+    if (spawnT <= 0) {
+      if (orders.length < 5) addOrder();
+      spawnT = orders.length < 3 ? 4 : (T.ROUND - timeLeft < 30 ? 13 : 11) * K.pace;
+    }
   }
   for (let i = orders.length - 1; i >= 0; i--) {
     const o = orders[i]; o.t -= dt;
     if (o.t <= 0) {
-      orders.splice(i, 1); missed++; score = Math.max(0, score - 10);
+      orders.splice(i, 1); missed++;
+      if (K.horde) { gateHit(o); continue; }
+      score = Math.max(0, score - 10);
       notify('-10  ' + RECIPES[o.r].name + ' missed' + (streak >= 2 ? ', streak lost' : ''), '#ff8a8a'); snd('fail');
       streak = 0; react('sad', 1.6);
     }
   }
+  if (state !== 'play') return;
   for (let i = pending.length - 1; i >= 0; i--) { pending[i] -= dt; if (pending[i] <= 0) { pending.splice(i, 1); ret.dirty++; } }
 
   // players
@@ -1533,6 +1582,7 @@ function update(dt) {
   floats = floats.filter(f => f.t > 0);
   updateParts(dt);
   shake = Math.max(0, shake - dt * 2.5);
+  if (state === 'play') { gateBang = Math.max(0, gateBang - dt); heartPop = Math.max(0, heartPop - dt * 1.5); }
   scorePop = Math.max(0, scorePop - dt * 3);
   shownScore += (score - shownScore) * Math.min(1, dt * 8);
   if (Math.abs(score - shownScore) < 0.5) shownScore = score;
@@ -1556,7 +1606,7 @@ function update(dt) {
   }
   else if (state === 'settings') updateSettings(inputs, dt); else if (state === 'end') {
     endT += dt;
-    const earned = STARS(players.length).filter(v => score >= v).length;
+    const earned = starsEarned();
     while (endStars < earned && endT > 0.6 + endStars * 0.45) {
       snd('star', endStars);
       emit(800 + endStars * 160, 400, 26, { ui: true, kind: 'star', col: ['#fff3a0', '#ffc93d'], speed: 260, life: 0.8, size: 9, drag: 3 });
@@ -1975,7 +2025,7 @@ function portalAt(c, r) {
 
 // ---------- scenery: the room around the kitchen ----------
 const regionOf = i => Math.min(2, Math.floor(i / 5));
-const FLOOR_STYLE = ['check', 'diamond', 'octo', 'hex', 'diamond', 'octo', 'plank', 'hex', 'plank', 'diamond', 'plank', 'hex', 'diamond', 'octo', 'check', 'plank', 'check', 'diamond'];
+const FLOOR_STYLE = ['check', 'diamond', 'octo', 'hex', 'diamond', 'octo', 'plank', 'hex', 'plank', 'diamond', 'plank', 'hex', 'diamond', 'octo', 'check', 'plank', 'check', 'diamond', 'hex', 'octo'];
 const WIN_FRAME = ['#6e4a33', '#e9eff2', '#5b3b24'];
 function cglow(c, x, y, r, rgb, a) {
   const g = c.createRadialGradient(x, y, 0, x, y, r);
@@ -3122,6 +3172,83 @@ function hudPanel(x, y, w, h, r) {
   ctx.strokeStyle = 'rgba(255,255,255,.12)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect(x + 5, y + 5, w - 10, h - 10, r - 4); ctx.stroke();
   rr(x + 14, y + 7, w - 28, 3, 1.5, 'rgba(255,255,255,.14)');
 }
+const GRUMBLE_COLS = [['#9a78e0', '#5d3fa6'], ['#3fb6a8', '#22766d'], ['#f2903f', '#b4561a'], ['#86c94e', '#4b8a24'], ['#ec6f9e', '#a83a66'], ['#5a95e2', '#2c5ea8']];
+// a round furry Grumble with two stubby horns. frac = how patient it still is (1 full .. 0 none)
+function drawGrumble(x, y, r, seed, frac = 1, mood) {
+  const [c1, c2] = GRUMBLE_COLS[Math.abs(seed | 0) % GRUMBLE_COLS.length];
+  const angry = mood === 'angry' || (!mood && frac < 0.25), happy = mood === 'happy';
+  const bob = Math.sin(clock * (angry ? 16 : 3) + seed) * r * (angry ? 0.05 : 0.04);
+  ctx.save(); ctx.translate(x + (angry ? Math.sin(clock * 40 + seed) * r * 0.03 : 0), y + bob);
+  ctx.lineJoin = 'round';
+  // horns
+  for (const sd of [-1, 1]) {
+    ctx.beginPath(); ctx.moveTo(sd * r * 0.62, -r * 0.62); ctx.quadraticCurveTo(sd * r * 0.98, -r * 1.12, sd * r * 0.78, -r * 1.3); ctx.quadraticCurveTo(sd * r * 0.52, -r * 0.98, sd * r * 0.3, -r * 0.82); ctx.closePath();
+    ctx.fillStyle = '#f4e6c4'; ctx.fill(); ctx.lineWidth = r * 0.08; ctx.strokeStyle = '#1b1426'; ctx.stroke();
+  }
+  // feet
+  for (const sd of [-1, 1]) { ell(sd * r * 0.42, r * 0.9, r * 0.26, r * 0.14, '#1b1426'); ell(sd * r * 0.42, r * 0.86, r * 0.22, r * 0.11, c2); }
+  // fur: a fuzzy outline, then the body
+  ctx.beginPath();
+  const n = 22;
+  for (let k = 0; k <= n * 2; k++) { const an = k / (n * 2) * Math.PI * 2, rad = k % 2 ? r * 0.9 : r * 1.05, px = Math.cos(an) * rad, py = Math.sin(an) * rad; k ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
+  ctx.closePath(); ctx.fillStyle = c2; ctx.fill(); ctx.lineWidth = r * 0.08; ctx.strokeStyle = '#1b1426'; ctx.stroke();
+  const g = ctx.createRadialGradient(-r * 0.3, -r * 0.35, r * 0.1, 0, 0, r * 0.92); g.addColorStop(0, '#ffffff55'); g.addColorStop(0.35, c1); g.addColorStop(1, c1);
+  circ(0, 0, r * 0.86, g);
+  if (angry) circ(0, 0, r * 0.86, 'rgba(255,50,40,' + (0.18 + Math.sin(clock * 12) * 0.08) + ')');
+  // belly
+  ell(0, r * 0.38, r * 0.48, r * 0.36, 'rgba(255,255,255,.22)');
+  // eyes
+  const look = Math.sin(clock * 0.8 + seed) * r * 0.05;
+  for (const sd of [-1, 1]) {
+    const ex = sd * r * 0.33, ey = -r * 0.16;
+    if (happy) { ctx.strokeStyle = '#1b1426'; ctx.lineWidth = r * 0.09; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(ex, ey + r * 0.06, r * 0.14, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke(); continue; }
+    circ(ex, ey, r * 0.25, '#1b1426'); circ(ex, ey, r * 0.21, '#fffdf6');
+    circ(ex + look + sd * (angry ? -r * 0.04 : 0), ey + r * 0.03, r * 0.11, '#1b1426'); circ(ex + look - r * 0.03, ey - r * 0.02, r * 0.035, '#fff');
+    if (angry) { ctx.strokeStyle = '#1b1426'; ctx.lineWidth = r * 0.11; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(ex - sd * r * 0.22, ey - r * 0.38); ctx.lineTo(ex + sd * r * 0.2, ey - r * 0.24); ctx.stroke(); }
+  }
+  // mouth
+  ctx.lineCap = 'round';
+  if (angry) {
+    ctx.beginPath(); ctx.ellipse(0, r * 0.36, r * 0.32, r * 0.2, 0, 0, Math.PI * 2); ctx.fillStyle = '#3a0f1a'; ctx.fill(); ctx.lineWidth = r * 0.07; ctx.strokeStyle = '#1b1426'; ctx.stroke();
+    ctx.fillStyle = '#fffdf6';
+    for (const sd of [-1, 1]) { ctx.beginPath(); ctx.moveTo(sd * r * 0.22, r * 0.2); ctx.lineTo(sd * r * 0.08, r * 0.2); ctx.lineTo(sd * r * 0.15, r * 0.36); ctx.closePath(); ctx.fill(); }
+  } else if (happy) {
+    ctx.beginPath(); ctx.arc(0, r * 0.18, r * 0.3, 0.15 * Math.PI, 0.85 * Math.PI); ctx.closePath(); ctx.fillStyle = '#3a0f1a'; ctx.fill(); ctx.lineWidth = r * 0.07; ctx.strokeStyle = '#1b1426'; ctx.stroke();
+    ell(0, r * 0.4, r * 0.13, r * 0.07, '#ff7a8f');
+  } else {
+    // hungry: a little wobbly mouth and a tongue that pokes out as patience runs low
+    ctx.strokeStyle = '#1b1426'; ctx.lineWidth = r * 0.08; ctx.beginPath();
+    for (let k = 0; k <= 8; k++) { const px = -r * 0.24 + k * r * 0.06, py = r * 0.34 + Math.sin(k * 1.6 + clock * 4) * r * 0.035; k ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
+    ctx.stroke();
+    if (frac < 0.6) { ell(r * 0.08, r * 0.43, r * 0.08, r * 0.1, '#ff7a8f'); }
+  }
+  ctx.restore();
+}
+function drawHeart(x, y, s, on) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s / 10, s / 10);
+  ctx.beginPath(); ctx.moveTo(0, 9); ctx.bezierCurveTo(-14, 0, -11, -11, -5, -10); ctx.bezierCurveTo(-2, -10, 0, -7, 0, -5); ctx.bezierCurveTo(0, -7, 2, -10, 5, -10); ctx.bezierCurveTo(11, -11, 14, 0, 0, 9); ctx.closePath();
+  ctx.fillStyle = on ? '#ff4d6a' : '#3a4656'; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = '#141b24'; ctx.stroke();
+  if (on) circ(-5, -4, 2.5, 'rgba(255,255,255,.65)');
+  ctx.restore();
+}
+function drawHearts() {
+  const x = 1186, y = 146, w = 290;
+  rr(x, y, w, 32, 16, 'rgba(23,32,44,.66)');
+  txt('GATE', x + 38, y + 17, 17, '#d4b8ff');
+  for (let k = 0; k < heartsMax; k++) {
+    const lost = k === hearts && heartPop > 0, sc = lost ? 1 + Math.sin(heartPop * Math.PI) * 0.8 : 1;
+    drawHeart(x + 92 + k * 40, y + 16, 13 * sc, k < hearts || (lost && heartPop > 0.5));
+  }
+}
+function drawGateBang() {
+  const t = 1.4 - gateBang, up = Math.min(1, t * 4), out = gateBang < 0.35 ? gateBang / 0.35 : 1;
+  const rise = easeOutBack(up) * out, left = gateSeed % 2 === 0;
+  const x = left ? 150 : W - 150, y = H + 60 - rise * 230;
+  drawGrumble(x, y, 125, gateSeed, 0, 'angry');
+  const ps = 1 + Math.max(0, Math.sin(t * 18)) * 0.12;
+  ctx.save(); ctx.globalAlpha = out; ctx.translate(left ? x + 170 : x - 170, y - 150); ctx.rotate(left ? -0.15 : 0.15); ctx.scale(ps, ps);
+  txtO('BANG!', 0, 0, 72, '#ff5c4d'); ctx.restore();
+}
 function drawTicket(o, i) {
   const x = 22 + i * 226, y = 12, w = 212, h = 134;
   const frac = o.t / o.max;
@@ -3136,7 +3263,7 @@ function drawTicket(o, i) {
   ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.fillRect(0, 0, w, 10);
   ctx.restore();
   txt(RECIPES[o.r].name, w / 2, 18, RECIPES[o.r].name.length > 11 ? 19 : 22, '#fff');
-  drawPlate({ items: RECIPES[o.r].items }, 44, 70, 0.82);
+  if (K.horde) drawGrumble(42, 78, 29, o.id, frac); else drawPlate({ items: RECIPES[o.r].items }, 44, 70, 0.82);
   const groups = ticketGroups(o.r), n = groups.length;
   const cs = n <= 1 ? 50 : n === 2 ? 44 : n === 3 ? 36 : 28, gap = n >= 4 ? 5 : 7, x0 = 82 + (126 - (n * cs + (n - 1) * gap)) / 2, cyc = RNOTE[o.r] ? 64 : 72;
   groups.forEach(([ty, st, cnt], j) => {
@@ -3159,6 +3286,7 @@ function drawHUD() {
   orders.forEach(drawTicket);
   if (!orders.length) { rr(84, 50, 352, 52, 26, 'rgba(23,32,44,.6)'); txt('Orders will appear here', 260, 76, 26, '#e8eef3', 'center', 600); }
   drawStreak();
+  if (K.horde) drawHearts();
   hudPanel(1496, 14, 408, 128, 22);
   ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(1699, 32, 2, 92); ctx.fillStyle = 'rgba(255,255,255,.07)'; ctx.fillRect(1701, 32, 2, 92);
   const low = timeLeft <= 30, frac = timeLeft / T.ROUND;
@@ -3384,7 +3512,7 @@ function drawMiniKitchen(k, x, y, cs) {
   (k.portals || []).forEach((q, i) => { circ(x + q[0] * cs + cs / 2, y + q[1] * cs + cs / 2, cs * 0.42, PORTCOL[i % 2][2]); circ(x + q[2] * cs + cs / 2, y + q[3] * cs + cs / 2, cs * 0.42, PORTCOL[i % 2][2]); });
 }
 const mapPos = i => { const g = Math.floor(i / 5), j = i % 5; return [g % 2 ? 1590 - j * 315 : 330 + j * 315, 208 + g * 104]; };
-const kTags = k => [k.shifts && 'Shifts', k.ice && 'Ice', k.portals && 'Portals', k.layout.some(r => /[<>^v]/.test(r)) && 'Belt'].filter(Boolean);
+const kTags = k => [k.horde && 'Horde', k.shifts && 'Shifts', k.ice && 'Ice', k.portals && 'Portals', k.layout.some(r => /[<>^v]/.test(r)) && 'Belt'].filter(Boolean);
 function drawSelect() {
   ctx.fillStyle = 'rgba(10,15,22,.62)'; ctx.fillRect(0, 0, W, H);
   drawFloaters();
@@ -3465,7 +3593,8 @@ function drawEnd() {
   const pt = Math.min(1, endT * 3), ps = 0.8 + 0.2 * easeOutBack(pt);
   ctx.save(); ctx.translate(960, 540); ctx.scale(ps, ps); ctx.translate(-960, -540);
   panel(460, 170, 1000, 740);
-  titleText('Kitchen closed!', 960, 250, 72);
+  titleText(overrun ? 'The Grumbles got in!' : K.horde ? 'Gate held!' : 'Kitchen closed!', 960, 250, overrun ? 64 : 72);
+  if (K.horde) for (const sd of [-1, 1]) drawGrumble(960 + sd * 400, 410, 62, sd > 0 ? 3 : 4, 1, overrun ? 'happy' : 'angry');
   txt(K.name, 960, 312, 26, '#8a7b63', 'center', 600);
   const th = STARS(players.length);
   for (let i = 0; i < 3; i++) {
@@ -3484,8 +3613,10 @@ function drawEnd() {
     rr(-110, -30, 220, 60, 30, '#c48a12'); rr(-110, -34, 220, 60, 30, '#ffd23f'); txt('New best!', 0, -3, 32, '#5a3d07');
     ctx.restore();
   }
-  txt(delivered + ' served  ·  ' + missed + ' missed  ·  best streak ' + bestStreak, 960, 650, 32, '#6b5d48', 'center', 600);
-  txt('Stars at ' + th.join(' / ') + ' points' + (best > 0 ? '   ·   Best here: ' + best : ''), 960, 700, 22, '#8a7b63', 'center', 500);
+  if (K.horde) txt(delivered + ' Grumbles fed  ·  ' + missed + ' banged the gate' + (overrun ? '' : '  ·  +' + gateBonus + ' for ' + hearts + (hearts === 1 ? ' heart' : ' hearts')), 960, 650, 30, '#6b5d48', 'center', 600);
+  else txt(delivered + ' served  ·  ' + missed + ' missed  ·  best streak ' + bestStreak, 960, 650, 32, '#6b5d48', 'center', 600);
+  if (overrun) txt('No stars when the Grumbles get in. Keep at least one heart!', 960, 700, 24, '#c62f3a', 'center', 700);
+  else txt('Stars at ' + th.join(' / ') + ' points' + (best > 0 ? '   ·   Best here: ' + best : ''), 960, 700, 22, '#8a7b63', 'center', 500);
   if (newUnlock >= 0 && endT > 2) {
     const b = Math.min(1, (endT - 2) * 4);
     ctx.save(); ctx.translate(960, 760); ctx.scale(easeOutBack(b), easeOutBack(b));
@@ -3589,6 +3720,7 @@ function render() {
   if (state === 'play' || state === 'pause') drawShiftWarn();
   ctx.restore();
   if (state !== 'title' && state !== 'select' && state !== 'settings') drawHUD();
+  if (state === 'play' && gateBang > 0) drawGateBang();
   if (state === 'play' && (countT > 0 || goT > 0)) drawCountdown();
   if (state !== 'select') drawFloats();
   if (state === 'title') drawTitle();
@@ -3619,7 +3751,7 @@ window.__game = {
   get players() { return players; }, get grid() { return grid; }, get orders() { return orders; }, set orders(v) { orders = v; },
   get score() { return score; }, set score(v) { score = v; }, get timeLeft() { return timeLeft; }, set timeLeft(v) { timeLeft = v; },
   get joined() { return joined; }, keys, T, step(dt) { update(dt); render(); }, GX, GY, TS, rack: () => rack, ret: () => ret,
-  get kitchen() { return kIdx; }, get countT() { return countT; }, get streak() { return streak; }, get shiftIdx() { return shiftIdx; }, set shiftIdx(v) { shiftIdx = v; }, get shiftWarn() { return shiftWarn; }, get layout() { return LAYOUT; }, set streak(v) { streak = v; }, get flying() { return flying; }, get floorItems() { return floorItems; }, setKitchen(i) { kIdx = i; newLevel(); }, get K() { return K; }, get shuffle() { return shuffle; }, set shuffle(v) { shuffle = v; }, shuffleKitchen: k => shuffleKitchen(k), portalOk: (k, c, r) => portalOk(k, c, r), checkKitchen: k => checkKitchen(k), get notice() { return notice; }, get floats() { return floats; }, float: (...a) => float(...a), notify: (...a) => notify(...a), onIce: (c, r) => onIce(c, r), PIES, POTMIX, BOWLS, get pauseQuit() { return pauseQuit; }, bowlAccepts: (a, b) => bowlAccepts(a, b), startGame: () => startGame(), potAccepts: (a, b) => potAccepts(a, b), unlocked: i => unlocked(i), render: () => { render(); drawSelect(); }, KITCHENS, RECIPES, ING, BELT_T,
+  get kitchen() { return kIdx; }, get countT() { return countT; }, get streak() { return streak; }, get shiftIdx() { return shiftIdx; }, set shiftIdx(v) { shiftIdx = v; }, get shiftWarn() { return shiftWarn; }, get layout() { return LAYOUT; }, set streak(v) { streak = v; }, get flying() { return flying; }, get floorItems() { return floorItems; }, setKitchen(i) { kIdx = i; newLevel(); }, get K() { return K; }, get shuffle() { return shuffle; }, set shuffle(v) { shuffle = v; }, shuffleKitchen: k => shuffleKitchen(k), portalOk: (k, c, r) => portalOk(k, c, r), checkKitchen: k => checkKitchen(k), get notice() { return notice; }, get floats() { return floats; }, float: (...a) => float(...a), notify: (...a) => notify(...a), onIce: (c, r) => onIce(c, r), PIES, POTMIX, BOWLS, get hearts() { return hearts; }, starsEarned: () => starsEarned(), set hearts(v) { hearts = v; }, get waveN() { return waveN; }, get overrun() { return overrun; }, get gateBonus() { return gateBonus; }, get gateBang() { return gateBang; }, drawGrumble, drawEnd, get endT() { return endT; }, set endT(v) { endT = v; }, get pauseQuit() { return pauseQuit; }, bowlAccepts: (a, b) => bowlAccepts(a, b), startGame: () => startGame(), potAccepts: (a, b) => potAccepts(a, b), unlocked: i => unlocked(i), render: () => { render(); drawSelect(); }, KITCHENS, RECIPES, ING, BELT_T,
   get looks() { return looks; }, get progress() { return progress; }, set progress(v) { progress = v; },
   get selIdx() { return selIdx; }, mapStep, mapPos, get newUnlock() { return newUnlock; }, nav,
   get settings() { return settings; }, get pauseQuit() { return pauseQuit; }, bowlAccepts: (a, b) => bowlAccepts(a, b), drawPause, get setRow() { return setRow; }, LOOK_ROWS, drawPlayer, drawTitle, drawSettings, volF, applyLooks, renderStatic, drawWindowLive, get fadeA() { return fadeA; }, get fadeIris() { return fadeIris; }, FLOOR_STYLE, regionOf,
