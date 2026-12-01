@@ -154,7 +154,7 @@ const KITCHENS = [
     floor: ['#f1eee6', '#cdd7dd'], wall: ['#4a3322', '#1c130b'] },
   { id: 'wizard', name: "Wizard's Kitchen", blurb: 'A solid wall splits the room. Step on a glowing portal to hop across, or throw food through one.',
     layout: ['CVVCCCCCWWRCKSSC', 'C......C.......C', 'G......C.......Q', 'C......X.......C', 'T......C.......U', 'C......C.......L', 'H......C.......C', 'C......C.......X', 'CXCCCDCCCCCCCECC'],
-    vessels: [[13, 0, 'pot'], [14, 0, 'pot']], spawns: [[3, 4], [11, 4]], portals: [[3, 2, 11, 6], [3, 6, 11, 2]],
+    vessels: [[13, 0, 'pot'], [14, 0, 'pot']], spawns: [[3, 4], [11, 4]], portals: [[3, 3, 11, 5], [4, 5, 12, 3]],
     recipes: ['pizza', 'msoup', 'salad'], intro: ['pizza', 'salad'], stars: [[40, 100, 170], [60, 150, 240]], time: 180, pace: 1,
     floor: ['#e6e0f2', '#c3b8da'], wall: ['#2e1f4a', '#130c22'] },
   { id: 'taco', name: 'Taco Cart', blurb: 'Tacos and fish tacos from a cart that swings round a corner mid-round.',
@@ -165,7 +165,7 @@ const KITCHENS = [
     floor: ['#f1eee6', '#cdd7dd'], wall: ['#4a3322', '#1c130b'] },
   { id: 'finale', name: 'Grand Finale', blurb: 'Everything at once: six dishes, ovens, pans, an icy aisle, a portal and shifting islands.',
     layout: ['CVVCSSSSCWWRCKQC', 'C..............C', 'G...CCXCCXCC...F', 'C..............A', 'T..............M', 'C...CCXCCECC...B', 'H..............L', 'U..............P', 'CXCCCCCDCCCCCCXC'],
-    vessels: [[4, 0, 'pot'], [5, 0, 'pan'], [6, 0, 'pan'], [7, 0, 'pan']], spawns: [[2, 4], [13, 4]], ice: [[2, 7, 13, 7]], portals: [[1, 1, 14, 6]],
+    vessels: [[4, 0, 'pot'], [5, 0, 'pan'], [6, 0, 'pan'], [7, 0, 'pan']], spawns: [[2, 4], [13, 4]], ice: [[2, 7, 13, 7]], portals: [[2, 3, 13, 5]],
     recipes: ['pizza', 'mpizza', 'fishchips', 'taco', 'cheese', 'msoup'], intro: ['pizza', 'taco'], stars: [[55, 140, 230], [85, 200, 330]], time: 210, pace: 0.8,
     shifts: [{ at: 70, layout: ['CVVCSSSSCWWRCKQC', 'C..............C', 'G..............F', 'C...CCXCCXCC...A', 'T...CCXCCECC...M', 'C..............B', 'H..............L', 'U..............P', 'CXCCCCCDCCCCCCXC'], msg: 'The islands are closing in!' }, { at: 140, msg: 'The islands open up!' }],
     floor: ['#f3e6d4', '#d9bfa0'], wall: ['#3a1f3a', '#170c17'] },
@@ -438,9 +438,199 @@ function tileAt(c, r) { return r >= 0 && r < ROWS && c >= 0 && c < COLS ? grid[r
 const tileCx = t => GX + t.c * TS + TS / 2;
 const tileCy = t => GY + t.r * TS + TS / 2;
 
+// ---------- shuffled kitchens: every round the room is rearranged ----------
+// Each kitchen keeps its theme (dishes, walls, belts, ice, shifts), but the crates, stoves, serving
+// window, sink, rack and boards move round the walls, the room may be mirrored, and loose islands drift.
+let shuffle = true;
+const rint = n => Math.floor(Math.random() * n);
+function shuffled(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rint(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+const STATION_CH = 'SVWRKQXDE' + Object.keys(CRATE).join('');
+const MOVABLE_IN = 'XEDRKQ' + Object.keys(CRATE).join('');  // stations that may move around the islands
+const kLayouts = k => [k.layout, ...(k.shifts || []).filter(s => s.layout).map(s => s.layout)];
+// a portal sits in open floor: nothing to use (not even a counter) on any of the 8 tiles around it
+function portalOk(k, c, r) {
+  if (k.ice && k.ice.some(([c0, r0, c1, r1]) => c >= c0 && c <= c1 && r >= r0 && r <= r1)) return false;
+  return kLayouts(k).every(L => { for (let y = r - 1; y <= r + 1; y++) for (let x = c - 1; x <= c + 1; x++) if (!L[y] || L[y][x] !== '.') return false; return true; });
+}
+function stationGap(k, c, r) {
+  let d = 99;
+  for (const L of kLayouts(k)) for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) if (L[y][x] !== '.' && L[y][x] !== 'C') d = Math.min(d, Math.max(Math.abs(x - c), Math.abs(y - r)));
+  return d;
+}
+// every cook can reach every station and each other, in the starting layout and after every shift
+function checkKitchen(k) {
+  const errs = [];
+  if (!k.spawns.every(([c, r]) => k.layout[r][c] === '.')) errs.push('spawn not floor');
+  kLayouts(k).forEach((L, li) => {
+    const tag = li ? ' (shift ' + li + ')' : '', fl = (c, r) => L[r] !== undefined && L[r][c] === '.';
+    if (!L[0].includes('WW') || L.slice(1).some(row => row.includes('W'))) errs.push('window' + tag);
+    if (!k.vessels.every(([c, r]) => L[r][c] === 'S')) errs.push('vessel off stove' + tag);
+    const near = ([c, r]) => { if (fl(c, r)) return [c, r]; let best = null, bd = 1e9; for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) if (fl(x, y) && Math.hypot(x - c, y - r) < bd) { bd = Math.hypot(x - c, y - r); best = [x, y]; } return best; };
+    const sp = k.spawns.map(near), seen = new Set(), todo = [sp[0]];
+    while (todo.length) {
+      const [c, r] = todo.pop(), key = c + ',' + r; if (seen.has(key) || !fl(c, r)) continue; seen.add(key);
+      todo.push([c + 1, r], [c - 1, r], [c, r + 1], [c, r - 1]);
+      for (const q of k.portals || []) { if (q[0] === c && q[1] === r) todo.push([q[2], q[3]]); if (q[2] === c && q[3] === r) todo.push([q[0], q[1]]); }
+    }
+    if (!sp.every(([c, r]) => seen.has(c + ',' + r))) errs.push('cooks apart' + tag);
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++)
+      if (STATION_CH.includes(L[r][c]) && ![[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => seen.has((c + dx) + ',' + (r + dy)))) errs.push(L[r][c] + ' at ' + c + ',' + r + ' unreachable' + tag);
+  });
+  for (const q of k.portals || []) if (!portalOk(k, q[0], q[1]) || !portalOk(k, q[2], q[3])) errs.push('portal too close to a counter');
+  return errs;
+}
+function shuffleKitchen(base) {
+  for (let tries = 0; tries < 40; tries++) {
+    let k = null; try { k = tryShuffle(base); } catch (e) { k = null; }
+    if (k && !checkKitchen(k).length) return k;
+  }
+  return base;
+}
+function tryShuffle(base) {
+  const shifts = base.shifts || [];
+  const grids = [base.layout, ...shifts.map(s => s.layout || null)].map(L => L && L.map(row => [...row]));
+  const all = () => grids.filter(Boolean), g0 = grids[0];
+  let vessels = base.vessels.map(v => v.slice()), spawns = base.spawns.map(v => v.slice()), ice = (base.ice || []).map(v => v.slice());
+  // 1. mirror left-right, and/or flip the rows below the serving wall
+  if (Math.random() < 0.5) {
+    const fx = c => COLS - 1 - c;
+    for (const g of all()) for (let r = 0; r < ROWS; r++) g[r] = g[r].reverse().map(ch => ({ '<': '>', '>': '<' })[ch] || ch);
+    vessels = vessels.map(([c, r, t]) => [fx(c), r, t]); spawns = spawns.map(([c, r]) => [fx(c), r]);
+    ice = ice.map(([c0, r0, c1, r1]) => [fx(c1), r0, fx(c0), r1]);
+  }
+  if (Math.random() < 0.5) {
+    const fy = r => r > 0 && r < ROWS - 1 ? ROWS - 1 - r : r;
+    for (const g of all()) { const mid = g.slice(1, ROWS - 1).reverse(); for (let r = 1; r < ROWS - 1; r++) g[r] = mid[r - 1].map(ch => ({ '^': 'v', 'v': '^' })[ch] || ch); }
+    vessels = vessels.map(([c, r, t]) => [c, fy(r), t]); spawns = spawns.map(([c, r]) => [c, fy(r)]);
+    ice = ice.map(([c0, r0, c1, r1]) => [c0, fy(r1), c1, fy(r0)]);
+  }
+  const floorAll = (c, r) => all().every(g => g[r] && g[r][c] === '.');
+  // 2. deal the wall stations out again: window, stoves and ovens along the back wall, the rest anywhere
+  const sides = [[], [], [], []];
+  for (let c = 1; c < COLS - 1; c++) { sides[0].push([c, 0]); sides[1].push([c, ROWS - 1]); }
+  for (let r = 1; r < ROWS - 1; r++) { sides[2].push([0, r]); sides[3].push([COLS - 1, r]); }
+  const perim = sides.flat();
+  const sameEdge = all().every(g => perim.every(([c, r]) => g[r][c] === g0[r][c])) && perim.every(([c, r]) => !BELT[g0[r][c]]);
+  if (sameEdge) {
+    const blocks = [];
+    for (const side of sides) {
+      let i = 0;
+      while (i < side.length) {
+        const ch = g0[side[i][1]][side[i][0]];
+        if (ch === 'C') { i++; continue; }
+        let j = i + 1;
+        const at = q => g0[side[q][1]][side[q][0]];
+        if ('WSV'.includes(ch)) while (j < side.length && at(j) === ch) j++;
+        else if ((ch === 'K' || ch === 'Q') && j < side.length && at(j) === (ch === 'K' ? 'Q' : 'K')) j++;
+        const cells = side.slice(i, j);
+        blocks.push({ back: 'WSV'.includes(ch), cells: cells.map(([c, r]) => { const v = vessels.find(v => v[0] === c && v[1] === r); return [g0[r][c], v ? v[2] : null]; }) });
+        i = j;
+      }
+    }
+    const inw = ([c, r]) => r === 0 ? [c, 1] : r === ROWS - 1 ? [c, ROWS - 2] : c === 0 ? [1, r] : [COLS - 2, r];
+    const taken = new Set(), placed = [];
+    const order = [...blocks.filter(b => b.back).sort((a, b) => (a.cells[0][0] === 'W' ? -1 : 0) - (b.cells[0][0] === 'W' ? -1 : 0)), ...shuffled(blocks.filter(b => !b.back)).sort((a, b) => b.cells.length - a.cells.length)];
+    for (const b of order) {
+      const n = b.cells.length, opts = [];
+      for (const side of b.back ? [sides[0]] : sides) for (let i = 0; i + n <= side.length; i++) {
+        const run = side.slice(i, i + n);
+        if (run.every(p => !taken.has(p + '') && floorAll(...inw(p)))) opts.push(run);
+      }
+      if (!opts.length) return null;
+      const run = opts[rint(opts.length)], cells = Math.random() < 0.5 ? b.cells : b.cells.slice().reverse();
+      run.forEach((p, q) => { taken.add(p + ''); placed.push([p, cells[q]]); });
+    }
+    vessels = vessels.filter(([c, r]) => !perim.some(p => p[0] === c && p[1] === r));
+    for (const g of all()) for (const [c, r] of perim) g[r][c] = 'C';
+    for (const [[c, r], [ch, v]] of placed) { for (const g of all()) g[r][c] = ch; if (v) vessels.push([c, r, v]); }
+  }
+  // 3. the stations on the islands
+  const inside = (c, r) => r > 0 && r < ROWS - 1 && c > 0 && c < COLS - 1;
+  const inStations = g => { const out = []; for (let r = 1; r < ROWS - 1; r++) for (let c = 1; c < COLS - 1; c++) if (MOVABLE_IN.includes(g[r][c])) out.push([c, r]); return out; };
+  if (all().length > 1) {
+    // shifting kitchens keep their island shapes; the boards and tools on them swap places
+    const lists = all().map(inStations), tok = lists[0].map(([c, r]) => g0[r][c]);
+    if (lists.every((l, li) => l.length === tok.length && l.every(([c, r], q) => all()[li][r][c] === tok[q]))) {
+      const perm = shuffled(tok.map((_, q) => q));
+      all().forEach((g, li) => lists[li].forEach(([c, r], q) => { g[r][c] = tok[perm[q]]; }));
+    }
+  } else {
+    // islands not joined to a wall drift a step or two
+    const isl = (c, r) => inside(c, r) && g0[r][c] !== '.' && !BELT[g0[r][c]];
+    const seen = new Set(), comps = [];
+    for (let r = 1; r < ROWS - 1; r++) for (let c = 1; c < COLS - 1; c++) {
+      if (!isl(c, r) || seen.has(c + ',' + r)) continue;
+      const cells = [], todo = [[c, r]];
+      while (todo.length) {
+        const [x, y] = todo.pop(); if (!isl(x, y) || seen.has(x + ',' + y)) continue; seen.add(x + ',' + y); cells.push([x, y, g0[y][x]]);
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) todo.push([x + dx, y + dy]);
+      }
+      if (!cells.some(([x, y]) => x === 1 || y === 1 || x === COLS - 2 || y === ROWS - 2)) comps.push(cells);
+    }
+    for (const cells of shuffled(comps)) {
+      const own = new Set(cells.map(([x, y]) => x + ',' + y));
+      for (let t = 0; t < 10; t++) {
+        const dx = rint(5) - 2, dy = rint(3) - 1;
+        if (!dx && !dy) continue;
+        const fits = cells.every(([x, y]) => {
+          const nx = x + dx, ny = y + dy;
+          if (ny < 2 || ny > ROWS - 3 || nx < 3 || nx > COLS - 4) return false;
+          for (let yy = ny - 1; yy <= ny + 1; yy++) for (let xx = nx - 1; xx <= nx + 1; xx++) if (g0[yy][xx] !== '.' && !own.has(xx + ',' + yy)) return false;
+          return true;
+        });
+        if (!fits) continue;
+        for (const [x, y] of cells) g0[y][x] = '.';
+        for (const [x, y, ch] of cells) g0[y + dy][x + dx] = ch;
+        break;
+      }
+    }
+    // then the boards, extinguisher and any island crates move to any island counter you can stand next to
+    const st = inStations(g0), tok = st.map(([c, r]) => g0[r][c]);
+    for (const [c, r] of st) g0[r][c] = 'C';
+    const spots = [];
+    for (let r = 1; r < ROWS - 1; r++) for (let c = 1; c < COLS - 1; c++)
+      if (g0[r][c] === 'C' && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => g0[r + dy][c + dx] === '.')) spots.push([c, r]);
+    const pickd = shuffled(spots);
+    if (pickd.length < tok.length) return null;
+    tok.forEach((ch, q) => { const [c, r] = pickd[q]; g0[r][c] = ch; });
+  }
+  // cooks start on the nearest open floor to their usual spot
+  spawns = spawns.map(([c, r]) => {
+    if (g0[r][c] === '.') return [c, r];
+    let best = null, bd = 1e9;
+    for (let y = 1; y < ROWS - 1; y++) for (let x = 1; x < COLS - 1; x++) if (g0[y][x] === '.' && Math.hypot(x - c, y - r) < bd) { bd = Math.hypot(x - c, y - r); best = [x, y]; }
+    return best;
+  });
+  const str = g => g.map(row => row.join(''));
+  const k = Object.assign({}, base, { layout: str(g0), vessels, spawns, shuffled: true });
+  if (base.ice) k.ice = ice;
+  if (base.shifts) k.shifts = shifts.map((s, i) => grids[i + 1] ? Object.assign({}, s, { layout: str(grids[i + 1]) }) : s);
+  // 4. portals land in open floor, one end on each side of the room, never beside anything you use
+  if (base.portals) {
+    k.portals = [];
+    const ends = [];
+    const pickEnd = left => {
+      const c0 = left ? 1 : COLS / 2 + 1, c1 = left ? COLS / 2 - 2 : COLS - 2, opts = [];
+      for (let r = 1; r < ROWS - 1; r++) for (let c = c0; c <= c1; c++) {
+        if (!portalOk(k, c, r) || spawns.some(s => s[0] === c && s[1] === r) || ends.some(e => Math.max(Math.abs(e[0] - c), Math.abs(e[1] - r)) < 2)) continue;
+        opts.push([c, r, stationGap(k, c, r)]);
+      }
+      if (!opts.length) return null;
+      const top = Math.min(3, Math.max(...opts.map(o => o[2]))), good = opts.filter(o => o[2] >= top), e = good[rint(good.length)];
+      ends.push(e); return [e[0], e[1]];
+    };
+    for (let i = 0; i < base.portals.length; i++) {
+      const a = pickEnd(true), b = pickEnd(false);
+      if (!a || !b) return null;
+      k.portals.push([...a, ...b]);
+    }
+  }
+  return k;
+}
+
 function setKitchen(i) {
-  const changed = i !== kIdx || LAYOUT !== KITCHENS[i].layout;
-  kIdx = i; K = KITCHENS[i]; LAYOUT = K.layout; RECIPE_KEYS = K.recipes; T.ROUND = K.time;
+  const changed = shuffle || i !== kIdx || LAYOUT !== KITCHENS[i].layout;
+  kIdx = i; K = shuffle ? shuffleKitchen(KITCHENS[i]) : KITCHENS[i]; LAYOUT = K.layout; RECIPE_KEYS = K.recipes; T.ROUND = K.time;
   best = prog(K.id).best;
   return changed;
 }
@@ -453,7 +643,7 @@ function newLevel() {
     if (t.t === 'Q') { t.clean = 4; rack = t; }
     if (t.t === 'R') ret = t;
   }
-  orders = []; floats = []; pending = []; flying = []; floorItems = []; streak = 0; bestStreak = 0; streakPop = 0;
+  orders = []; floats = []; notice = null; pending = []; flying = []; floorItems = []; streak = 0; bestStreak = 0; streakPop = 0;
   shiftIdx = 0; shiftWarn = 0; shiftTiles = []; shiftBanner = 0; shiftMsg = '';
   score = 0; delivered = 0; missed = 0; timeLeft = T.ROUND; spawnT = 1.5; alarmT = 0; lastTick = 99; serveFlash = 0;
   shownScore = 0; scorePop = 0; shake = 0;
@@ -732,7 +922,14 @@ function drawParts(layer) {
 function react(k, t, hop) { for (const p of players) { if (p.mood && p.mood.k === 'panic' && k !== 'panic' && p.mood.t > 0.3) continue; p.mood = { k, t }; if (hop) p.hop = Math.max(p.hop, hop); } }
 const EMOTES = { help: { text: 'Help!', col: '#ff5c5c' }, yay: { text: 'Yay!', col: '#5fd16f' } };
 function emote(p, k) { if (p.emote && p.emote.k === k && p.emote.t > 1.1) return; p.emote = { k, t: 1.6 }; p.hop = 0.32; snd(k); }
-function float(text, x, y, color = '#fff') { floats.push({ text, x, y, t: 1.4, color }); }
+function float(text, x, y, color = '#fff') {
+  // the same words already showing nearby: don't stack another copy on top
+  if (floats.some(f => f.text === text && f.t > 0.5 && Math.hypot(f.x - x, f.y - y) < 160)) return;
+  floats.push({ text, x, y, t: text.length > 14 ? 1.2 : 1.4, color });
+}
+// messages about the round go in the HUD box (where the tip streak is), never over the kitchen
+let notice = null;
+function notify(text, color = '#ffd23f') { notice = { text, t: 2.6, color }; }
 
 function findTarget(p) {
   const pc = Math.floor((p.x - GX) / TS), pr = Math.floor((p.y - GY) / TS);
@@ -830,7 +1027,7 @@ function serve(p, t) {
   if (oi < 0) { float('Nobody ordered ' + RECIPES[k].name, tileCx(t), tileCy(t) + 70, '#ff9a8a'); snd('nope'); return; }
   const o = orders[oi];
   // tip streak: serve tickets in the order they came in and the tip multiplier grows (x1 -> x4)
-  if (oi === 0) streak++; else { if (streak >= 2) float('Streak reset: serve the oldest ticket first', 960, 200, '#ffd23f'); streak = 0; }
+  if (oi === 0) streak++; else { if (streak >= 2) notify('Streak reset! Serve the oldest ticket first'); streak = 0; }
   const mul = Math.max(1, Math.min(4, streak));
   bestStreak = Math.max(bestStreak, streak);
   const tip = Math.round(8 * o.t / o.max) * mul;
@@ -1077,7 +1274,7 @@ function updatePlay(dt, inputs) {
     const o = orders[i]; o.t -= dt;
     if (o.t <= 0) {
       orders.splice(i, 1); missed++; score = Math.max(0, score - 10);
-      float('-10  ' + RECIPES[o.r].name + ' missed' + (streak >= 2 ? ' (streak lost)' : ''), 400, 160, '#ff8a8a'); snd('fail');
+      notify('-10  ' + RECIPES[o.r].name + ' missed' + (streak >= 2 ? ', streak lost' : ''), '#ff8a8a'); snd('fail');
       streak = 0; react('sad', 1.6);
     }
   }
@@ -1254,6 +1451,7 @@ function update(dt) {
   clock += dt;
   const inputs = readInputs();
   floats.forEach(f => { f.t -= dt; f.y -= dt * 40; });
+  if (notice && (notice.t -= dt) <= 0) notice = null;
   floats = floats.filter(f => f.t > 0);
   updateParts(dt);
   shake = Math.max(0, shake - dt * 2.5);
@@ -2292,14 +2490,6 @@ function drawShiftWarn() {
       ctx.beginPath(); ctx.roundRect(x + 6, y + 6, TS - 12, TS - 12, 10); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
     }
   }
-  if (shiftWarn || shiftBanner > 0) {
-    const msg = shiftWarn ? shiftMsg + '  ' + shiftWarn : 'Shift!';
-    const sc = shiftWarn ? 1 + Math.sin(clock * 10) * 0.03 : easeOutBack(Math.min(1, (1.6 - shiftBanner) * 4));
-    ctx.save(); ctx.translate(960, 208); ctx.scale(sc, sc); ctx.globalAlpha = shiftWarn ? 1 : Math.min(1, shiftBanner * 2);
-    rr(-300, -34, 600, 68, 34, '#17202c'); rr(-294, -28, 588, 56, 28, '#ffd23f');
-    txt(msg, 0, 1, 30, '#17202c');
-    ctx.restore(); ctx.globalAlpha = 1;
-  }
 }
 
 function drawVesselStatus(v, cx, sy, onStove) {
@@ -2823,9 +3013,38 @@ function drawHUD() {
   ctx.restore();
 }
 
+function splitLines(s, maxW, size) {
+  ctx.font = '700 ' + size + 'px ' + FONT;
+  const lines = []; let cur = '';
+  for (const w of s.split(' ')) { const t = cur ? cur + ' ' + w : w; if (cur && ctx.measureText(t).width > maxW) { lines.push(cur); cur = w; } else cur = t; }
+  if (cur) lines.push(cur);
+  return lines;
+}
+function drawNotice(x, y, w, h) {
+  const shift = shiftWarn || shiftBanner > 0;
+  const col = shift ? '#ffd23f' : notice.color, a = 0.5 + 0.5 * Math.sin(clock * 10);
+  ctx.strokeStyle = col; ctx.globalAlpha = shift ? 0.55 + a * 0.45 : 0.9; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.roundRect(x + 2, y - 2, w - 4, h + 4, 19); ctx.stroke(); ctx.globalAlpha = 1;
+  let left = x + 22, room = w - 44;
+  if (shift) {
+    // countdown disc on the left, words on the right
+    const cx = x + 56, cy = y + h / 2, sc = shiftWarn ? 1 + Math.sin(clock * 10) * 0.05 : easeOutBack(Math.min(1, (1.6 - shiftBanner) * 4));
+    ctx.save(); ctx.translate(cx, cy); ctx.scale(sc, sc);
+    circ(0, 3, 36, 'rgba(0,0,0,.35)'); circ(0, 0, 36, '#17202c'); circ(0, 0, 31, '#ffd23f');
+    txt(shiftWarn ? String(shiftWarn) : '!', 0, 2, 40, '#17202c');
+    ctx.restore();
+    left = x + 104; room = w - 118;
+  }
+  const msg = shift ? (shiftWarn ? shiftMsg : 'Shift!') : notice.text;
+  let size = 24, lines = splitLines(msg, room, size);
+  while (lines.length > 3 && size > 15) { size -= 2; lines = splitLines(msg, room, size); }
+  const lh = size * 1.15, top = y + h / 2 - (lines.length - 1) * lh / 2;
+  lines.forEach((l, i) => txt(l, left + room / 2, top + i * lh, size, shift ? '#ffe9a3' : col));
+}
 function drawStreak() {
   const x = 1186, y = 18, w = 290, h = 120, mul = Math.max(1, Math.min(4, streak));
   hudPanel(x, y - 4, w, h + 8, 20);
+  if ((state === 'play' || state === 'pause') && (shiftWarn || shiftBanner > 0 || notice)) { drawNotice(x, y, w, h); return; }
   txt('TIP STREAK', x + w / 2, y + 26, 18, '#a9b4c2');
   const sp = 1 + streakPop * 0.35;
   ctx.save(); ctx.translate(x + 74, y + 74); ctx.scale(sp, sp);
@@ -2842,8 +3061,8 @@ function drawStreak() {
 
 function drawFloats() {
   for (const f of floats) {
-    const s = f.t > 1.25 ? 1 + (f.t - 1.25) * 3 : 1;
-    ctx.globalAlpha = Math.min(1, f.t * 1.5); txtO(f.text, f.x, f.y, 30 * s, f.color);
+    const s = f.t > 1.25 ? 1 + (f.t - 1.25) * 3 : 1, size = f.text.length > 14 ? 22 : 30;
+    ctx.globalAlpha = Math.min(1, f.t * 1.5); txtO(f.text, f.x, f.y, size * s, f.color);
   }
   ctx.globalAlpha = 1;
 }
@@ -3222,7 +3441,7 @@ window.__game = {
   get players() { return players; }, get grid() { return grid; }, get orders() { return orders; }, set orders(v) { orders = v; },
   get score() { return score; }, set score(v) { score = v; }, get timeLeft() { return timeLeft; }, set timeLeft(v) { timeLeft = v; },
   get joined() { return joined; }, keys, T, step(dt) { update(dt); render(); }, GX, GY, TS, rack: () => rack, ret: () => ret,
-  get kitchen() { return kIdx; }, get countT() { return countT; }, get streak() { return streak; }, get shiftIdx() { return shiftIdx; }, set shiftIdx(v) { shiftIdx = v; }, get shiftWarn() { return shiftWarn; }, get layout() { return LAYOUT; }, set streak(v) { streak = v; }, get flying() { return flying; }, get floorItems() { return floorItems; }, setKitchen(i) { kIdx = i; newLevel(); }, onIce: (c, r) => onIce(c, r), PIES, render: () => { render(); drawSelect(); }, KITCHENS, RECIPES, ING, BELT_T,
+  get kitchen() { return kIdx; }, get countT() { return countT; }, get streak() { return streak; }, get shiftIdx() { return shiftIdx; }, set shiftIdx(v) { shiftIdx = v; }, get shiftWarn() { return shiftWarn; }, get layout() { return LAYOUT; }, set streak(v) { streak = v; }, get flying() { return flying; }, get floorItems() { return floorItems; }, setKitchen(i) { kIdx = i; newLevel(); }, get K() { return K; }, get shuffle() { return shuffle; }, set shuffle(v) { shuffle = v; }, shuffleKitchen: k => shuffleKitchen(k), portalOk: (k, c, r) => portalOk(k, c, r), checkKitchen: k => checkKitchen(k), get notice() { return notice; }, get floats() { return floats; }, float: (...a) => float(...a), notify: (...a) => notify(...a), onIce: (c, r) => onIce(c, r), PIES, render: () => { render(); drawSelect(); }, KITCHENS, RECIPES, ING, BELT_T,
   get looks() { return looks; }, get progress() { return progress; }, set progress(v) { progress = v; },
   get selIdx() { return selIdx; }, mapStep, mapPos, get newUnlock() { return newUnlock; }, nav,
   get settings() { return settings; }, get pauseQuit() { return pauseQuit; }, drawPause, get setRow() { return setRow; }, LOOK_ROWS, drawPlayer, drawTitle, drawSettings, volF, applyLooks, renderStatic, drawWindowLive, get fadeA() { return fadeA; }, get fadeIris() { return fadeIris; }, FLOOR_STYLE, regionOf,
