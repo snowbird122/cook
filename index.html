@@ -38,7 +38,7 @@ canvas { display: block; cursor: none; }
 // ---------- constants ----------
 const W = 1920, H = 1080, TS = 100, COLS = 16, ROWS = 9, GX = 160, GY = 165;
 const FONT = 'Fredoka, "Trebuchet MS", system-ui, sans-serif';
-const T = { CHOP: 1.5, WASH: 2.0, SOUP: 10, PATTY: 7, OVER_SOUP: 9, OVER_PATTY: 8, FIRE_SPREAD: 6, ROUND: 180, DIRTY_BACK: 8, FIRE_HP: 1, BAKE: 9, OVER_BAKE: 9 };
+const T = { MIX: 5, CHOP: 1.5, WASH: 2.0, SOUP: 10, PATTY: 7, OVER_SOUP: 9, OVER_PATTY: 8, FIRE_SPREAD: 6, ROUND: 180, DIRTY_BACK: 8, FIRE_HP: 1, BAKE: 9, OVER_BAKE: 9 };
 const SPEED = 480, DASH = 1350, DASH_T = 0.14, DASH_CD = 0.6, PR = 34;
 const PCOL = ['#ff7a52', '#4fc3f7'];
 const PDARK = ['#c4512f', '#2b8fbf'];
@@ -61,10 +61,20 @@ const ING = {
   dough:    { chop: true },
   fish:     { chop: true, pan: 'ffish' },
   tortilla: { chop: false, plate: 'tortilla' },
+  // sweets: none of these need chopping. mix: heats in a pot with its partner. Bowl foods go in a mixing bowl.
+  flour:    { chop: false },
+  egg:      { chop: false },
+  milk:     { chop: false, mix: 'hcocoa' },
+  cocoa:    { chop: false, mix: 'hcocoa' },
+  marsh:    { chop: false, plate: 'marsh' },
 };
-const CRATE = { T: 'tomato', L: 'lettuce', B: 'bun', M: 'meat', O: 'onion', H: 'cheese', U: 'mushroom', P: 'potato', G: 'dough', F: 'fish', A: 'tortilla' };
+const CRATE = { T: 'tomato', L: 'lettuce', B: 'bun', M: 'meat', O: 'onion', H: 'cheese', U: 'mushroom', P: 'potato', G: 'dough', F: 'fish', A: 'tortilla', N: 'flour', I: 'egg', Y: 'milk', J: 'cocoa', m: 'marsh' };
 // pizzas: chop dough into a base, put chopped toppings on it, bake it in an oven (V)
 const PIES = { pizza: ['tomato', 'cheese'], mpizza: ['tomato', 'cheese', 'mushroom'] };
+// hot cocoa: milk + cocoa heated together in a pot
+const POTMIX = { hcocoa: ['milk', 'cocoa'] };
+// cakes: fill a mixing bowl, mix it on the mixer (Z), pour it into an oven, bake
+const BOWLS = { cake: ['flour', 'egg', 'milk'], ccake: ['flour', 'egg', 'cocoa'] };
 const CHOPPABLE = Object.fromEntries(Object.keys(ING).map(k => [k, ING[k].chop]));
 const BELT = { '>': [1, 0], '<': [-1, 0], '^': [0, -1], 'v': [0, 1] };
 const BELT_T = 0.9;
@@ -82,6 +92,10 @@ const RECIPES = {
   mpizza: { name: 'Mushroom Pizza', items: ['mpizza'],                          time: 115, pts: 55, col: '#8a5a3c', how: 'a pizza with chopped mushroom too. Top it before it goes in' },
   fishchips: { name: 'Fish & Chips', items: ['ffish', 'fries'],                 time: 100, pts: 45, col: '#2f7fb0', how: 'chopped fish and chopped potato, each fried in a pan' },
   taco:   { name: 'Taco',         items: ['tortilla', 'patty', 'lettuce'],      time: 90,  pts: 40, col: '#d07a1f', how: 'tortilla + chopped meat fried in a pan + chopped lettuce' },
+  hcocoa: { name: 'Hot Cocoa',    items: ['hcocoa'],                            time: 70,  pts: 25, col: '#7a4426', how: 'milk + cocoa, heated in a pot' },
+  mcocoa: { name: 'Mallow Cocoa', items: ['hcocoa', 'marsh'],                   time: 85,  pts: 35, col: '#c4607f', how: 'hot cocoa with marshmallows on top' },
+  cake:   { name: 'Sponge Cake',  items: ['cake'],                              time: 110, pts: 50, col: '#d39a3c', how: 'flour, egg + milk: mix on the mixer, then bake' },
+  ccake:  { name: 'Chocolate Cake', items: ['ccake'],                           time: 120, pts: 60, col: '#5a2e1c', how: 'flour, egg + cocoa: mix on the mixer, then bake' },
   ftaco:  { name: 'Fish Taco',    items: ['tortilla', 'ffish', 'tomato'],       time: 95,  pts: 45, col: '#1f9a8a', how: 'tortilla + chopped fish fried in a pan + chopped tomato' },
 };
 
@@ -169,8 +183,23 @@ const KITCHENS = [
     recipes: ['pizza', 'mpizza', 'fishchips', 'taco', 'cheese', 'msoup'], intro: ['pizza', 'taco'], stars: [[55, 140, 230], [85, 200, 330]], time: 210, pace: 0.8,
     shifts: [{ at: 70, layout: ['CVVCSSSSCWWRCKQC', 'C..............C', 'G..............F', 'C...CCXCCXCC...A', 'T...CCXCCECC...M', 'C..............B', 'H..............L', 'U..............P', 'CXCCCCCDCCCCCCXC'], msg: 'The islands are closing in!' }, { at: 140, msg: 'The islands open up!' }],
     floor: ['#f3e6d4', '#d9bfa0'], wall: ['#3a1f3a', '#170c17'] },
+  { id: 'cabin', name: 'Cocoa Cabin', blurb: 'A snowy cabin. Heat milk and cocoa together in a pot, and top a mug with marshmallows.',
+    layout: ['CSSSCCWWCCRCKQCC', 'C..............C', 'Y..............J', 'C...CCCXCCC....C', 'm..............C', 'C...CECCDCC....T', 'C..............C', 'C..............C', 'CCCCCCCCCCCCCCCC'],
+    vessels: [[1, 0, 'pot'], [2, 0, 'pot'], [3, 0, 'pot']], spawns: [[2, 4], [13, 4]],
+    recipes: ['hcocoa', 'mcocoa', 'soup'], intro: ['hcocoa', 'mcocoa'], stars: [[40, 100, 160], [60, 145, 230]], time: 180, pace: 1,
+    floor: ['#efe2cf', '#d6bea0'], wall: ['#5a3424', '#24130c'] },
+  { id: 'bakery', name: 'Bake Shop', blurb: 'Cakes! Fill a bowl, set it on the mixer, then pour it into the oven to bake.',
+    layout: ['CVVCSSCWWCRCKQCC', 'C..............C', 'N..............Z', 'C...CCXCCCC....Z', 'I..............C', 'C...CECCDCC....Y', 'J..............C', 'C..............C', 'CCCCCCCCCCCCCCCC'],
+    vessels: [[4, 0, 'pot'], [5, 0, 'pot'], [15, 2, 'bowl'], [15, 3, 'bowl']], spawns: [[2, 4], [13, 4]],
+    recipes: ['cake', 'ccake', 'hcocoa'], intro: ['cake', 'hcocoa'], stars: [[45, 115, 185], [70, 165, 260]], time: 200, pace: 1,
+    floor: ['#fbeef0', '#e9cfd6'], wall: ['#7a3550', '#2e1020'] },
+  { id: 'sugar', name: 'Sugar Rush', blurb: 'Every sweet at once, and the middle aisle is slippery ice.',
+    layout: ['CVVCSSCWWCRCKQCC', 'C..............Z', 'N...CCXCCECC...Z', 'C..............C', 'I..............Y', 'C..............C', 'J...CCXCCDCC...m', 'C..............C', 'CCCCCCCCCCCCCCCC'],
+    vessels: [[4, 0, 'pot'], [5, 0, 'pot'], [15, 1, 'bowl'], [15, 2, 'bowl']], spawns: [[2, 3], [13, 5]], ice: [[1, 4, 14, 4]],
+    recipes: ['cake', 'ccake', 'mcocoa', 'hcocoa'], intro: ['cake', 'mcocoa'], stars: [[50, 130, 210], [75, 185, 295]], time: 210, pace: 0.85,
+    floor: ['#f2f0fb', '#d6d0ee'], wall: ['#3d2f6b', '#160f2c'] },
 ];
-const REGIONS = [{ name: 'Town', band: '#dfe9c9', edge: '#b9cf9a' }, { name: 'Harbor', band: '#cfe3ee', edge: '#9cc3d8' }, { name: 'Mountain', band: '#eef1f4', edge: '#c7d0d8' }];
+const REGIONS = [{ name: 'Town', band: '#dfe9c9', edge: '#b9cf9a' }, { name: 'Harbor', band: '#cfe3ee', edge: '#9cc3d8' }, { name: 'Mountain', band: '#eef1f4', edge: '#c7d0d8' }, { name: 'Sweet Hills', band: '#f7e3ea', edge: '#e2b8c6' }];
 let kIdx = 0, K = KITCHENS[0], LAYOUT = K.layout, RECIPE_KEYS = K.recipes;
 const STARS = n => K.stars[n === 1 ? 0 : 1];
 
@@ -246,7 +275,8 @@ let progress = {};
 try { progress = JSON.parse(localStorage.getItem('couchkitchen-progress') || '{}') || {}; } catch (e) { progress = {}; }
 try { const old = +localStorage.getItem('couchkitchen-best') || 0; if (old && !progress.diner) progress.diner = { stars: 0, best: old }; } catch (e) {}
 const prog = id => progress[id] || { stars: 0, best: 0 };
-const unlocked = i => i === 0 || prog(KITCHENS[i - 1].id).stars >= 1;
+const OPEN = [0, 15];
+const unlocked = i => OPEN.includes(i) || prog(KITCHENS[i - 1].id).stars >= 1;
 function saveProgress() { try { localStorage.setItem('couchkitchen-progress', JSON.stringify(progress)); } catch (e) {} }
 try { const lk = +localStorage.getItem('couchkitchen-kitchen'); if (lk > 0 && lk < KITCHENS.length && unlocked(lk)) kIdx = lk; } catch (e) {}
 
@@ -291,6 +321,12 @@ const isBun = x => x.k === 'ing' && x.type === 'bun' && x.st === 'raw';
 const mkDirty = n => ({ k: 'dirty', n });
 const mkExt = () => ({ k: 'ext' });
 const mkPie = () => ({ k: 'pie', items: [], cook: 0, over: 0, st: 'empty' });
+const mkBowl = () => ({ k: 'bowl', items: [], cook: 0, over: 0, st: 'empty' });
+const bowlKey = b => Object.keys(BOWLS).find(k => BOWLS[k].length === b.items.length && b.items.every(x => BOWLS[k].includes(x))) || null;
+const bowlAccepts = (b, it) => b.st === 'empty' && it.k === 'ing' && it.st === 'raw' && !b.items.includes(it.type)
+  && Object.keys(BOWLS).some(k => RECIPE_KEYS.includes(k) && [...b.items, it.type].every(x => BOWLS[k].includes(x)));
+// a full bowl is ready to mix; it only mixes while it sits on a mixer
+function bowlAdd(b, it) { b.items.push(it.type); const k = bowlKey(b); if (k && RECIPE_KEYS.includes(k)) { b.st = 'cooking'; b.cook = 0; } }
 const pieAccepts = (pie, it) => pie.st === 'empty' && it.k === 'ing' && it.st === 'chopped' && !pie.items.includes(it.type)
   && Object.keys(PIES).some(k => RECIPE_KEYS.includes(k) && [...pie.items, it.type].every(x => PIES[k].includes(x)));
 const pieKey = pie => Object.keys(PIES).find(k => PIES[k].length === pie.items.length && pie.items.every(x => PIES[k].includes(x))) || null;
@@ -308,7 +344,16 @@ const validSet = items => RECIPE_KEYS.some(k => items.every(i => RECIPES[k].item
 const canAdd = (plate, key) => !!key && !plate.items.includes(key) && validSet([...plate.items, key]);
 const matchRecipe = items => RECIPE_KEYS.find(k => RECIPES[k].items.length === items.length && items.every(i => RECIPES[k].items.includes(i))) || null;
 
-const potAccepts = (pot, it) => it.k === 'ing' && !!ING[it.type] && !!ING[it.type].pot && it.st === 'chopped' && pot.items.length < 3 && (pot.st === 'empty' || pot.st === 'cooking') && (!pot.items.length || pot.items[0] === it.type);
+function potAccepts(pot, it) {
+  if (it.k !== 'ing' || !ING[it.type] || !(pot.st === 'empty' || pot.st === 'cooking')) return false;
+  const d = ING[it.type], first = pot.items.length ? ING[pot.items[0]] : null;
+  // cocoa: one milk and one cocoa, raw, in the same pot
+  if (d.mix && it.st === 'raw' && RECIPE_KEYS.some(k => RECIPES[k].items.includes(d.mix)))
+    return (!first || first.mix === d.mix) && !pot.items.includes(it.type) && pot.items.length < POTMIX[d.mix].length;
+  return !!d.pot && it.st === 'chopped' && pot.items.length < 3 && (!pot.items.length || pot.items[0] === it.type);
+}
+const potNeed = pot => pot.items.length && ING[pot.items[0]].mix ? POTMIX[ING[pot.items[0]].mix].length : 3;
+const potResult = pot => ING[pot.items[0]].mix || ING[pot.items[0]].pot;
 // soup starts cooking with the first ingredient; each one adds a third of the cook time,
 // and a part-full pot waits (without burning) until the rest goes in
 function potAdd(pot, it) { pot.items.push(it.type); if (pot.st === 'empty') pot.cook = 0; pot.st = 'cooking'; }
@@ -316,10 +361,10 @@ const panAccepts = (pan, it) => it.k === 'ing' && !!ING[it.type] && !!ING[it.typ
 function panAdd(pan, it) { pan.item = it; pan.cook = 0; pan.over = 0; pan.st = 'cooking'; }
 function resetVessel(v) {
   v.cook = 0; v.over = 0; v.st = 'empty';
-  if (v.k === 'pot') v.items = []; else v.item = null;
+  if (v.k === 'pot' || v.k === 'bowl') v.items = []; else v.item = null;
 }
 function vesselServing(v) {
-  if (v.k === 'pot' && v.st === 'done') return ING[v.items[0]].pot;
+  if (v.k === 'pot' && v.st === 'done') return potResult(v);
   if (v.k === 'pan' && v.st === 'done') return ING[v.item.type].pan;
   return null;
 }
@@ -358,6 +403,11 @@ function combine(h, t) {
   if (h.k === 'pie' && t.k === 'ing' && pieAccepts(h, t)) { h.items.push(t.type); return { h, t: null }; }
   if (h.k === 'plate' && t.k === 'pie' && t.st === 'done') { const k = pieKey(t); if (canAdd(h, k)) { h.items.push(k); return { h, t: null }; } return null; }
   if (h.k === 'pie' && t.k === 'plate' && h.st === 'done') { const k = pieKey(h); if (canAdd(t, k)) { t.items.push(k); return { h: null, t }; } return null; }
+  // cake batter goes into a mixing bowl (either way round); a baked cake slides out of its tin onto a plate
+  if (h.k === 'ing' && t.k === 'bowl' && bowlAccepts(t, h)) { bowlAdd(t, h); return { h: null, t }; }
+  if (h.k === 'bowl' && t.k === 'ing' && bowlAccepts(h, t)) { bowlAdd(h, t); return { h, t: null }; }
+  if (h.k === 'plate' && t.k === 'tin' && t.st === 'done') { if (canAdd(h, t.cake)) { h.items.push(t.cake); return { h, t: null }; } return null; }
+  if (h.k === 'tin' && t.k === 'plate' && h.st === 'done') { if (canAdd(t, h.cake)) { t.items.push(h.cake); return { h: null, t }; } return null; }
   return null;
 }
 
@@ -444,7 +494,7 @@ const tileCy = t => GY + t.r * TS + TS / 2;
 let shuffle = true;
 const rint = n => Math.floor(Math.random() * n);
 function shuffled(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rint(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
-const STATION_CH = 'SVWRKQXDE' + Object.keys(CRATE).join('');
+const STATION_CH = 'SVZWRKQXDE' + Object.keys(CRATE).join('');
 const MOVABLE_IN = 'XEDRKQ' + Object.keys(CRATE).join('');  // stations that may move around the islands
 const kLayouts = k => [k.layout, ...(k.shifts || []).filter(s => s.layout).map(s => s.layout)];
 // a portal sits in open floor: nothing to use (not even a counter) on any of the 8 tiles around it
@@ -464,7 +514,7 @@ function checkKitchen(k) {
   kLayouts(k).forEach((L, li) => {
     const tag = li ? ' (shift ' + li + ')' : '', fl = (c, r) => L[r] !== undefined && L[r][c] === '.';
     if (!L[0].includes('WW') || L.slice(1).some(row => row.includes('W'))) errs.push('window' + tag);
-    if (!k.vessels.every(([c, r]) => L[r][c] === 'S')) errs.push('vessel off stove' + tag);
+    if (!k.vessels.every(([c, r, kind]) => L[r][c] === (kind === 'bowl' ? 'Z' : 'S'))) errs.push('vessel off stove' + tag);
     const near = ([c, r]) => { if (fl(c, r)) return [c, r]; let best = null, bd = 1e9; for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) if (fl(x, y) && Math.hypot(x - c, y - r) < bd) { bd = Math.hypot(x - c, y - r); best = [x, y]; } return best; };
     const sp = k.spawns.map(near), seen = new Set(), todo = [sp[0]];
     while (todo.length) {
@@ -637,7 +687,7 @@ function setKitchen(i) {
 function newLevel() {
   if (setKitchen(kIdx)) try { renderStatic(); } catch (e) {}
   grid = LAYOUT.map((row, r) => [...row].map((t, c) => ({ t, c, r, item: null, fire: 0, spread: 0, dirty: 0, clean: 0, wash: 0, belt: 0, bfrom: null })));
-  for (const [c, r, k] of K.vessels) grid[r][c].item = k === 'pot' ? mkPot() : mkPan();
+  for (const [c, r, k] of K.vessels) grid[r][c].item = k === 'pot' ? mkPot() : k === 'bowl' ? mkBowl() : mkPan();
   for (const row of grid) for (const t of row) {
     if (t.t === 'E') t.item = mkExt();
     if (t.t === 'Q') { t.clean = 4; rack = t; }
@@ -661,7 +711,7 @@ function startGame() {
 }
 
 // ---------- input ----------
-const EMPTY = { mx: 0, my: 0, a: 0, b: 0, x: 0, y: 0, l: 0, r: 0, aP: 0, bP: 0, xP: 0, yP: 0, lP: 0, rP: 0 };
+const EMPTY = { mx: 0, my: 0, a: 0, b: 0, x: 0, y: 0, l: 0, r: 0, aP: 0, bP: 0, xP: 0, yP: 0, lP: 0, rP: 0, m: 0, mP: 0 };
 const KSETS = [
   { up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD', a: 'Space', x: 'KeyE', b: 'ShiftLeft', y: 'Escape', l: 'KeyQ', r: 'KeyR' },
   { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', a: 'KeyK', x: 'KeyL', b: 'KeyJ', y: 'KeyP', l: 'KeyU', r: 'KeyO' },
@@ -684,18 +734,18 @@ function readInputs() {
     let mx = gp.axes[0] || 0, my = gp.axes[1] || 0;
     if (Math.hypot(mx, my) < 0.25) { mx = 0; my = 0; }
     if (b(14)) mx = -1; if (b(15)) mx = 1; if (b(12)) my = -1; if (b(13)) my = 1;
-    raw['pad' + gp.index] = { mx, my, a: b(0), b: b(1), x: b(2), y: b(3), l: b(4), r: b(5), dev: 'Controller' };
+    raw['pad' + gp.index] = { mx, my, a: b(0), b: b(1), x: b(2), y: b(3), l: b(4), r: b(5), m: b(8) || b(9), dev: 'Controller' };
   }
   KSETS.forEach((s, i) => {
     const k = c => keys.has(c) ? 1 : 0;
-    raw['key' + i] = { mx: k(s.right) - k(s.left), my: k(s.down) - k(s.up), a: k(s.a), b: k(s.b), x: k(s.x), y: k(s.y), l: k(s.l), r: k(s.r), dev: 'Keyboard ' + (i === 0 ? 'WASD' : 'arrows') };
+    raw['key' + i] = { mx: k(s.right) - k(s.left), my: k(s.down) - k(s.up), a: k(s.a), b: k(s.b), x: k(s.x), y: k(s.y), l: k(s.l), r: k(s.r), m: s.m ? k(s.m) : 0, dev: 'Keyboard ' + (i === 0 ? 'WASD' : 'arrows') };
   });
   const out = {};
   for (const id in raw) {
     const r = raw[id], p = prevBtn[id] || {};
-    out[id] = { ...r, aP: r.a && !p.a, bP: r.b && !p.b, xP: r.x && !p.x, yP: r.y && !p.y, lP: r.l && !p.l, rP: r.r && !p.r };
+    out[id] = { ...r, aP: r.a && !p.a, bP: r.b && !p.b, xP: r.x && !p.x, yP: r.y && !p.y, lP: r.l && !p.l, rP: r.r && !p.r, mP: r.m && !p.m };
     if (out[id].aP || out[id].bP || out[id].xP || out[id].yP) unlockAudio();
-    prevBtn[id] = { a: r.a, b: r.b, x: r.x, y: r.y, l: r.l, r: r.r };
+    prevBtn[id] = { a: r.a, b: r.b, x: r.x, y: r.y, l: r.l, r: r.r, m: r.m };
   }
   return out;
 }
@@ -847,9 +897,10 @@ const SPLASH = { kind: 'dot', col: ['#bfe8ff', '#8fd3ff', '#ffffff'], dir: UP, s
 const BUBBLE = { kind: 'ring', col: '#ffffff', dir: UP, spread: 0.6, speed: 25, grav: -60, life: 0.8, size: 4, grow: 5, alpha: 0.9 };
 const EMBER = { kind: 'dot', col: ['#ffd23f', '#ff8c1a', '#ffb347'], dir: UP, spread: 0.7, speed: 120, grav: -80, drag: 0.8, life: 0.9, size: 3.5, jx: 26, glow: true };
 const SMOKE = { kind: 'puff', col: ['#5d5a57', '#4a4745', '#6e6a66'], dir: UP, spread: 0.4, speed: 60, grav: -30, drag: 0.6, life: 1.8, size: 12, grow: 40, alpha: 0.45, jx: 20 };
+const FLOURDUST = { kind: 'puff', col: ['#fffaf0', '#f1e6d0'], dir: -Math.PI / 2, spread: 1.6, speed: 40, grav: -10, drag: 1, life: 0.8, size: 5, grow: 12, alpha: 0.55, jx: 18 };
 const STEAM = { kind: 'puff', col: ['#ffffff', '#f0f4f7'], dir: UP, spread: 0.35, speed: 45, grav: -25, drag: 0.5, life: 1.4, size: 8, grow: 26, alpha: 0.32, jx: 16 };
 const SIZZLE = { kind: 'dot', col: ['#fff3b0', '#ffe27a', '#ffffff'], dir: UP, spread: 1.4, speed: 160, grav: 500, life: 0.35, size: 2.5, jx: 18 };
-const BITS = { dough: ['#f3e3c3', '#fff6e2'], fish: ['#8fb3c9', '#f4d6c8'], tortilla: ['#ecd39a', '#c99a50'], tomato: ['#e8402f', '#ff8a6b'], lettuce: ['#6cc04f', '#9be07c'], meat: ['#e06b78', '#f7b6bc'], onion: ['#f3e6f0', '#b86aa6'], cheese: ['#ffd23f', '#ffe98f'], mushroom: ['#c9a27e', '#f2e6d6'], potato: ['#f3dfa2', '#c9a066'], bun: ['#e0a95f'] };
+const BITS = { flour: ['#efe6d2', '#fffaf0'], egg: ['#f7ecd8', '#fffaf0'], milk: ['#f7f9fb', '#3a8fd6'], cocoa: ['#6b3e26', '#a0623c'], marsh: ['#fff6f8', '#ffc9d8'], dough: ['#f3e3c3', '#fff6e2'], fish: ['#8fb3c9', '#f4d6c8'], tortilla: ['#ecd39a', '#c99a50'], tomato: ['#e8402f', '#ff8a6b'], lettuce: ['#6cc04f', '#9be07c'], meat: ['#e06b78', '#f7b6bc'], onion: ['#f3e6f0', '#b86aa6'], cheese: ['#ffd23f', '#ffe98f'], mushroom: ['#c9a27e', '#f2e6d6'], potato: ['#f3dfa2', '#c9a066'], bun: ['#e0a95f'] };
 
 function emit(x, y, n, o) {
   for (let i = 0; i < n && parts.length < 800; i++) {
@@ -959,10 +1010,20 @@ function interactA(p) {
   if (t.fire > 0) { float('On fire!', tileCx(t), tileCy(t) - 40, '#ffb21f'); snd('nope'); return; }
   switch (t.t) {
     case 'Q':
-      if (!h && t.clean > 0) { p.held = mkPlate(); t.clean--; snd('pick'); }
-      else if (h && h.k === 'plate' && !h.items.length) { t.clean++; p.held = null; snd('place'); }
-      else if (h && h.k === 'stack' && t.clean > 0) { p.held = { k: 'plate', items: h.items.slice() }; t.clean--; snd('pick'); }
+      // the top plate can hold food: set food (or tip a pot/pan) onto the stack and it lands on that plate
+      if (!h && t.item) { p.held = t.item; t.item = null; snd('pick'); }
+      else if (!h && t.clean > 0) { p.held = mkPlate(); t.clean--; snd('pick'); }
       else if (!h) { float('No clean plates. Wash some!', tileCx(t), tileCy(t) + 70, '#ffd23f'); snd('nope'); }
+      else if (t.item) { const r = combine(h, t.item); if (r) { p.held = r.h; t.item = r.t; snd('place'); } else snd('nope'); }
+      else if (h.k === 'plate' && !h.items.length) { t.clean++; p.held = null; snd('place'); }
+      else if (h.k === 'plate') { t.item = h; p.held = null; snd('place'); }
+      else if (h.k !== 'dirty' && t.clean > 0) {
+        const r = combine(h, mkPlate());
+        const pl = r && (r.t && r.t.k === 'plate' ? r.t : !r.t && r.h && r.h.k === 'plate' ? r.h : null);
+        if (pl) { t.item = pl; t.clean--; p.held = pl === r.h ? null : r.h; snd('place'); }
+        else { float(h.k === 'ing' && h.st === 'raw' && ING[h.type] && ING[h.type].chop ? 'Chop it first (hold X on a board)' : "That can't go on a plate", tileCx(t), tileCy(t) + 70, '#ffd23f'); snd('nope'); }
+      }
+      else if (h.k !== 'dirty') { float('No clean plates. Wash some!', tileCx(t), tileCy(t) + 70, '#ffd23f'); snd('nope'); }
       return;
     case 'R':
       if (!h && t.dirty > 0) { p.held = mkDirty(t.dirty); t.dirty = 0; snd('pick'); }
@@ -1002,17 +1063,29 @@ function interactA(p) {
     const k = plateKey(mkIng(CRATE[t.t]));
     if (canAdd(h, k)) { h.items.push(k); snd('pick'); return; }
   }
+  // holding a bowl or a pot at a crate scoops straight in (milk, cocoa, flour, eggs)
+  if (CRATE[t.t] && (h.k === 'bowl' || h.k === 'pot')) {
+    const it = mkIng(CRATE[t.t]);
+    if (h.k === 'bowl' && bowlAccepts(h, it)) { bowlAdd(h, it); snd('pick'); return; }
+    if (h.k === 'pot' && it.st === 'raw' && ING[it.type].mix && potAccepts(h, it)) { potAdd(h, it); snd('pick'); return; }
+  }
+  if (t.t === 'V' && h.k === 'bowl') {
+    if (h.st === 'done') { t.item = { k: 'tin', cake: bowlKey(h), cook: 0, over: 0, st: 'cooking' }; resetVessel(h); snd('place'); }
+    else { float(h.st === 'cooking' ? 'Mix it on the mixer first' : 'Fill the bowl first', tileCx(t), tileCy(t) + 70, '#ffd23f'); snd('nope'); }
+    return;
+  }
+  if (t.t === 'Z' && h.k !== 'bowl') { float('Mixers take mixing bowls', tileCx(t), tileCy(t) + 70, '#ffd23f'); snd('nope'); return; }
   if (t.t === 'S' && h.k !== 'pot' && h.k !== 'pan') { float('Stoves take pots and pans', tileCx(t), tileCy(t) + 70, '#ffd23f'); snd('nope'); return; }
-  if (t.t === 'V' && h.k !== 'pie') { float(h.k === 'ing' && h.type === 'dough' ? 'Chop the dough into a base first' : 'Ovens take pizzas', tileCx(t), tileCy(t) + 70, '#ffd23f'); snd('nope'); return; }
+  if (t.t === 'V' && h.k !== 'pie' && h.k !== 'tin') { float(h.k === 'ing' && h.type === 'dough' ? 'Chop the dough into a base first' : RECIPE_KEYS.some(k => BOWLS[k]) ? 'Ovens take cake batter' : 'Ovens take pizzas', tileCx(t), tileCy(t) + 70, '#ffd23f'); snd('nope'); return; }
   t.item = h; p.held = null; snd('place');
   if (BELT[t.t]) { t.belt = BELT_T / 2; t.bfrom = null; }
 }
 
 function trash(p, t) {
   const h = p.held;
-  if (h.k === 'ing' || h.k === 'stack' || h.k === 'pie') p.held = null;
+  if (h.k === 'ing' || h.k === 'stack' || h.k === 'pie' || h.k === 'tin') p.held = null;
   else if (h.k === 'plate') { if (!h.items.length) { snd('nope'); return; } h.items = []; }
-  else if (h.k === 'pot' || h.k === 'pan') resetVessel(h);
+  else if (h.k === 'pot' || h.k === 'pan' || h.k === 'bowl') resetVessel(h);
   else { snd('nope'); return; }
   snd('trash');
   emit(tileCx(t), tileCy(t) - 10, 10, { kind: 'puff', col: ['#bdb3a3', '#9d9384'], speed: 80, life: 0.6, size: 8, grow: 20, drag: 3, alpha: 0.7 });
@@ -1070,7 +1143,7 @@ function landOn(f, t) {
     return false;
   }
   if (t.t === 'D') { snd('trash'); emit(tileCx(t), tileCy(t) - 10, 10, { kind: 'puff', col: ['#bdb3a3', '#9d9384'], speed: 80, life: 0.6, size: 8, grow: 20, drag: 3, alpha: 0.7 }); return true; }
-  if (CRATE[t.t] || 'WQRKSV'.includes(t.t)) return false;
+  if (CRATE[t.t] || 'WQRKSVZ'.includes(t.t)) return false;
   t.item = f.it; snd('place');
   if (BELT[t.t]) { t.belt = BELT_T / 2; t.bfrom = null; }
   return true;
@@ -1283,7 +1356,7 @@ function updatePlay(dt, inputs) {
   // players
   for (const p of players) {
     p.in = inputs[p.src] || EMPTY;
-    if (p.in.yP) { state = 'pause'; return; }
+    if (p.in.yP || p.in.mP) { state = 'pause'; pauseQuit = false; snd('pick'); return; }
   }
   const fires = [];
   for (const row of grid) for (const t of row) if (t.fire > 0) fires.push(t);
@@ -1314,7 +1387,7 @@ function updatePlay(dt, inputs) {
     if (t.t === 'S' && t.item) {
       const v = t.item;
       if (v.k === 'pot') {
-        if (v.st === 'cooking') { v.cook = Math.min(v.cook + dt, T.SOUP * v.items.length / 3); if (v.items.length === 3 && v.cook >= T.SOUP) { v.st = 'done'; v.over = 0; snd('ding'); } }
+        if (v.st === 'cooking') { const n = potNeed(v); v.cook = Math.min(v.cook + dt, T.SOUP * v.items.length / n); if (v.items.length === n && v.cook >= T.SOUP) { v.st = 'done'; v.over = 0; snd('ding'); } }
         else if (v.st === 'done') { v.over += dt; if (v.over >= T.OVER_SOUP) { v.st = 'burnt'; ignite(t); } }
       } else if (v.k === 'pan') {
         if (v.st === 'cooking') { v.cook += dt; if (v.cook >= T.PATTY) { v.st = 'done'; v.item.st = 'cooked'; v.over = 0; snd('ding'); } }
@@ -1322,9 +1395,14 @@ function updatePlay(dt, inputs) {
       }
       stoveFx(t, v, dt);
     }
-    if (t.t === 'V' && t.item && t.item.k === 'pie') {
+    if (t.t === 'Z' && t.item && t.item.k === 'bowl' && t.item.st === 'cooking') {
+      const v = t.item; v.cook += dt;
+      if (v.cook >= T.MIX) { v.st = 'done'; snd('ding'); }
+      if (Math.random() < dt * 5) emit(tileCx(t), tileCy(t) - 16, 1, FLOURDUST);
+    }
+    if (t.t === 'V' && t.item && (t.item.k === 'pie' || t.item.k === 'tin')) {
       const v = t.item;
-      if (v.st === 'empty' && pieReady(v)) v.st = 'cooking';
+      if (v.k === 'pie' && v.st === 'empty' && pieReady(v)) v.st = 'cooking';
       if (v.st === 'cooking') { v.cook += dt; if (v.cook >= T.BAKE) { v.st = 'done'; v.over = 0; snd('ding'); } }
       else if (v.st === 'done') { v.over += dt; if (v.over >= T.OVER_BAKE) { v.st = 'burnt'; ignite(t); } }
       const x = tileCx(t), y = tileCy(t) - 24, r = Math.random();
@@ -1466,13 +1544,14 @@ function update(dt) {
     for (const id of joined) {
       const inp = inputs[id] || EMPTY;
       if (pauseQuit) {
-        if (inp.aP) { pauseQuit = false; state = 'title'; newLevel(); break; }
-        if (inp.bP || inp.yP) { pauseQuit = false; snd('place'); break; }
+        if (inp.aP) { const what = pauseQuit; pauseQuit = false; if (what === 'restart') { startGame(); snd('place'); } else { state = 'title'; newLevel(); } break; }
+        if (inp.bP || inp.yP || inp.mP) { pauseQuit = false; snd('place'); break; }
         continue;
       }
-      if (inp.aP || inp.yP) { state = 'play'; break; }
+      if (inp.aP || inp.mP) { state = 'play'; break; }
       if (inp.xP) { openSettings('pause'); break; }
-      if (inp.bP) { pauseQuit = true; snd('nope'); break; }
+      if (inp.yP) { pauseQuit = 'restart'; snd('nope'); break; }
+      if (inp.bP) { pauseQuit = 'quit'; snd('nope'); break; }
     }
   }
   else if (state === 'settings') updateSettings(inputs, dt); else if (state === 'end') {
@@ -1558,7 +1637,30 @@ function drawIngRaw(type, st, x, y, s = 1) {
     circ(0, 0, 21, '#2a2522'); circ(-7, -6, 6, '#463c36'); circ(8, 5, 4, '#463c36');
     ctx.restore(); return;
   }
-  if (type === 'tomato') {
+  if (type === 'flour') {
+    // a tied sack
+    ctx.fillStyle = '#e9dec6'; ctx.beginPath(); ctx.moveTo(-17, -10); ctx.quadraticCurveTo(-26, 16, -15, 23); ctx.lineTo(15, 23); ctx.quadraticCurveTo(26, 16, 17, -10); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = OUTL; ctx.lineWidth = 2.4; ctx.stroke();
+    ctx.fillStyle = '#f4ecdb'; ctx.beginPath(); ctx.moveTo(-12, -12); ctx.lineTo(-15, -24); ctx.lineTo(-4, -18); ctx.lineTo(4, -25); ctx.lineTo(8, -17); ctx.lineTo(15, -23); ctx.lineTo(12, -12); ctx.closePath(); ctx.fill();
+    rr(-15, -14, 30, 5, 2.5, '#b98c52');
+    circ(0, 7, 8, '#d9c497'); ctx.strokeStyle = '#b08a4e'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(0, 13); ctx.lineTo(0, 1); ctx.moveTo(0, 5); ctx.lineTo(-4, 2); ctx.moveTo(0, 5); ctx.lineTo(4, 2); ctx.stroke();
+    ell(-9, -2, 3, 7, 'rgba(255,255,255,.45)');
+  } else if (type === 'egg') {
+    ell(-8, 5, 12, 15, '#e9d8bb'); ell(-8, 4, 11, 14, '#f7ecd8'); ell(-12, -2, 3, 5, 'rgba(255,255,255,.7)');
+    ell(9, 2, 12, 15, '#e3c9a0'); ell(9, 1, 11, 14, '#f2dcb6'); ell(5, -5, 3, 5, 'rgba(255,255,255,.7)');
+  } else if (type === 'milk') {
+    rr(-12, -10, 24, 33, 7, '#dfe6ec'); rr(-11, -10, 22, 31, 7, '#f7f9fb');
+    rr(-7, -22, 14, 14, 4, '#f7f9fb'); rr(-8, -27, 16, 7, 3, '#3a8fd6');
+    rr(-11, 1, 22, 9, 0, '#3a8fd6'); circ(0, 5.5, 3, '#f7f9fb');
+    rr(-8, -8, 4, 22, 2, 'rgba(255,255,255,.9)');
+  } else if (type === 'cocoa') {
+    rr(-17, -16, 34, 38, 6, '#5a321e'); rr(-16, -16, 32, 36, 6, '#7a4628');
+    ell(0, -16, 16, 5, '#a0623c'); ell(0, -16, 12, 3.4, '#4a2614');
+    rr(-16, -3, 32, 13, 0, '#ecc98a'); circ(0, 3.5, 4.5, '#7a4628'); ctx.strokeStyle = '#ecc98a'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 7); ctx.stroke();
+    rr(-13, -12, 4, 30, 2, 'rgba(255,255,255,.18)');
+  } else if (type === 'marsh') {
+    [[-11, 6, '#fff6f8'], [10, 7, '#ffd6e2'], [0, -7, '#fffdfd']].forEach(([dx, dy, col]) => { rr(dx - 10, dy - 9, 20, 18, 7, 'rgba(160,110,120,.35)'); rr(dx - 10, dy - 10, 20, 18, 7, col); ell(dx - 3, dy - 5, 4, 2.4, 'rgba(255,255,255,.95)'); });
+  } else if (type === 'tomato') {
     if (st === 'raw') {
       circ(0, 3, 22, '#e8402f'); circ(-8, -4, 6, 'rgba(255,255,255,.35)');
       ctx.fillStyle = '#3f9b3a';
@@ -1677,8 +1779,30 @@ function drawPie(v, x, y, s = 1, plain) {
   ctx.restore();
 }
 
-const SOUPCOL = { soup: ['#c43a22', '#e0532f', '#ff8a5c'], osoup: ['#a8681c', '#d39a3e', '#f7d08a'], msoup: ['#6b4a34', '#9a7255', '#c9a27e'] };
+const SOUPCOL = { hcocoa: ['#4a2614', '#7a4426', '#b5825a'], soup: ['#c43a22', '#e0532f', '#ff8a5c'], osoup: ['#a8681c', '#d39a3e', '#f7d08a'], msoup: ['#6b4a34', '#9a7255', '#c9a27e'] };
+function drawMug(x, y, s, marsh) {
+  ell(x + 2 * s, y + 15 * s, 18 * s, 5 * s, 'rgba(0,0,0,.18)');
+  ctx.strokeStyle = '#b83a2f'; ctx.lineWidth = 6 * s; ctx.beginPath(); ctx.arc(x + 17 * s, y + 1 * s, 8 * s, -1.3, 1.3); ctx.stroke();
+  rr(x - 17 * s, y - 13 * s, 34 * s, 29 * s, 8 * s, '#d24b3c');
+  rr(x - 17 * s, y - 1 * s, 34 * s, 5 * s, 0, '#f3e9dd');
+  rr(x - 13 * s, y - 9 * s, 4 * s, 20 * s, 2 * s, 'rgba(255,255,255,.3)');
+  ell(x, y - 13 * s, 17 * s, 6 * s, '#a8362b'); ell(x, y - 13 * s, 14 * s, 4.6 * s, '#6b3a22'); ell(x - 4 * s, y - 14 * s, 4 * s, 1.5 * s, '#9a6a48');
+  if (marsh) [[-7, -16, '#fff6f8'], [5, -17, '#ffd6e2'], [-1, -12, '#fffdfd']].forEach(([dx, dy, col]) => rr(x + (dx - 4.5) * s, y + (dy - 4) * s, 9 * s, 8 * s, 3 * s, col));
+}
+function drawCake(x, y, s, choc) {
+  const body = choc ? '#6b3a22' : '#f0c87a', side = choc ? '#55301c' : '#ddb062', top = choc ? '#3f2014' : '#fff4e0', fill = choc ? '#a8663f' : '#e98aa0';
+  ell(x, y + 10 * s, 22 * s, 7 * s, side);
+  ctx.fillStyle = body; ctx.fillRect(x - 22 * s, y - 7 * s, 44 * s, 17 * s);
+  ctx.fillStyle = fill; ctx.fillRect(x - 22 * s, y + 1 * s, 44 * s, 3 * s);
+  ell(x, y - 7 * s, 22 * s, 8 * s, top);
+  // frosting drips over the edge
+  for (let i = 0; i < 6; i++) ell(x + (-18 + i * 7.2) * s, y - 2 * s + (i % 2) * 2 * s, 3 * s, (4 + (i % 2) * 2) * s, top);
+  circ(x, y - 11 * s, 4.6 * s, '#d8323a'); circ(x - 1.5 * s, y - 12.5 * s, 1.4 * s, 'rgba(255,255,255,.7)');
+  ctx.strokeStyle = '#3d6b2a'; ctx.lineWidth = 1.4 * s; ctx.beginPath(); ctx.moveTo(x, y - 15 * s); ctx.quadraticCurveTo(x + 3 * s, y - 20 * s, x + 6 * s, y - 20 * s); ctx.stroke();
+}
 function drawPlateContents(items, x, y, s) {
+  if (items.includes('hcocoa')) { drawMug(x, y + 2 * s, s * 0.95, items.includes('marsh')); return; }
+  if (items.includes('cake') || items.includes('ccake')) { drawCake(x, y + 1 * s, s, items.includes('ccake')); return; }
   const sp = items.find(k => SOUPCOL[k]);
   if (sp) { const c = SOUPCOL[sp]; circ(x, y, 21 * s, c[0]); circ(x, y, 18 * s, c[1]); circ(x - 6 * s, y - 6 * s, 4 * s, c[2]); circ(x + 7 * s, y + 4 * s, 2 * s, '#5fa040'); return; }
   const pz = items.find(k => PIES[k]);
@@ -1743,9 +1867,9 @@ function drawPot(v, x, y, s = 1) {
   rr(-47, -7, 16, 14, 6, '#2f363d'); rr(31, -7, 16, 14, 6, '#2f363d');
   circ(0, 0, 33, metal(33, '#b4bec7', '#4e5861')); ring(0, 0, 33); circ(0, 0, 27, '#3b444d'); circ(0, 3, 22, '#333b43');
   if (v.st === 'burnt') { circ(0, 0, 25, '#151210'); circ(-7, -6, 6, '#2e2622'); circ(8, 5, 4, '#2e2622'); }
-  else if (v.st === 'done') { const c = SOUPCOL[ING[v.items[0]].pot]; circ(0, 0, 25, c[1]); circ(-8, -8, 6, c[2]); circ(7, 5, 2.2, '#5fa040'); circ(-5, 9, 2, '#5fa040'); circ(10, -6, 1.8, '#5fa040'); }
+  else if (v.st === 'done') { const c = SOUPCOL[potResult(v)]; circ(0, 0, 25, c[1]); circ(-8, -8, 6, c[2]); if (ING[v.items[0]].mix) { ctx.strokeStyle = 'rgba(255,240,225,.55)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, 12, clock, clock + 4); ctx.stroke(); } else { circ(7, 5, 2.2, '#5fa040'); circ(-5, 9, 2, '#5fa040'); circ(10, -6, 1.8, '#5fa040'); } }
   else if (v.st === 'cooking') {
-    const c = SOUPCOL[ING[v.items[0]].pot], lv = 13 + 12 * v.items.length / 3;
+    const c = SOUPCOL[potResult(v)], lv = 13 + 12 * v.items.length / potNeed(v);
     circ(0, 0, lv, c[1]);
     for (let i = 0; i < 2 + v.items.length; i++) {
       const a = i * 1.9 + clock * 0.7, ph = (clock * 1.8 + i * 0.37) % 1;
@@ -1753,6 +1877,40 @@ function drawPot(v, x, y, s = 1) {
     }
   } else v.items.forEach((k, i) => drawIng(k, 'chopped', (i - (v.items.length - 1) / 2) * 16, 0, 0.45));
   rimShine(30);
+  ctx.restore();
+}
+
+const BATTER = { cake: ['#f3dc9c', '#d99a4a'], ccake: ['#8a5434', '#5a2e1c'] };
+function drawBowl(v, x, y, s = 1) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  ell(0, 7, 35, 30, 'rgba(0,0,0,.25)');
+  circ(0, 0, 33, metal(33, '#f7f9fa', '#9eaab3')); ring(0, 0, 33); circ(0, 0, 27, '#c9d2d9'); circ(0, 3, 23, '#dfe5ea');
+  const k = bowlKey(v);
+  if (v.st !== 'empty' && k) {
+    const c = BATTER[k];
+    circ(0, 1, 23, c[0]);
+    // the batter swirls while it mixes, and goes smooth when it is done
+    ctx.strokeStyle = c[1]; ctx.lineWidth = 2.5; ctx.globalAlpha = v.st === 'done' ? 0.35 : 0.8;
+    const a0 = v.st === 'cooking' ? v.cook * 9 : 0;
+    ctx.beginPath(); for (let i = 0; i <= 40; i++) { const a = a0 + i * 0.35, rad = 2 + i * 0.45; ctx.lineTo(Math.cos(a) * rad, 1 + Math.sin(a) * rad * 0.9); } ctx.stroke(); ctx.globalAlpha = 1;
+    if (v.st === 'cooking') { // the whisk
+      ctx.save(); ctx.rotate(Math.sin(v.cook * 7) * 0.3);
+      ctx.strokeStyle = '#8b97a1'; ctx.lineWidth = 2.2; for (let i = -1; i <= 1; i++) { ctx.beginPath(); ctx.ellipse(i * 3, -6, 5 + Math.abs(i) * 3, 12, 0, 0, Math.PI * 2); ctx.stroke(); }
+      rr(-3, -36, 6, 22, 3, '#5a646c'); ctx.restore();
+    }
+  } else v.items.forEach((q, i) => drawIng(q, 'raw', (i - (v.items.length - 1) / 2) * 17, 2, 0.42));
+  rimShine(30);
+  ctx.restore();
+}
+function drawTin(v, x, y, s = 1) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  ell(0, 6, 33, 28, 'rgba(0,0,0,.22)');
+  circ(0, 0, 30, metal(30, '#8d969e', '#3e464d')); ring(0, 0, 30); circ(0, 0, 25, '#2e3338');
+  if (v.st === 'burnt') { circ(0, 0, 24, '#1c1512'); circ(-8, -6, 6, '#3b302b'); circ(9, 6, 4, '#3b302b'); ctx.restore(); return; }
+  const b = v.st === 'done' ? 1 : Math.min(1, v.cook / T.BAKE), c = BATTER[v.cake] || BATTER.cake;
+  circ(0, 0, 18 + 6 * b, mixCol(c[0], c[1], b * 0.7));
+  if (b > 0.4) { ell(-7, -8, 9, 5, 'rgba(255,255,255,' + (0.25 * b).toFixed(2) + ')'); ctx.strokeStyle = 'rgba(80,40,15,.35)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-10, 4); ctx.quadraticCurveTo(0, -2, 11, 5); ctx.stroke(); }
+  rimShine(27);
   ctx.restore();
 }
 
@@ -1794,6 +1952,8 @@ function drawItem(it, x, y, s = 1) {
   else if (it.k === 'dirty') drawDirty(it.n, x, y, s);
   else if (it.k === 'ext') drawExt(x, y, s);
   else if (it.k === 'pie') drawPie(it, x, y, s);
+  else if (it.k === 'bowl') drawBowl(it, x, y, s);
+  else if (it.k === 'tin') drawTin(it, x, y, s);
 }
 
 // ---------- static kitchen ----------
@@ -1815,7 +1975,7 @@ function portalAt(c, r) {
 
 // ---------- scenery: the room around the kitchen ----------
 const regionOf = i => Math.min(2, Math.floor(i / 5));
-const FLOOR_STYLE = ['check', 'diamond', 'octo', 'hex', 'diamond', 'octo', 'plank', 'hex', 'plank', 'diamond', 'plank', 'hex', 'diamond', 'octo', 'check'];
+const FLOOR_STYLE = ['check', 'diamond', 'octo', 'hex', 'diamond', 'octo', 'plank', 'hex', 'plank', 'diamond', 'plank', 'hex', 'diamond', 'octo', 'check', 'plank', 'check', 'diamond'];
 const WIN_FRAME = ['#6e4a33', '#e9eff2', '#5b3b24'];
 function cglow(c, x, y, r, rgb, a) {
   const g = c.createRadialGradient(x, y, 0, x, y, r);
@@ -2210,7 +2370,7 @@ function renderStatic() {
   }
 }
 
-const LABEL = { T: 'TOMATO', L: 'LETTUCE', B: 'BUNS', M: 'MEAT', O: 'ONION', H: 'CHEESE', U: 'MUSHROOM', P: 'POTATO', G: 'DOUGH', F: 'FISH', A: 'TORTILLA', V: 'OVEN', D: 'TRASH', R: 'RETURN', Q: 'PLATES', K: 'SINK', W: 'SERVE' };
+const LABEL = { N: 'FLOUR', I: 'EGGS', Y: 'MILK', J: 'COCOA', m: 'MALLOWS', Z: 'MIXER', T: 'TOMATO', L: 'LETTUCE', B: 'BUNS', M: 'MEAT', O: 'ONION', H: 'CHEESE', U: 'MUSHROOM', P: 'POTATO', G: 'DOUGH', F: 'FISH', A: 'TORTILLA', V: 'OVEN', D: 'TRASH', R: 'RETURN', Q: 'PLATES', K: 'SINK', W: 'SERVE' };
 function drawCounter(c, t, x, y, r, col) {
   const face = isFloor(r + 1, col), FH = face ? 22 : 0, th = TS - FH;
   const cx = x + TS / 2, dcy = y + 42;
@@ -2221,6 +2381,7 @@ function drawCounter(c, t, x, y, r, col) {
   if (t === 'W') { a = '#f5c95c'; b = '#d9a634'; wood = false; }
   if (t === 'R') { a = '#66707a'; b = '#4a535b'; wood = false; }
   if (t === 'V') { a = '#8a4f3a'; b = '#62362a'; wood = false; }
+  if (t === 'Z') { a = '#f19aab'; b = '#d6708a'; wood = false; }
   if (BELT[t]) { a = '#5b636b'; b = '#454c53'; wood = false; }
   const g = c.createLinearGradient(x, y, x, y + th); g.addColorStop(0, a); g.addColorStop(1, b);
   c.fillStyle = g; c.fillRect(x, y, TS, th);
@@ -2306,7 +2467,17 @@ function drawCounter(c, t, x, y, r, col) {
       for (let k = 0; k < 6; k++) { circ(cx - 20 + k * 8, dcy + 24 - (k % 2) * 3, 3.5, '#ff7a2a', c); circ(cx - 20 + k * 8, dcy + 23 - (k % 2) * 3, 1.8, '#ffd27a', c); }
       }
       break;
-    case 'T': case 'L': case 'B': case 'M': case 'O': case 'H': case 'U': case 'P': case 'G': case 'F': case 'A':
+    case 'Z':
+      { // a stand mixer: the bowl sits on its base, the head arches over the back
+      rr(cx - 40, dcy - 28, 80, 64, 12, 'rgba(0,0,0,.18)', c);
+      rr(cx - 38, dcy - 30, 76, 62, 12, '#e4566b', c); rr(cx - 38, dcy - 30, 76, 6, 3, 'rgba(255,255,255,.3)', c);
+      circ(cx, dcy + 2, 31, '#b93a52', c); circ(cx, dcy + 2, 27, '#9c2e44', c);
+      rr(cx + 28, dcy - 42, 14, 50, 7, '#cf445b', c);
+      rr(cx - 26, dcy - 50, 68, 18, 9, '#e4566b', c); rr(cx - 22, dcy - 48, 50, 5, 2.5, 'rgba(255,255,255,.35)', c);
+      circ(cx + 34, dcy - 41, 4, '#f6d6dc', c);
+      }
+      break;
+    case 'T': case 'L': case 'B': case 'M': case 'O': case 'H': case 'U': case 'P': case 'G': case 'F': case 'A': case 'N': case 'I': case 'Y': case 'J': case 'm':
       rr(cx - 40, dcy - 32, 80, 70, 8, 'rgba(0,0,0,.22)', c);
       rr(cx - 42, dcy - 36, 84, 70, 8, '#a8743f', c);
       rr(cx - 34, dcy - 28, 68, 54, 4, '#6e4724', c);
@@ -2418,7 +2589,7 @@ function drawTiles() {
     if (t.t === 'Q') {
       for (let i = 0; i < Math.min(t.clean, 5); i++) { ell(cx, cy + 8 - i * 6, 32, 22, '#c9d1d8'); ell(cx, cy + 5 - i * 6, 32, 22, '#f7f9fb'); ell(cx, cy + 5 - i * 6, 22, 15, '#e6ebef'); }
       if (t.clean > 1) badge('x' + t.clean, cx + 34, cy - 30);
-      if (!t.clean) txtO('empty', cx, cy, 20, '#ffd23f');
+      if (!t.clean && !t.item) txtO('empty', cx, cy, 20, '#ffd23f');
     }
     if (t.t === 'R' && t.dirty > 0) drawDirty(t.dirty, cx, cy, 0.9);
     const by = t.r === 0 ? cy + 50 : cy - 56;
@@ -2433,6 +2604,7 @@ function drawTiles() {
       ctx.globalCompositeOperation = 'source-over';
     }
     let ix = cx, iy = cy;
+    if (t.t === 'Q') iy -= Math.min(t.clean, 5) * 6 - 4;
     if (BELT[t.t]) {
       const [dx, dy] = BELT[t.t], hz = dx !== 0, sh = ((clock / BELT_T) % 1) * 25;
       ctx.save(); ctx.beginPath(); ctx.rect(GX + t.c * TS + (hz ? 0 : 16), GY + t.r * TS + (hz ? 16 : 0), hz ? TS : TS - 32, hz ? TS - 32 : TS - 22); ctx.clip();
@@ -2453,7 +2625,7 @@ function drawTiles() {
       const it = t.item, cx = ix, cy = iy;
       drawItem(it, cx, cy, 1);
       if (it.k === 'ing' && it.prog > 0) overlay.push(() => bar(cx - 36, by, 72, it.prog / T.CHOP, '#ffd23f'));
-      if (it.k === 'pot' || it.k === 'pan' || it.k === 'pie') overlay.push(() => drawVesselStatus(it, cx, by + 4, t.t === 'S' || t.t === 'V'));
+      if (it.k === 'pot' || it.k === 'pan' || it.k === 'pie' || it.k === 'bowl' || it.k === 'tin') overlay.push(() => drawVesselStatus(it, cx, by + 4, t.t === 'S' || t.t === 'V'));
     }
     if (t.fire > 0) drawFire(cx, cy + 4, t.fire);
   }
@@ -2494,9 +2666,11 @@ function drawShiftWarn() {
 
 function drawVesselStatus(v, cx, sy, onStove) {
   const y = sy;
-  const need = v.k === 'pot' ? T.SOUP : v.k === 'pie' ? T.BAKE : T.PATTY, over = v.k === 'pot' ? T.OVER_SOUP : v.k === 'pie' ? T.OVER_BAKE : T.OVER_PATTY;
-  if (v.st === 'cooking') bar(cx - 36, y, 72, v.cook / need, '#6fdc8c');
-  if (v.k === 'pot' && v.st === 'cooking' && v.items.length < 3) { rr(cx - 22, y + 12, 44, 24, 12, '#17202c'); txt(v.items.length + '/3', cx, y + 24, 17, '#fff'); }
+  const bake = v.k === 'pie' || v.k === 'tin';
+  const need = v.k === 'pot' ? T.SOUP : bake ? T.BAKE : v.k === 'bowl' ? T.MIX : T.PATTY, over = v.k === 'pot' ? T.OVER_SOUP : bake ? T.OVER_BAKE : v.k === 'bowl' ? 1 : T.OVER_PATTY;
+  if (v.st === 'cooking') bar(cx - 36, y, 72, v.cook / need, v.k === 'bowl' ? '#f38bb0' : '#6fdc8c');
+  if (v.k === 'pot' && v.st === 'cooking' && v.items.length < potNeed(v)) { rr(cx - 22, y + 12, 44, 24, 12, '#17202c'); txt(v.items.length + '/' + potNeed(v), cx, y + 24, 17, '#fff'); }
+  if (v.k === 'bowl' && v.st === 'empty' && v.items.length) { rr(cx - 22, y - 12, 44, 24, 12, '#17202c'); txt(v.items.length + '/3', cx, y, 17, '#fff'); }
   if (v.st === 'done') {
     const f = v.over / over;
     if (onStove && f > 0.35) {
@@ -2931,10 +3105,10 @@ function hintFor(p) {
 const POTBASE = Object.fromEntries(Object.keys(ING).filter(k => ING[k].pot).map(k => [ING[k].pot, k]));
 const PANBASE = Object.fromEntries(Object.keys(ING).filter(k => ING[k].pan).map(k => [ING[k].pan, k]));
 function recipeIcons(r) {
-  return RECIPES[r].items.flatMap(k => PIES[k] ? [['dough', 'raw'], ...PIES[k].map(q => [q, 'chopped'])] : POTBASE[k] ? [[POTBASE[k], 'chopped'], [POTBASE[k], 'chopped'], [POTBASE[k], 'chopped']]
+  return RECIPES[r].items.flatMap(k => POTMIX[k] ? POTMIX[k].map(q => [q, 'raw']) : BOWLS[k] ? BOWLS[k].map(q => [q, 'raw']) : PIES[k] ? [['dough', 'raw'], ...PIES[k].map(q => [q, 'chopped'])] : POTBASE[k] ? [[POTBASE[k], 'chopped'], [POTBASE[k], 'chopped'], [POTBASE[k], 'chopped']]
     : PANBASE[k] ? [[PANBASE[k], 'cooked']] : [[k, ING[k] && ING[k].chop ? 'chopped' : 'raw']]);
 }
-const RNOTE = { soup: 'in a pot', osoup: 'in a pot', msoup: 'in a pot', burger: 'patty fried', cheese: 'patty fried', fries: 'fried in a pan', pizza: 'baked in the oven', mpizza: 'baked in the oven', fishchips: 'both fried in pans', taco: 'patty fried', ftaco: 'fish fried' };
+const RNOTE = { hcocoa: 'heated in a pot', mcocoa: 'cocoa heated in a pot', cake: 'mixed, then baked', ccake: 'mixed, then baked', soup: 'in a pot', osoup: 'in a pot', msoup: 'in a pot', burger: 'patty fried', cheese: 'patty fried', fries: 'fried in a pan', pizza: 'baked in the oven', mpizza: 'baked in the oven', fishchips: 'both fried in pans', taco: 'patty fried', ftaco: 'fish fried' };
 function ticketGroups(r) {
   const out = [];
   for (const [ty, st] of recipeIcons(r)) { const g = out.find(q => q[0] === ty && q[1] === st); if (g) g[2]++; else out.push([ty, st, 1]); }
@@ -3007,6 +3181,7 @@ function drawHUD() {
   circ(1740, 83, 24, 'rgba(0,0,0,.35)'); circ(1740, 80, 23, '#8a5d08'); circ(1740, 78, 21, '#e0a419'); circ(1740, 77, 17, '#ffd23f'); txt('★', 1740, 78, 22, '#c48a12');
   ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(1740, 77, 13, 3.6, 4.5); ctx.stroke(); ctx.lineCap = 'butt';
   txt('SCORE', 1830, 44, 20, '#a9b4c2');
+  if (state === 'play') { rr(1592, 146, 216, 28, 14, 'rgba(23,32,44,.55)'); btn(1612, 160, 'Y', 11); txt('Pause / restart', 1716, 161, 18, '#e8eef3'); }
   const sp = 1 + scorePop * 0.3;
   ctx.save(); ctx.translate(1830, 94); ctx.scale(sp, sp);
   txt(String(Math.round(shownScore)), 0, 0, 50, '#ffd23f');
@@ -3194,7 +3369,7 @@ function drawCountdown() {
     ctx.restore(); ctx.globalAlpha = 1;
   }
 }
-const MINICOL = { '.': null, V: '#8a4f3a', S: '#4c535a', W: '#f5c95c', K: '#808d96', D: '#26313a', R: '#4a535b', X: '#f2dfb6', Q: '#8d5f33', E: '#e0362c' };
+const MINICOL = { '.': null, Z: '#e4566b', V: '#8a4f3a', S: '#4c535a', W: '#f5c95c', K: '#808d96', D: '#26313a', R: '#4a535b', X: '#f2dfb6', Q: '#8d5f33', E: '#e0362c' };
 function drawMiniKitchen(k, x, y, cs) {
   rr(x - 6, y - 6, COLS * cs + 12, ROWS * cs + 12, 8, '#0b1117');
   for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
@@ -3204,11 +3379,11 @@ function drawMiniKitchen(k, x, y, cs) {
     if (BELT[t]) { ctx.fillStyle = '#ffd23f'; ctx.fillRect(x + c * cs + cs / 2 - 2, y + r * cs + cs / 2 - 2, 4, 4); }
     if (CRATE[t]) circ(x + c * cs + cs / 2, y + r * cs + cs / 2, cs * 0.3, BITS[CRATE[t]][0]);
   }
-  for (const [c, r, kind] of k.vessels) circ(x + c * cs + cs / 2, y + r * cs + cs / 2, cs * 0.36, kind === 'pot' ? '#b4bec7' : '#30363b');
+  for (const [c, r, kind] of k.vessels) circ(x + c * cs + cs / 2, y + r * cs + cs / 2, cs * 0.36, kind === 'pot' ? '#b4bec7' : kind === 'bowl' ? '#f2f4f6' : '#30363b');
   for (const [c0, r0, c1, r1] of k.ice || []) for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) if (k.layout[r][c] === '.') { ctx.fillStyle = 'rgba(190,228,250,.9)'; ctx.fillRect(x + c * cs, y + r * cs, cs, cs); }
   (k.portals || []).forEach((q, i) => { circ(x + q[0] * cs + cs / 2, y + q[1] * cs + cs / 2, cs * 0.42, PORTCOL[i % 2][2]); circ(x + q[2] * cs + cs / 2, y + q[3] * cs + cs / 2, cs * 0.42, PORTCOL[i % 2][2]); });
 }
-const mapPos = i => { const g = Math.floor(i / 5), j = i % 5; return [g % 2 ? 1590 - j * 315 : 330 + j * 315, 238 + g * 122]; };
+const mapPos = i => { const g = Math.floor(i / 5), j = i % 5; return [g % 2 ? 1590 - j * 315 : 330 + j * 315, 208 + g * 104]; };
 const kTags = k => [k.shifts && 'Shifts', k.ice && 'Ice', k.portals && 'Portals', k.layout.some(r => /[<>^v]/.test(r)) && 'Belt'].filter(Boolean);
 function drawSelect() {
   ctx.fillStyle = 'rgba(10,15,22,.62)'; ctx.fillRect(0, 0, W, H);
@@ -3217,14 +3392,15 @@ function drawSelect() {
   titleText('Pick a kitchen', 960, 108, 64);
   // the map: three regions, a winding path, one stop per kitchen
   REGIONS.forEach((g, gi) => {
-    const y = 178 + gi * 122;
-    rr(196, y, 1528, 114, 20, g.edge); rr(196, y, 1528, 108, 20, g.band);
-    ctx.save(); ctx.beginPath(); ctx.roundRect(196, y, 1528, 108, 20); ctx.clip();
+    const y = 160 + gi * 104;
+    rr(196, y, 1528, 106, 20, g.edge); rr(196, y, 1528, 100, 20, g.band);
+    ctx.save(); ctx.beginPath(); ctx.roundRect(196, y, 1528, 100, 20); ctx.clip();
+    if (gi === 3) for (let k = 0; k < 46; k++) { ctx.save(); ctx.translate(210 + (k * 397) % 1500, y + 10 + (k * 53) % 84); ctx.rotate(k * 1.3); rr(-7, -2.5, 14, 5, 2.5, ['rgba(230,90,130,.3)', 'rgba(90,170,220,.3)', 'rgba(240,190,50,.35)'][k % 3]); ctx.restore(); }
     if (gi === 0) for (let k = 0; k < 9; k++) { const hx = 260 + k * 175, hy = y + 92; rr(hx - 18, hy - 22, 36, 26, 3, 'rgba(120,150,90,.25)'); ctx.fillStyle = 'rgba(120,150,90,.25)'; ctx.beginPath(); ctx.moveTo(hx - 22, hy - 22); ctx.lineTo(hx, hy - 40); ctx.lineTo(hx + 22, hy - 22); ctx.fill(); }
     if (gi === 1) { ctx.strokeStyle = 'rgba(70,130,170,.25)'; ctx.lineWidth = 3; for (let k = 0; k < 3; k++) { ctx.beginPath(); for (let x = 196; x <= 1724; x += 10) ctx.lineTo(x, y + 30 + k * 30 + Math.sin(x / 40 + clock * 1.5 + k) * 5); ctx.stroke(); } }
-    if (gi === 2) for (let k = 0; k < 8; k++) { const mx = 250 + k * 205, my = y + 108; ctx.fillStyle = 'rgba(130,150,170,.22)'; ctx.beginPath(); ctx.moveTo(mx - 90, my); ctx.lineTo(mx, my - 80); ctx.lineTo(mx + 90, my); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.beginPath(); ctx.moveTo(mx - 22, my - 56); ctx.lineTo(mx, my - 80); ctx.lineTo(mx + 22, my - 56); ctx.fill(); }
+    if (gi === 2) for (let k = 0; k < 8; k++) { const mx = 250 + k * 205, my = y + 100; ctx.fillStyle = 'rgba(130,150,170,.22)'; ctx.beginPath(); ctx.moveTo(mx - 90, my); ctx.lineTo(mx, my - 80); ctx.lineTo(mx + 90, my); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.beginPath(); ctx.moveTo(mx - 22, my - 56); ctx.lineTo(mx, my - 80); ctx.lineTo(mx + 22, my - 56); ctx.fill(); }
     ctx.restore();
-    txt(g.name.toUpperCase(), gi % 2 ? 1700 : 220, y + 18, 16, 'rgba(42,57,76,.55)', gi % 2 ? 'right' : 'left', 800);
+    txt(g.name.toUpperCase(), gi % 2 ? 1700 : 220, y + 13, 15, 'rgba(42,57,76,.55)', gi % 2 ? 'right' : 'left', 800);
   });
   ctx.strokeStyle = 'rgba(90,70,40,.45)'; ctx.lineWidth = 7; ctx.setLineDash([4, 14]); ctx.lineCap = 'round';
   ctx.beginPath(); KITCHENS.forEach((k, i) => { const [x, y] = mapPos(i); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.stroke();
@@ -3244,23 +3420,23 @@ function drawSelect() {
   });
   // details of the chosen kitchen
   const k = KITCHENS[selIdx], open = unlocked(selIdx);
-  txt(k.name, 240, 600, 42, '#2a394c', 'left');
-  wrapText(k.blurb, 240, 645, 1180, 23, '#6b5d48');
+  txt(k.name, 240, 622, 42, '#2a394c', 'left');
+  wrapText(k.blurb, 240, 664, 1180, 23, '#6b5d48');
   k.recipes.forEach((r, j) => {
-    const cx = 240 + (j % 3) * 410, cy = 752 + Math.floor(j / 3) * 92;
+    const cx = 240 + (j % 3) * 410, cy = 774 + Math.floor(j / 3) * 92;
     drawPlate({ items: RECIPES[r].items }, cx + 38, cy, 0.95);
     txt(RECIPES[r].name, cx + 88, cy - 20, 24, '#2a394c', 'left');
     wrapText(RECIPES[r].how, cx + 88, cy + 10, 290, 16, '#6b5d48');
   });
-  drawMiniKitchen(k, 1500, 590, 14);
+  drawMiniKitchen(k, 1500, 612, 14);
   const th = k.stars[joined.length === 1 ? 0 : 1];
-  txt('Stars at ' + th.join(' / '), 1612, 752, 21, '#8a7b63', 'center', 600);
-  txt(Math.round(k.time / 60 * 10) / 10 + ' minute round', 1612, 782, 21, '#8a7b63', 'center', 600);
+  txt('Stars at ' + th.join(' / '), 1612, 772, 21, '#8a7b63', 'center', 600);
+  txt(Math.round(k.time / 60 * 10) / 10 + ' minute round', 1612, 802, 21, '#8a7b63', 'center', 600);
   const tags = kTags(k);
-  tags.forEach((tg, j) => { const tw = tg.length * 11 + 24, tx = 1612 - (tags.length - 1) * 50 + j * 100; rr(tx - tw / 2, 806, tw, 28, 14, '#ffd23f'); txt(tg + '!', tx, 821, 16, '#17202c'); });
+  tags.forEach((tg, j) => { const tw = tg.length * 11 + 24, tx = 1612 - (tags.length - 1) * 50 + j * 100; rr(tx - tw / 2, 824, tw, 28, 14, '#ffd23f'); txt(tg + '!', tx, 839, 16, '#17202c'); });
   const fy = 985;
   if (open) { btn(760, fy, 'A', 24); txt('Start cooking', 795, fy + 2, 32, '#2a394c', 'left'); }
-  else txt('Earn a star in ' + KITCHENS[selIdx - 1].name + ' to unlock', 860, fy + 2, 28, '#b5651d', 'center', 700);
+  else txt('Earn a star in ' + KITCHENS[selIdx - 1].name + ' to unlock', 775, fy + 2, 26, '#b5651d', 'center', 540);
   btn(1120, fy, 'B', 24); txt('Back', 1155, fy + 2, 32, '#2a394c', 'left');
   circ(340, fy, 18, '#2a394c'); circ(340, fy, 9, '#4a5b70'); txt('Stick: choose', 372, fy + 2, 26, '#6b5d48', 'left', 600);
 }
@@ -3328,18 +3504,20 @@ function drawEnd() {
 
 function drawPause() {
   ctx.fillStyle = 'rgba(10,15,22,.7)'; ctx.fillRect(0, 0, W, H);
-  panel(660, 330, 600, 420);
-  titleText('Paused', 960, 420, 72);
+  panel(660, 300, 600, 480);
+  titleText('Paused', 960, 390, 72);
   if (pauseQuit) {
-    txt('Quit this round?', 960, 520, 40, '#c62f3a', 'center', 800);
-    txt('Your score in this kitchen will be lost.', 960, 572, 26, '#6b5d48', 'center', 600);
-    btn(780, 640, 'A', 24); txt('Yes, quit to menu', 815, 642, 34, '#2a394c', 'left');
-    btn(780, 705, 'B', 24); txt('No, keep cooking', 815, 707, 34, '#2a394c', 'left');
+    const rs = pauseQuit === 'restart';
+    txt(rs ? 'Start ' + K.name + ' again?' : 'Quit this round?', 960, 500, 40, '#c62f3a', 'center', 560);
+    txt(rs ? 'The clock and score go back to the start.' : 'Your score in this kitchen will be lost.', 960, 552, 26, '#6b5d48', 'center', 560);
+    btn(780, 630, 'A', 24); txt(rs ? 'Yes, restart' : 'Yes, quit to menu', 815, 632, 34, '#2a394c', 'left');
+    btn(780, 695, 'B', 24); txt('No, keep cooking', 815, 697, 34, '#2a394c', 'left');
     return;
   }
-  btn(780, 520, 'A', 24); txt('Keep cooking', 815, 522, 34, '#2a394c', 'left');
-  btn(780, 600, 'X', 24); txt('Settings (volume)', 815, 602, 34, '#2a394c', 'left');
-  btn(780, 680, 'B', 24); txt('Quit to menu', 815, 682, 34, '#2a394c', 'left');
+  btn(780, 490, 'A', 24); txt('Keep cooking', 815, 492, 34, '#2a394c', 'left');
+  btn(780, 563, 'Y', 24); txt('Restart this kitchen', 815, 565, 34, '#2a394c', 'left');
+  btn(780, 636, 'X', 24); txt('Settings (volume)', 815, 638, 34, '#2a394c', 'left');
+  btn(780, 709, 'B', 24); txt('Quit to menu', 815, 711, 34, '#2a394c', 'left');
 }
 
 function drawSettings() {
@@ -3441,10 +3619,10 @@ window.__game = {
   get players() { return players; }, get grid() { return grid; }, get orders() { return orders; }, set orders(v) { orders = v; },
   get score() { return score; }, set score(v) { score = v; }, get timeLeft() { return timeLeft; }, set timeLeft(v) { timeLeft = v; },
   get joined() { return joined; }, keys, T, step(dt) { update(dt); render(); }, GX, GY, TS, rack: () => rack, ret: () => ret,
-  get kitchen() { return kIdx; }, get countT() { return countT; }, get streak() { return streak; }, get shiftIdx() { return shiftIdx; }, set shiftIdx(v) { shiftIdx = v; }, get shiftWarn() { return shiftWarn; }, get layout() { return LAYOUT; }, set streak(v) { streak = v; }, get flying() { return flying; }, get floorItems() { return floorItems; }, setKitchen(i) { kIdx = i; newLevel(); }, get K() { return K; }, get shuffle() { return shuffle; }, set shuffle(v) { shuffle = v; }, shuffleKitchen: k => shuffleKitchen(k), portalOk: (k, c, r) => portalOk(k, c, r), checkKitchen: k => checkKitchen(k), get notice() { return notice; }, get floats() { return floats; }, float: (...a) => float(...a), notify: (...a) => notify(...a), onIce: (c, r) => onIce(c, r), PIES, render: () => { render(); drawSelect(); }, KITCHENS, RECIPES, ING, BELT_T,
+  get kitchen() { return kIdx; }, get countT() { return countT; }, get streak() { return streak; }, get shiftIdx() { return shiftIdx; }, set shiftIdx(v) { shiftIdx = v; }, get shiftWarn() { return shiftWarn; }, get layout() { return LAYOUT; }, set streak(v) { streak = v; }, get flying() { return flying; }, get floorItems() { return floorItems; }, setKitchen(i) { kIdx = i; newLevel(); }, get K() { return K; }, get shuffle() { return shuffle; }, set shuffle(v) { shuffle = v; }, shuffleKitchen: k => shuffleKitchen(k), portalOk: (k, c, r) => portalOk(k, c, r), checkKitchen: k => checkKitchen(k), get notice() { return notice; }, get floats() { return floats; }, float: (...a) => float(...a), notify: (...a) => notify(...a), onIce: (c, r) => onIce(c, r), PIES, POTMIX, BOWLS, get pauseQuit() { return pauseQuit; }, bowlAccepts: (a, b) => bowlAccepts(a, b), startGame: () => startGame(), potAccepts: (a, b) => potAccepts(a, b), unlocked: i => unlocked(i), render: () => { render(); drawSelect(); }, KITCHENS, RECIPES, ING, BELT_T,
   get looks() { return looks; }, get progress() { return progress; }, set progress(v) { progress = v; },
   get selIdx() { return selIdx; }, mapStep, mapPos, get newUnlock() { return newUnlock; }, nav,
-  get settings() { return settings; }, get pauseQuit() { return pauseQuit; }, drawPause, get setRow() { return setRow; }, LOOK_ROWS, drawPlayer, drawTitle, drawSettings, volF, applyLooks, renderStatic, drawWindowLive, get fadeA() { return fadeA; }, get fadeIris() { return fadeIris; }, FLOOR_STYLE, regionOf,
+  get settings() { return settings; }, get pauseQuit() { return pauseQuit; }, bowlAccepts: (a, b) => bowlAccepts(a, b), drawPause, get setRow() { return setRow; }, LOOK_ROWS, drawPlayer, drawTitle, drawSettings, volF, applyLooks, renderStatic, drawWindowLive, get fadeA() { return fadeA; }, get fadeIris() { return fadeIris; }, FLOOR_STYLE, regionOf,
 };
 })();
 </script>
