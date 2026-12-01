@@ -273,7 +273,7 @@ try {
   if (s) for (const k of ['music', 'sfx']) { const v = Math.round(s[k]); if (v >= 0 && v <= 10) settings[k] = v; }
 } catch (e) {}
 const SET_ROWS = [['Music', 'music'], ['Sound effects', 'sfx']];
-let setRow = 0, setFrom = 'title', pauseQuit = false;
+let setRow = 0, setFrom = 'title', pauseQuit = false, pauseRow = 0, askRow = 0;
 // 8 = the original mix; 0 = silent; 10 = a bit louder
 const volF = v => v <= 0 ? 0 : Math.pow(v / 8, 1.6);
 function saveSettings() { try { localStorage.setItem('couchkitchen-settings', JSON.stringify(settings)); } catch (e) {} }
@@ -1457,7 +1457,7 @@ function updatePlay(dt, inputs) {
   // players
   for (const p of players) {
     p.in = inputs[p.src] || EMPTY;
-    if (p.in.yP || p.in.mP) { state = 'pause'; pauseQuit = false; snd('pick'); return; }
+    if (p.in.yP || p.in.mP) { state = 'pause'; pauseQuit = false; pauseRow = 0; snd('pick'); return; }
   }
   const fires = [];
   for (const row of grid) for (const t of row) if (t.fire > 0) fires.push(t);
@@ -1646,15 +1646,20 @@ function update(dt) {
   else if (state === 'pause') {
     for (const id of joined) {
       const inp = inputs[id] || EMPTY;
+      // the stick (or d-pad) moves the highlight; A picks it. The letter buttons still work as shortcuts.
+      const d = navDir(id, inp, dt), dy = d ? d[1] : 0;
       if (pauseQuit) {
-        if (inp.aP) { const what = pauseQuit; pauseQuit = false; if (what === 'restart') { startGame(); snd('place'); } else { state = 'title'; newLevel(); } break; }
-        if (inp.bP || inp.yP || inp.mP) { pauseQuit = false; snd('place'); break; }
+        if (dy) { askRow = (askRow + dy + 2) % 2; snd('pick'); break; }
+        if (inp.aP && askRow === 0) { const what = pauseQuit; pauseQuit = false; if (what === 'restart') { startGame(); snd('place'); } else { state = 'title'; newLevel(); } break; }
+        if (inp.aP || inp.bP || inp.yP || inp.mP) { pauseQuit = false; snd('place'); break; }
         continue;
       }
-      if (inp.aP || inp.mP) { state = 'play'; break; }
-      if (inp.xP) { openSettings('pause'); break; }
-      if (inp.yP) { pauseQuit = 'restart'; snd('nope'); break; }
-      if (inp.bP) { pauseQuit = 'quit'; snd('nope'); break; }
+      if (dy) { pauseRow = (pauseRow + dy + 4) % 4; snd('pick'); break; }
+      const pick = inp.aP ? pauseRow : inp.mP ? 0 : inp.yP ? 1 : inp.xP ? 2 : inp.bP ? 3 : -1;
+      if (pick === 0) { state = 'play'; break; }
+      if (pick === 1) { pauseQuit = 'restart'; askRow = 0; snd('nope'); break; }
+      if (pick === 2) { openSettings('pause'); break; }
+      if (pick === 3) { pauseQuit = 'quit'; askRow = 0; snd('nope'); break; }
     }
   }
   else if (state === 'settings') updateSettings(inputs, dt); else if (state === 'end') {
@@ -3756,22 +3761,26 @@ function drawEnd() {
   ctx.restore();
 }
 
+// one row of the pause menu: highlighted when the stick is on it (A then picks it)
+function pauseOpt(y, sel, b, label) {
+  if (sel) { rr(706, y - 31, 508, 62, 18, '#fff3d6'); ctx.strokeStyle = '#f2a93b'; ctx.lineWidth = 4; ctx.beginPath(); ctx.roundRect(706, y - 31, 508, 62, 18); ctx.stroke();
+    ctx.fillStyle = '#f2a93b'; ctx.beginPath(); ctx.moveTo(722, y - 11); ctx.lineTo(738, y); ctx.lineTo(722, y + 11); ctx.closePath(); ctx.fill(); }
+  btn(780, y, sel ? 'A' : b, 24); txt(label, 815, y + 2, 34, sel ? '#17202c' : '#2a394c', 'left');
+}
 function drawPause() {
   ctx.fillStyle = 'rgba(10,15,22,.7)'; ctx.fillRect(0, 0, W, H);
-  panel(660, 300, 600, 480);
+  panel(660, 290, 600, 520);
   titleText('Paused', 960, 390, 72);
   if (pauseQuit) {
     const rs = pauseQuit === 'restart';
     txt(rs ? 'Start ' + K.name + ' again?' : 'Quit this round?', 960, 500, 40, '#c62f3a', 'center', 560);
     txt(rs ? 'The clock and score go back to the start.' : 'Your score in this kitchen will be lost.', 960, 552, 26, '#6b5d48', 'center', 560);
-    btn(780, 630, 'A', 24); txt(rs ? 'Yes, restart' : 'Yes, quit to menu', 815, 632, 34, '#2a394c', 'left');
-    btn(780, 695, 'B', 24); txt('No, keep cooking', 815, 697, 34, '#2a394c', 'left');
+    pauseOpt(630, askRow === 0, 'A', rs ? 'Yes, restart' : 'Yes, quit to menu');
+    pauseOpt(695, askRow === 1, 'B', 'No, keep cooking');
     return;
   }
-  btn(780, 490, 'A', 24); txt('Keep cooking', 815, 492, 34, '#2a394c', 'left');
-  btn(780, 563, 'Y', 24); txt('Restart this kitchen', 815, 565, 34, '#2a394c', 'left');
-  btn(780, 636, 'X', 24); txt('Settings (volume)', 815, 638, 34, '#2a394c', 'left');
-  btn(780, 709, 'B', 24); txt('Quit to menu', 815, 711, 34, '#2a394c', 'left');
+  [['A', 'Keep cooking'], ['Y', 'Restart this kitchen'], ['X', 'Settings (volume)'], ['B', 'Quit to menu']].forEach(([b, label], j) => pauseOpt(490 + j * 73, pauseRow === j, b, label));
+  circ(842, 760, 11, '#2a394c'); circ(842, 760, 5, '#4a5b70'); txt('Stick: move   A: choose', 862, 761, 19, '#8a7b63', 'left', 600);
 }
 
 function drawSettings() {
@@ -3878,7 +3887,7 @@ window.__game = {
   get kitchen() { return kIdx; }, get countT() { return countT; }, get streak() { return streak; }, get shiftIdx() { return shiftIdx; }, set shiftIdx(v) { shiftIdx = v; }, get shiftWarn() { return shiftWarn; }, get layout() { return LAYOUT; }, set streak(v) { streak = v; }, get flying() { return flying; }, get floorItems() { return floorItems; }, setKitchen(i) { kIdx = i; newLevel(); }, get K() { return K; }, get shuffle() { return shuffle; }, set shuffle(v) { shuffle = v; }, shuffleKitchen: k => shuffleKitchen(k), portalOk: (k, c, r) => portalOk(k, c, r), checkKitchen: k => checkKitchen(k), get notice() { return notice; }, get floats() { return floats; }, float: (...a) => float(...a), notify: (...a) => notify(...a), onIce: (c, r) => onIce(c, r), PIES, POTMIX, BOWLS, get gates() { return gates; }, gatesIn, mkCup, DRINK, drawCup, get pending() { return pending; }, get hearts() { return hearts; }, starsEarned: () => starsEarned(), set hearts(v) { hearts = v; }, get waveN() { return waveN; }, get overrun() { return overrun; }, get gateBonus() { return gateBonus; }, get gateBang() { return gateBang; }, drawGrumble, drawEnd, get endT() { return endT; }, set endT(v) { endT = v; }, get pauseQuit() { return pauseQuit; }, bowlAccepts: (a, b) => bowlAccepts(a, b), startGame: () => startGame(), potAccepts: (a, b) => potAccepts(a, b), unlocked: i => unlocked(i), render: () => { render(); drawSelect(); }, KITCHENS, RECIPES, ING, BELT_T,
   get looks() { return looks; }, get progress() { return progress; }, set progress(v) { progress = v; },
   get selIdx() { return selIdx; }, mapStep, mapPos, get newUnlock() { return newUnlock; }, nav,
-  get settings() { return settings; }, get pauseQuit() { return pauseQuit; }, bowlAccepts: (a, b) => bowlAccepts(a, b), drawPause, get setRow() { return setRow; }, LOOK_ROWS, drawPlayer, drawTitle, drawSettings, volF, applyLooks, renderStatic, drawWindowLive, get fadeA() { return fadeA; }, get fadeIris() { return fadeIris; }, FLOOR_STYLE, regionOf,
+  get settings() { return settings; }, get pauseQuit() { return pauseQuit; }, get pauseRow() { return pauseRow; }, bowlAccepts: (a, b) => bowlAccepts(a, b), drawPause, get setRow() { return setRow; }, LOOK_ROWS, drawPlayer, drawTitle, drawSettings, volF, applyLooks, renderStatic, drawWindowLive, get fadeA() { return fadeA; }, get fadeIris() { return fadeIris; }, FLOOR_STYLE, regionOf,
 };
 })();
 </script>
