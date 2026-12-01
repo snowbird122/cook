@@ -38,7 +38,7 @@ canvas { display: block; cursor: none; }
 // ---------- constants ----------
 const W = 1920, H = 1080, TS = 100, COLS = 16, ROWS = 9, GX = 160, GY = 165;
 const FONT = 'Fredoka, "Trebuchet MS", system-ui, sans-serif';
-const T = { MIX: 5, CHOP: 1.5, WASH: 2.0, SOUP: 10, PATTY: 7, OVER_SOUP: 9, OVER_PATTY: 8, FIRE_SPREAD: 6, ROUND: 180, DIRTY_BACK: 8, FIRE_HP: 1, BAKE: 9, OVER_BAKE: 9 };
+const T = { MIX: 5, CHOP: 1.5, WASH: 2.0, SOUP: 10, PATTY: 7, OVER_SOUP: 9, OVER_PATTY: 8, FIRE_SPREAD: 6, ROUND: 240, DIRTY_BACK: 8, FIRE_HP: 1, BAKE: 9, OVER_BAKE: 9 };
 const SPEED = 480, DASH = 1350, DASH_T = 0.14, DASH_CD = 0.6, PR = 34;
 const PCOL = ['#ff7a52', '#4fc3f7'];
 const PDARK = ['#c4512f', '#2b8fbf'];
@@ -67,8 +67,10 @@ const ING = {
   milk:     { chop: false, mix: 'hcocoa' },
   cocoa:    { chop: false, mix: 'hcocoa' },
   marsh:    { chop: false, plate: 'marsh' },
+  // dry noodles go straight in a pot (no chopping); one bundle fills it
+  noodles:  { chop: false, pot: 'pasta', raw: true, need: 1 },
 };
-const CRATE = { T: 'tomato', L: 'lettuce', B: 'bun', M: 'meat', O: 'onion', H: 'cheese', U: 'mushroom', P: 'potato', G: 'dough', F: 'fish', A: 'tortilla', N: 'flour', I: 'egg', Y: 'milk', J: 'cocoa', m: 'marsh' };
+const CRATE = { T: 'tomato', L: 'lettuce', B: 'bun', M: 'meat', O: 'onion', H: 'cheese', U: 'mushroom', P: 'potato', G: 'dough', F: 'fish', A: 'tortilla', N: 'flour', I: 'egg', Y: 'milk', J: 'cocoa', m: 'marsh', g: 'noodles' };
 // pizzas: chop dough into a base, put chopped toppings on it, bake it in an oven (V)
 const PIES = { pizza: ['tomato', 'cheese'], mpizza: ['tomato', 'cheese', 'mushroom'] };
 // hot cocoa: milk + cocoa heated together in a pot
@@ -96,6 +98,8 @@ const RECIPES = {
   mcocoa: { name: 'Mallow Cocoa', items: ['hcocoa', 'marsh'],                   time: 85,  pts: 35, col: '#c4607f', how: 'hot cocoa in a cup, marshmallows on top' },
   cake:   { name: 'Sponge Cake',  items: ['cake'],                              time: 110, pts: 50, col: '#d39a3c', how: 'flour, egg + milk: mix on the mixer, then bake' },
   ccake:  { name: 'Chocolate Cake', items: ['ccake'],                           time: 120, pts: 60, col: '#5a2e1c', how: 'flour, egg + cocoa: mix on the mixer, then bake' },
+  tpasta: { name: 'Tomato Pasta', items: ['pasta', 'tomato'],                time: 90,  pts: 40, col: '#d0452c', how: 'noodles boiled in a pot + chopped tomato' },
+  mpasta: { name: 'Meatball Pasta', items: ['pasta', 'patty'],               time: 100, pts: 45, col: '#9a5a2c', how: 'noodles boiled in a pot + chopped meat fried in a pan' },
   ftaco:  { name: 'Fish Taco',    items: ['tortilla', 'ffish', 'tomato'],       time: 95,  pts: 45, col: '#1f9a8a', how: 'tortilla + chopped fish fried in a pan + chopped tomato' },
 };
 
@@ -103,113 +107,118 @@ const KITCHENS = [
   { id: 'diner', name: 'Corner Diner', blurb: 'Where it all started. One island, three easy dishes.',
     layout: ['CSSSCCCWWRCKQCCC', 'C..............C', 'X..............C', 'C..............C', 'C...CCEXXCCC...C', 'C..............C', 'X..............C', 'C..............C', 'CTCCLCCBCCMCCCDC'],
     vessels: [[1, 0, 'pot'], [2, 0, 'pot'], [3, 0, 'pan']], spawns: [[5, 2], [10, 6]],
-    recipes: ['salad', 'soup', 'burger'], intro: ['salad', 'soup'], stars: [[40, 100, 170], [60, 150, 250]], time: 180, pace: 1,
+    recipes: ['salad', 'soup', 'burger'], intro: ['salad', 'soup'], stars: [[55, 135, 225], [80, 200, 335]], time: 240, pace: 1,
     floor: ['#ebe0c9', '#d3c3a5'], wall: ['#26364a', '#131b25'] },
   { id: 'split', name: 'Split Shift', blurb: 'A wall down the middle, and the gap in it moves. Pass food across, or throw it.',
     layout: ['CTCOCLCCCSSSCWWC', 'C......C.......C', 'X......C.......R', 'C......C.......K', 'C..............Q', 'X......C.......C', 'C......C.......E', 'C......C.......C', 'CCXCCXCCCCDCCCCC'],
     vessels: [[9, 0, 'pot'], [10, 0, 'pot'], [11, 0, 'pot']], spawns: [[3, 4], [11, 4]],
-    recipes: ['salad', 'soup', 'osoup'], intro: ['salad', 'soup'], stars: [[40, 100, 160], [60, 140, 230]], time: 180, pace: 1,
-    shifts: [{ at: 60, layout: ['CTCOCLCCCSSSCWWC', 'C..............C', 'X......C.......R', 'C......C.......K', 'C......C.......Q', 'X......C.......C', 'C......C.......E', 'C..............C', 'CCXCCXCCCCDCCCCC'], msg: 'The wall is moving!' }, { at: 120, msg: 'The wall is moving back!' }],
+    recipes: ['salad', 'soup', 'osoup'], intro: ['salad', 'soup'], stars: [[55, 135, 215], [80, 185, 305]], time: 240, pace: 1,
+    shifts: [{ at: 80, layout: ['CTCOCLCCCSSSCWWC', 'C..............C', 'X......C.......R', 'C......C.......K', 'C......C.......Q', 'X......C.......C', 'C......C.......E', 'C..............C', 'CCXCCXCCCCDCCCCC'], msg: 'The wall is moving!' }, { at: 160, msg: 'The wall is moving back!' }],
     floor: ['#e3e9ec', '#c4d0d8'], wall: ['#382c4a', '#18121f'] },
   { id: 'burger', name: 'Burger Bar', blurb: 'Three hot pans. Burgers, cheeseburgers and fries. The counters slide mid-shift.',
     layout: ['CSSSCCCWWCRCKQCC', 'C..............C', 'B..CCXCC..CCXC.H', 'C..............C', 'M..............P', 'C..CCECC..CCXC.C', 'C..............L', 'C..............C', 'CXCCCCCCCDCCCCCC'],
     vessels: [[1, 0, 'pan'], [2, 0, 'pan'], [3, 0, 'pan']], spawns: [[6, 3], [9, 4]],
-    recipes: ['burger', 'cheese', 'fries'], intro: ['burger', 'fries'], stars: [[50, 120, 200], [70, 170, 280]], time: 180, pace: 1,
-    shifts: [{ at: 60, layout: ['CSSSCCCWWCRCKQCC', 'C..............C', 'B..............H', 'C..CCXCC..CCXC.C', 'M..............P', 'C..............C', 'C..CCECC..CCXC.L', 'C..............C', 'CXCCCCCCCDCCCCCC'], msg: 'The counters are sliding!' }, { at: 120, msg: 'The counters slide back!' }],
+    recipes: ['burger', 'cheese', 'fries'], intro: ['burger', 'fries'], stars: [[65, 160, 265], [95, 225, 375]], time: 240, pace: 1,
+    shifts: [{ at: 80, layout: ['CSSSCCCWWCRCKQCC', 'C..............C', 'B..............H', 'C..CCXCC..CCXC.C', 'M..............P', 'C..............C', 'C..CCECC..CCXC.L', 'C..............C', 'CXCCCCCCCDCCCCCC'], msg: 'The counters are sliding!' }, { at: 160, msg: 'The counters slide back!' }],
     floor: ['#f0e9dc', '#9fb3bc'], wall: ['#4a2424', '#1d1010'] },
   { id: 'belt', name: 'Conveyor Café', blurb: 'A moving belt loops round the middle, and it changes direction mid-round.',
     layout: ['CSSSSCWWCRCKQCCC', 'C..............C', 'C..............C', 'C...>>>>>>>v...C', 'E...^<<<<<<<...C', 'C..............X', 'X..............C', 'C..............C', 'CUCXCLCOCXCTCPDC'],
     vessels: [[1, 0, 'pot'], [2, 0, 'pot'], [3, 0, 'pan'], [4, 0, 'pan']], spawns: [[2, 5], [13, 2]],
-    recipes: ['msoup', 'garden', 'fries'], intro: ['garden', 'fries'], stars: [[40, 100, 170], [60, 150, 240]], time: 180, pace: 1,
-    shifts: [{ at: 60, layout: ['CSSSSCWWCRCKQCCC', 'C..............C', 'C..............C', 'C...v<<<<<<<...C', 'E...>>>>>>>^...C', 'C..............X', 'X..............C', 'C..............C', 'CUCXCLCOCXCTCPDC'], msg: 'The belt is reversing!' }, { at: 120, msg: 'The belt flips again!' }],
+    recipes: ['msoup', 'garden', 'fries'], intro: ['garden', 'fries'], stars: [[55, 135, 225], [80, 200, 320]], time: 240, pace: 1,
+    shifts: [{ at: 80, layout: ['CSSSSCWWCRCKQCCC', 'C..............C', 'C..............C', 'C...v<<<<<<<...C', 'E...>>>>>>>^...C', 'C..............X', 'X..............C', 'C..............C', 'CUCXCLCOCXCTCPDC'], msg: 'The belt is reversing!' }, { at: 160, msg: 'The belt flips again!' }],
     floor: ['#e8efe0', '#c5d6b6'], wall: ['#1d4036', '#0d1d18'] },
   { id: 'rush', name: 'Rush Hour', blurb: 'The big one. Six dishes, four burners, fast orders, and islands that close in.',
     layout: ['CSSSSCCWWCRCKQCC', 'C..............C', 'T...CCXCCXCC...L', 'C..............C', 'O..............B', 'C...CCXCCECC...M', 'C..............C', 'H..............P', 'CXCCCCCDCCCCCXCC'],
     vessels: [[1, 0, 'pot'], [2, 0, 'pot'], [3, 0, 'pan'], [4, 0, 'pan']], spawns: [[2, 4], [13, 4]],
-    recipes: ['salad', 'soup', 'osoup', 'burger', 'cheese', 'fries'], intro: ['salad', 'soup'], stars: [[50, 130, 220], [80, 190, 320]], time: 200, pace: 0.8,
-    shifts: [{ at: 70, layout: ['CSSSSCCWWCRCKQCC', 'C..............C', 'T..............L', 'C...CCXCCXCC...C', 'O...CCXCCECC...B', 'C..............M', 'C..............C', 'H..............P', 'CXCCCCCDCCCCCXCC'], msg: 'The islands are closing in!' }, { at: 140, msg: 'The islands open up!' }],
+    recipes: ['salad', 'soup', 'osoup', 'burger', 'cheese', 'fries'], intro: ['salad', 'soup'], stars: [[65, 170, 285], [105, 245, 415]], time: 260, pace: 0.8,
+    shifts: [{ at: 90, layout: ['CSSSSCCWWCRCKQCC', 'C..............C', 'T..............L', 'C...CCXCCXCC...C', 'O...CCXCCECC...B', 'C..............M', 'C..............C', 'H..............P', 'CXCCCCCDCCCCCXCC'], msg: 'The islands are closing in!' }, { at: 180, msg: 'The islands open up!' }],
     floor: ['#f1e2d0', '#d6b48f'], wall: ['#4a381c', '#1e160a'] },
   { id: 'pizza', name: 'Pizza Pier', blurb: 'The harbor opens with a brick oven. Chop dough into a base, add toppings, bake.',
     layout: ['CVVCCCWWCRCKQCCC', 'C..............C', 'G..............H', 'C...CXXCCXXC...C', 'T..............U', 'C...CCCECCCC...C', 'L..............C', 'C..............C', 'CCXCCCCDCCCCCCCC'],
     vessels: [], spawns: [[3, 4], [12, 4]],
-    recipes: ['pizza', 'mpizza', 'salad'], intro: ['pizza', 'salad'], stars: [[45, 110, 180], [65, 160, 260]], time: 180, pace: 1,
+    recipes: ['pizza', 'mpizza', 'salad'], intro: ['pizza', 'salad'], stars: [[60, 145, 240], [85, 215, 345]], time: 240, pace: 1,
     floor: ['#e9e2d0', '#b7c8cf'], wall: ['#1d3a52', '#0c1824'] },
   { id: 'fish', name: 'Fish Shack', blurb: 'Fresh off the boat. Fry fish and chips in pans, and keep a soup going.',
     layout: ['CSSSSCCWWCRCKQCC', 'C..............C', 'F...CCXCCXCC...C', 'C..............P', 'X......CC......C', 'C..............T', 'F...CCECCXCC...C', 'C..............C', 'CCCXCCCDCCCCCCCC'],
     vessels: [[1, 0, 'pan'], [2, 0, 'pan'], [3, 0, 'pan'], [4, 0, 'pot']], spawns: [[2, 3], [13, 3]],
-    recipes: ['fishchips', 'fries', 'soup'], intro: ['fries', 'fishchips'], stars: [[45, 110, 180], [65, 160, 260]], time: 180, pace: 1,
+    recipes: ['fishchips', 'fries', 'soup'], intro: ['fries', 'fishchips'], stars: [[60, 145, 240], [85, 215, 345]], time: 240, pace: 1,
     floor: ['#e9e2d0', '#b7c8cf'], wall: ['#1d3a52', '#0c1824'] },
   { id: 'tide', name: 'Tide Turn', blurb: 'Pizza and fish on a creaky dock. When the tide turns, the islands drift.',
     layout: ['CVVCSSSCWWCRCKQC', 'C..............C', 'G..............F', 'C..CCXC..CXCC..C', 'T..............P', 'C..CCEC..CCCC..C', 'H..............C', 'C..............C', 'CXCCCCCDCCCCCCXC'],
     vessels: [[4, 0, 'pan'], [5, 0, 'pan'], [6, 0, 'pan']], spawns: [[2, 4], [13, 4]],
-    recipes: ['pizza', 'fishchips', 'fries'], intro: ['pizza', 'fries'], stars: [[45, 110, 180], [65, 160, 260]], time: 180, pace: 1,
-    shifts: [{ at: 60, layout: ['CVVCSSSCWWCRCKQC', 'C..............C', 'G..............F', 'C..............C', 'T..CCXC..CXCC..P', 'C..............C', 'H..CCEC..CCCC..C', 'C..............C', 'CXCCCCCDCCCCCCXC'], msg: 'The tide is turning!' }, { at: 120, msg: 'The tide turns back!' }],
+    recipes: ['pizza', 'fishchips', 'fries'], intro: ['pizza', 'fries'], stars: [[60, 145, 240], [85, 215, 345]], time: 240, pace: 1,
+    shifts: [{ at: 80, layout: ['CVVCSSSCWWCRCKQC', 'C..............C', 'G..............F', 'C..............C', 'T..CCXC..CXCC..P', 'C..............C', 'H..CCEC..CCCC..C', 'C..............C', 'CXCCCCCDCCCCCCXC'], msg: 'The tide is turning!' }, { at: 160, msg: 'The tide turns back!' }],
     floor: ['#e9e2d0', '#b7c8cf'], wall: ['#1d3a52', '#0c1824'] },
   { id: 'ferry', name: 'Ferry Line', blurb: 'Ingredients ride a belt from the crates up to the ovens.',
     layout: ['CVVVCCWWCRCKQCCC', 'C..............C', 'C..............C', 'X..>>>>>>>>v...C', 'C..^<<<<<<<<...C', 'C..............X', 'C..............E', 'C..............C', 'CGCTCHCUCLCOCCDC'],
     vessels: [], spawns: [[2, 6], [13, 2]],
-    recipes: ['pizza', 'mpizza', 'garden'], intro: ['pizza', 'garden'], stars: [[45, 110, 180], [65, 160, 260]], time: 180, pace: 1,
+    recipes: ['pizza', 'mpizza', 'garden'], intro: ['pizza', 'garden'], stars: [[60, 145, 240], [85, 215, 345]], time: 240, pace: 1,
     floor: ['#e9e2d0', '#b7c8cf'], wall: ['#1d3a52', '#0c1824'] },
   { id: 'harbor', name: 'Harbor Rush', blurb: 'Last stop on the coast. Five dishes, ovens and pans, and the islands close in.',
     layout: ['CVVCSSSSCWWRCKQC', 'C..............C', 'G...CCXCCXCC...F', 'C..............C', 'T..............P', 'C...CCXCCECC...L', 'H..............C', 'C..............C', 'CXCCUCCDCCCCCCXC'],
     vessels: [[4, 0, 'pan'], [5, 0, 'pan'], [6, 0, 'pan'], [7, 0, 'pan']], spawns: [[2, 4], [13, 4]],
-    recipes: ['pizza', 'mpizza', 'fishchips', 'fries', 'salad'], intro: ['pizza', 'salad'], stars: [[55, 130, 220], [80, 190, 320]], time: 200, pace: 0.8,
-    shifts: [{ at: 70, layout: ['CVVCSSSSCWWRCKQC', 'C..............C', 'G..............F', 'C...CCXCCXCC...C', 'T...CCXCCECC...P', 'C..............L', 'H..............C', 'C..............C', 'CXCCUCCDCCCCCCXC'], msg: 'The islands are closing in!' }, { at: 140, msg: 'The islands open up!' }],
+    recipes: ['pizza', 'mpizza', 'fishchips', 'fries', 'salad'], intro: ['pizza', 'salad'], stars: [[70, 170, 285], [105, 245, 415]], time: 260, pace: 0.8,
+    shifts: [{ at: 90, layout: ['CVVCSSSSCWWRCKQC', 'C..............C', 'G..............F', 'C...CCXCCXCC...C', 'T...CCXCCECC...P', 'C..............L', 'H..............C', 'C..............C', 'CXCCUCCDCCCCCCXC'], msg: 'The islands are closing in!' }, { at: 180, msg: 'The islands open up!' }],
     floor: ['#e9e2d0', '#b7c8cf'], wall: ['#1d3a52', '#0c1824'] },
   { id: 'ski', name: 'Ski Lodge', blurb: 'Up the mountain. The top and bottom aisles are iced over, so watch your step.',
     layout: ['CSSSSCCWWCRCKQCC', 'C..............C', 'T..............M', 'C....CCXXCC....C', 'O..............B', 'C....CCECCC....C', 'L..............C', 'C..............C', 'CXCCCCCDCCCCCCXC'],
     vessels: [[1, 0, 'pot'], [2, 0, 'pot'], [3, 0, 'pan'], [4, 0, 'pan']], spawns: [[2, 4], [13, 4]], ice: [[4, 1, 11, 2], [4, 6, 11, 7]],
-    recipes: ['soup', 'osoup', 'burger'], intro: ['soup', 'burger'], stars: [[45, 110, 180], [65, 160, 260]], time: 180, pace: 1,
+    recipes: ['soup', 'osoup', 'burger'], intro: ['soup', 'burger'], stars: [[60, 145, 240], [85, 215, 345]], time: 240, pace: 1,
     floor: ['#f1eee6', '#cdd7dd'], wall: ['#4a3322', '#1c130b'] },
   { id: 'lake', name: 'Frozen Lake', blurb: 'A kitchen on the ice. Almost every step slides, so start stopping early.',
     layout: ['CSSSCCCWWCRCKQCC', 'C..............C', 'F..............A', 'C.....CXXC.....C', 'P......E.......T', 'C.....CXCC.....C', 'X..............C', 'C..............C', 'CCCCCCCDCCCCCCCC'],
     vessels: [[1, 0, 'pan'], [2, 0, 'pan'], [3, 0, 'pan']], spawns: [[1, 4], [14, 4]], ice: [[2, 1, 13, 7]],
-    recipes: ['fishchips', 'ftaco', 'fries'], intro: ['fries', 'ftaco'], stars: [[40, 100, 170], [60, 150, 240]], time: 180, pace: 1,
+    recipes: ['fishchips', 'ftaco', 'fries'], intro: ['fries', 'ftaco'], stars: [[55, 135, 225], [80, 200, 320]], time: 240, pace: 1,
     floor: ['#f1eee6', '#cdd7dd'], wall: ['#4a3322', '#1c130b'] },
   { id: 'wizard', name: "Wizard's Kitchen", blurb: 'A solid wall splits the room. Step on a glowing portal to hop across, or throw food through one.',
     layout: ['CVVCCCCCWWRCKSSC', 'C......C.......C', 'G......C.......Q', 'C......X.......C', 'T......C.......U', 'C......C.......L', 'H......C.......C', 'C......C.......X', 'CXCCCDCCCCCCCECC'],
     vessels: [[13, 0, 'pot'], [14, 0, 'pot']], spawns: [[3, 4], [11, 4]], portals: [[3, 3, 11, 5], [4, 5, 12, 3]],
-    recipes: ['pizza', 'msoup', 'salad'], intro: ['pizza', 'salad'], stars: [[40, 100, 170], [60, 150, 240]], time: 180, pace: 1,
+    recipes: ['pizza', 'msoup', 'salad'], intro: ['pizza', 'salad'], stars: [[55, 135, 225], [80, 200, 320]], time: 240, pace: 1,
     floor: ['#e6e0f2', '#c3b8da'], wall: ['#2e1f4a', '#130c22'] },
   { id: 'taco', name: 'Taco Cart', blurb: 'Tacos and fish tacos from a cart that swings round a corner mid-round.',
     layout: ['CSSSSCCWWCRCKQCC', 'C..............C', 'A...CCXCCXCC...M', 'C..............C', 'F..............L', 'C...CCCECCCC...T', 'P..............C', 'C..............C', 'CXCCCCCDCCCCCCXC'],
     vessels: [[1, 0, 'pan'], [2, 0, 'pan'], [3, 0, 'pan'], [4, 0, 'pan']], spawns: [[2, 4], [13, 4]],
-    recipes: ['taco', 'ftaco', 'fries'], intro: ['taco', 'fries'], stars: [[45, 110, 180], [65, 160, 260]], time: 180, pace: 1,
-    shifts: [{ at: 60, layout: ['CSSSSCCWWCRCKQCC', 'C..............C', 'A...C......C...M', 'C...X......X...C', 'F...C......C...L', 'C...C..E...C...T', 'P..............C', 'C..............C', 'CXCCCCCDCCCCCCXC'], msg: 'The cart is turning!' }, { at: 120, msg: 'Straightening out!' }],
+    recipes: ['taco', 'ftaco', 'fries'], intro: ['taco', 'fries'], stars: [[60, 145, 240], [85, 215, 345]], time: 240, pace: 1,
+    shifts: [{ at: 80, layout: ['CSSSSCCWWCRCKQCC', 'C..............C', 'A...C......C...M', 'C...X......X...C', 'F...C......C...L', 'C...C..E...C...T', 'P..............C', 'C..............C', 'CXCCCCCDCCCCCCXC'], msg: 'The cart is turning!' }, { at: 160, msg: 'Straightening out!' }],
     floor: ['#f1eee6', '#cdd7dd'], wall: ['#4a3322', '#1c130b'] },
   { id: 'finale', name: 'Grand Finale', blurb: 'Everything at once: six dishes, ovens, pans, an icy aisle, a portal and shifting islands.',
     layout: ['CVVCSSSSCWWRCKQC', 'C..............C', 'G...CCXCCXCC...F', 'C..............A', 'T..............M', 'C...CCXCCECC...B', 'H..............L', 'U..............P', 'CXCCCCCDCCCCCCXC'],
     vessels: [[4, 0, 'pot'], [5, 0, 'pan'], [6, 0, 'pan'], [7, 0, 'pan']], spawns: [[2, 4], [13, 4]], ice: [[2, 7, 13, 7]], portals: [[2, 3, 13, 5]],
-    recipes: ['pizza', 'mpizza', 'fishchips', 'taco', 'cheese', 'msoup'], intro: ['pizza', 'taco'], stars: [[55, 140, 230], [85, 200, 330]], time: 210, pace: 0.8,
-    shifts: [{ at: 70, layout: ['CVVCSSSSCWWRCKQC', 'C..............C', 'G..............F', 'C...CCXCCXCC...A', 'T...CCXCCECC...M', 'C..............B', 'H..............L', 'U..............P', 'CXCCCCCDCCCCCCXC'], msg: 'The islands are closing in!' }, { at: 140, msg: 'The islands open up!' }],
+    recipes: ['pizza', 'mpizza', 'fishchips', 'taco', 'cheese', 'msoup'], intro: ['pizza', 'taco'], stars: [[70, 180, 295], [110, 255, 425]], time: 270, pace: 0.8,
+    shifts: [{ at: 90, layout: ['CVVCSSSSCWWRCKQC', 'C..............C', 'G..............F', 'C...CCXCCXCC...A', 'T...CCXCCECC...M', 'C..............B', 'H..............L', 'U..............P', 'CXCCCCCDCCCCCCXC'], msg: 'The islands are closing in!' }, { at: 180, msg: 'The islands open up!' }],
     floor: ['#f3e6d4', '#d9bfa0'], wall: ['#3a1f3a', '#170c17'] },
   { id: 'cabin', name: 'Cocoa Cabin', blurb: 'A snowy cabin. Heat milk and cocoa together in a pot, pour it into a cup from the cup shelf, and top it with marshmallows.',
     layout: ['CSSSCCWWCCRCKQuC', 'C..............C', 'Y..............J', 'C...CCCXCCC....C', 'm..............C', 'C...CECCDCC....T', 'C..............C', 'C..............C', 'CCCCCCCCCCCCCCCC'],
     vessels: [[1, 0, 'pot'], [2, 0, 'pot'], [3, 0, 'pot']], spawns: [[2, 4], [13, 4]],
-    recipes: ['hcocoa', 'mcocoa', 'soup'], intro: ['hcocoa', 'mcocoa'], stars: [[40, 100, 160], [60, 145, 230]], time: 180, pace: 1,
+    recipes: ['hcocoa', 'mcocoa', 'soup'], intro: ['hcocoa', 'mcocoa'], stars: [[55, 135, 215], [80, 195, 305]], time: 240, pace: 1,
     floor: ['#efe2cf', '#d6bea0'], wall: ['#5a3424', '#24130c'] },
   { id: 'bakery', name: 'Bake Shop', blurb: 'Cakes! Fill a bowl, set it on the mixer, then pour it into the oven to bake.',
     layout: ['CVVCSSCWWCRCKQuC', 'C..............C', 'N..............Z', 'C...CCXCCCC....Z', 'I..............C', 'C...CECCDCC....Y', 'J..............C', 'C..............C', 'CCCCCCCCCCCCCCCC'],
     vessels: [[4, 0, 'pot'], [5, 0, 'pot'], [15, 2, 'bowl'], [15, 3, 'bowl']], spawns: [[2, 4], [13, 4]],
-    recipes: ['cake', 'ccake', 'hcocoa'], intro: ['cake', 'hcocoa'], stars: [[45, 115, 185], [70, 165, 260]], time: 200, pace: 1,
+    recipes: ['cake', 'ccake', 'hcocoa'], intro: ['cake', 'hcocoa'], stars: [[60, 150, 240], [90, 215, 340]], time: 260, pace: 1,
     floor: ['#fbeef0', '#e9cfd6'], wall: ['#7a3550', '#2e1020'] },
   { id: 'sugar', name: 'Sugar Rush', blurb: 'Every sweet at once, and the middle aisle is slippery ice.',
     layout: ['CVVCSSCWWCRCKQuC', 'C..............Z', 'N...CCXCCECC...Z', 'C..............C', 'I..............Y', 'C..............C', 'J...CCXCCDCC...m', 'C..............C', 'CCCCCCCCCCCCCCCC'],
     vessels: [[4, 0, 'pot'], [5, 0, 'pot'], [15, 1, 'bowl'], [15, 2, 'bowl']], spawns: [[2, 3], [13, 5]], ice: [[1, 4, 14, 4]],
-    recipes: ['cake', 'ccake', 'mcocoa', 'hcocoa'], intro: ['cake', 'mcocoa'], stars: [[50, 130, 210], [75, 185, 295]], time: 210, pace: 0.85,
+    recipes: ['cake', 'ccake', 'mcocoa', 'hcocoa'], intro: ['cake', 'mcocoa'], stars: [[65, 165, 270], [95, 240, 380]], time: 270, pace: 0.85,
     floor: ['#f2f0fb', '#d6d0ee'], wall: ['#3d2f6b', '#160f2c'] },
   { id: 'gate', name: 'Grumble Gate', blurb: 'The Grumbles come in waves to three gates in the walls! Each ticket says which gate its Grumble is at. Feed it there before it loses patience, or it bangs on the gate.',
     layout: ['CSSSCCCCCCRCKQuC', 'h..............C', 'Y..............L', 'C...CCXCCCD....h', 'J..............T', 'C...CECCXCC....C', 'h..............C', 'C..............C', 'CCCCCCCCCCCCCCCC'],
     vessels: [[1, 0, 'pot'], [2, 0, 'pot'], [3, 0, 'pot']], spawns: [[2, 4], [13, 4]],
-    recipes: ['salad', 'soup', 'hcocoa'], intro: ['salad', 'hcocoa'], stars: [[40, 100, 160], [60, 150, 240]], time: 180, pace: 1, horde: { hearts: 5, gap: 32 },
+    recipes: ['salad', 'soup', 'hcocoa'], intro: ['salad', 'hcocoa'], stars: [[55, 135, 215], [80, 200, 320]], time: 240, pace: 1, horde: { hearts: 5, gap: 32 },
     floor: ['#e9e2d0', '#cfc2a6'], wall: ['#3b4a2a', '#151c0e'] },
   { id: 'night', name: 'Grumble Night', blurb: 'The big horde: four gates, bigger waves of Grumbles who want burgers and fries, and only four hearts.',
     layout: ['CSSSCCCCCCRCKQCC', 'h..............h', 'B..CCXCC..CCXC.H', 'C..............C', 'M..............P', 'C..CCECC..CCXC.C', 'C..............L', 'h..............h', 'CXCCCCCCCDCCCCCC'],
     vessels: [[1, 0, 'pan'], [2, 0, 'pan'], [3, 0, 'pan']], spawns: [[6, 3], [9, 4]],
-    recipes: ['burger', 'cheese', 'fries'], intro: ['burger', 'fries'], stars: [[50, 120, 200], [70, 170, 280]], time: 180, pace: 1, horde: { hearts: 4, gap: 28 },
+    recipes: ['burger', 'cheese', 'fries'], intro: ['burger', 'fries'], stars: [[65, 160, 265], [95, 225, 375]], time: 240, pace: 1, horde: { hearts: 4, gap: 28 },
     floor: ['#dcdbe8', '#b8b6cc'], wall: ['#2a2550', '#0e0c20'] },
+  { id: 'balloon', name: 'Sky Basket', blurb: 'A kitchen in a hot air balloon, high over the fields! A strong wicker rail runs all the way round, so nobody can fall out. Boil noodles for pasta.',
+    layout: ['CSSSSCWWCCRCKQCC', 'C..............C', 'g..............T', 'C...CXXCCXXC...C', 'C..............M', 'C...CCECCDCC...C', 'X..............C', 'C..............C', 'CCLCCCCCCCCXCCCC'],
+    vessels: [[1, 0, 'pot'], [2, 0, 'pot'], [3, 0, 'pan'], [4, 0, 'pan']], spawns: [[2, 4], [13, 6]],
+    recipes: ['tpasta', 'mpasta', 'salad'], intro: ['tpasta', 'salad'], stars: [[55, 135, 225], [80, 200, 330]], time: 240, pace: 1, sky: true,
+    wood: ['#e3c48e', '#c9a064'], cab: '#8a5a2e', floor: ['#ead9b6', '#d2bb8e'], wall: ['#3f7fc4', '#1d4a80'] },
 ];
-const REGIONS = [{ name: 'Town', band: '#dfe9c9', edge: '#b9cf9a' }, { name: 'Harbor', band: '#cfe3ee', edge: '#9cc3d8' }, { name: 'Mountain', band: '#eef1f4', edge: '#c7d0d8' }, { name: 'Sweet Hills', band: '#f7e3ea', edge: '#e2b8c6' }];
+const REGIONS = [{ name: 'Town', band: '#dfe9c9', edge: '#b9cf9a' }, { name: 'Harbor', band: '#cfe3ee', edge: '#9cc3d8' }, { name: 'Mountain', band: '#eef1f4', edge: '#c7d0d8' }, { name: 'Sweet Hills', band: '#f7e3ea', edge: '#e2b8c6' }, { name: 'Sky', band: '#dcEEfb', edge: '#a9cfee' }];
 let kIdx = 0, K = KITCHENS[0], LAYOUT = K.layout, RECIPE_KEYS = K.recipes;
 const STARS = n => K.stars[n === 1 ? 0 : 1];
 
@@ -285,7 +294,7 @@ let progress = {};
 try { progress = JSON.parse(localStorage.getItem('couchkitchen-progress') || '{}') || {}; } catch (e) { progress = {}; }
 try { const old = +localStorage.getItem('couchkitchen-best') || 0; if (old && !progress.diner) progress.diner = { stars: 0, best: old }; } catch (e) {}
 const prog = id => progress[id] || { stars: 0, best: 0 };
-const OPEN = [0, 15, 18];
+const OPEN = [0, 15, 18, 20];
 const unlocked = i => OPEN.includes(i) || prog(KITCHENS[i - 1].id).stars >= 1;
 function saveProgress() { try { localStorage.setItem('couchkitchen-progress', JSON.stringify(progress)); } catch (e) {} }
 try { const lk = +localStorage.getItem('couchkitchen-kitchen'); if (lk > 0 && lk < KITCHENS.length && unlocked(lk)) kIdx = lk; } catch (e) {}
@@ -364,9 +373,9 @@ function potAccepts(pot, it) {
   // cocoa: one milk and one cocoa, raw, in the same pot
   if (d.mix && it.st === 'raw' && RECIPE_KEYS.some(k => RECIPES[k].items.includes(d.mix)))
     return (!first || first.mix === d.mix) && !pot.items.includes(it.type) && pot.items.length < POTMIX[d.mix].length;
-  return !!d.pot && it.st === 'chopped' && pot.items.length < 3 && (!pot.items.length || pot.items[0] === it.type);
+  return !!d.pot && it.st === (d.raw ? 'raw' : 'chopped') && pot.items.length < (d.need || 3) && (!pot.items.length || pot.items[0] === it.type);
 }
-const potNeed = pot => pot.items.length && ING[pot.items[0]].mix ? POTMIX[ING[pot.items[0]].mix].length : 3;
+const potNeed = pot => pot.items.length && ING[pot.items[0]].mix ? POTMIX[ING[pot.items[0]].mix].length : (pot.items.length && ING[pot.items[0]].need) || 3;
 const potResult = pot => ING[pot.items[0]].mix || ING[pot.items[0]].pot;
 // soup starts cooking with the first ingredient; each one adds a third of the cook time,
 // and a part-full pot waits (without burning) until the rest goes in
@@ -939,7 +948,7 @@ const SMOKE = { kind: 'puff', col: ['#5d5a57', '#4a4745', '#6e6a66'], dir: UP, s
 const FLOURDUST = { kind: 'puff', col: ['#fffaf0', '#f1e6d0'], dir: -Math.PI / 2, spread: 1.6, speed: 40, grav: -10, drag: 1, life: 0.8, size: 5, grow: 12, alpha: 0.55, jx: 18 };
 const STEAM = { kind: 'puff', col: ['#ffffff', '#f0f4f7'], dir: UP, spread: 0.35, speed: 45, grav: -25, drag: 0.5, life: 1.4, size: 8, grow: 26, alpha: 0.32, jx: 16 };
 const SIZZLE = { kind: 'dot', col: ['#fff3b0', '#ffe27a', '#ffffff'], dir: UP, spread: 1.4, speed: 160, grav: 500, life: 0.35, size: 2.5, jx: 18 };
-const BITS = { flour: ['#efe6d2', '#fffaf0'], egg: ['#f7ecd8', '#fffaf0'], milk: ['#f7f9fb', '#3a8fd6'], cocoa: ['#6b3e26', '#a0623c'], marsh: ['#fff6f8', '#ffc9d8'], dough: ['#f3e3c3', '#fff6e2'], fish: ['#8fb3c9', '#f4d6c8'], tortilla: ['#ecd39a', '#c99a50'], tomato: ['#e8402f', '#ff8a6b'], lettuce: ['#6cc04f', '#9be07c'], meat: ['#e06b78', '#f7b6bc'], onion: ['#f3e6f0', '#b86aa6'], cheese: ['#ffd23f', '#ffe98f'], mushroom: ['#c9a27e', '#f2e6d6'], potato: ['#f3dfa2', '#c9a066'], bun: ['#e0a95f'] };
+const BITS = { flour: ['#efe6d2', '#fffaf0'], egg: ['#f7ecd8', '#fffaf0'], milk: ['#f7f9fb', '#3a8fd6'], cocoa: ['#6b3e26', '#a0623c'], marsh: ['#fff6f8', '#ffc9d8'], dough: ['#f3e3c3', '#fff6e2'], fish: ['#8fb3c9', '#f4d6c8'], tortilla: ['#ecd39a', '#c99a50'], tomato: ['#e8402f', '#ff8a6b'], lettuce: ['#6cc04f', '#9be07c'], meat: ['#e06b78', '#f7b6bc'], onion: ['#f3e6f0', '#b86aa6'], cheese: ['#ffd23f', '#ffe98f'], mushroom: ['#c9a27e', '#f2e6d6'], potato: ['#f3dfa2', '#c9a066'], bun: ['#e0a95f'], noodles: ['#e9c766', '#fff0b8'] };
 
 function emit(x, y, n, o) {
   for (let i = 0; i < n && parts.length < 800; i++) {
@@ -1849,6 +1858,12 @@ function drawIngRaw(type, st, x, y, s = 1) {
     } else {
       [[-8, -4, -0.25], [9, 5, 0.2]].forEach(([dx, dy, a]) => { ctx.save(); ctx.translate(dx, dy); ctx.rotate(a); rr(-15, -9, 30, 18, 9, '#c9842e'); rr(-14, -9, 28, 14, 8, '#e8a84a'); [[-7, -3], [2, -5], [8, 0], [-2, 2]].forEach(([x2, y2]) => circ(x2, y2, 2, '#f6c86a')); ctx.restore(); });
     }
+  } else if (type === 'noodles') {
+    // a bundle of dry spaghetti with a red band
+    ctx.save(); ctx.rotate(-0.55);
+    for (let i = -5; i <= 5; i++) rr(i * 2.7 - 1.35, -25 + Math.abs(i) * 0.7, 2.7, 50 - Math.abs(i) * 1.4, 1.35, i % 2 ? '#f2cf72' : '#e0b04c');
+    rr(-17, -5, 34, 9, 3, '#c8402f'); ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(-15, -4, 30, 2);
+    ctx.restore();
   } else if (type === 'tortilla') {
     circ(0, 2, 24, '#d9b56e'); circ(0, 0, 23, '#ecd39a');
     [[-10, -6], [7, -9], [11, 6], [-6, 9], [1, 0]].forEach(([dx, dy], i) => ell(dx, dy, 3 + (i % 2), 2, '#c99a50'));
@@ -1887,7 +1902,7 @@ function drawPie(v, x, y, s = 1, plain) {
   ctx.restore();
 }
 
-const SOUPCOL = { hcocoa: ['#4a2614', '#7a4426', '#b5825a'], soup: ['#c43a22', '#e0532f', '#ff8a5c'], osoup: ['#a8681c', '#d39a3e', '#f7d08a'], msoup: ['#6b4a34', '#9a7255', '#c9a27e'] };
+const SOUPCOL = { hcocoa: ['#4a2614', '#7a4426', '#b5825a'], soup: ['#c43a22', '#e0532f', '#ff8a5c'], osoup: ['#a8681c', '#d39a3e', '#f7d08a'], msoup: ['#6b4a34', '#9a7255', '#c9a27e'], pasta: ['#c79a3e', '#e9c766', '#fff6d8'] };
 function drawMug(x, y, s, marsh, full = true) {
   ell(x + 2 * s, y + 15 * s, 18 * s, 5 * s, 'rgba(0,0,0,.18)');
   ctx.strokeStyle = '#b83a2f'; ctx.lineWidth = 6 * s; ctx.beginPath(); ctx.arc(x + 17 * s, y + 1 * s, 8 * s, -1.3, 1.3); ctx.stroke();
@@ -1913,6 +1928,14 @@ function drawCake(x, y, s, choc) {
 function drawPlateContents(items, x, y, s) {
   if (items.includes('hcocoa')) { drawMug(x, y + 2 * s, s * 0.95, items.includes('marsh')); return; }
   if (items.includes('cake') || items.includes('ccake')) { drawCake(x, y + 1 * s, s, items.includes('ccake')); return; }
+  if (items.includes('pasta')) {
+    // a nest of noodles; tomato sauce or meatballs on top
+    circ(x, y + 1 * s, 22 * s, '#cfa448');
+    ctx.save(); ctx.translate(x, y); ctx.scale(s, s); noodleSwirl(1); ctx.restore();
+    if (items.includes('tomato')) { ell(x, y - 3 * s, 14 * s, 10 * s, '#d8362a'); ell(x - 4 * s, y - 6 * s, 5 * s, 3 * s, '#f0644c'); circ(x + 6 * s, y - 5 * s, 2.2 * s, '#5fa040'); circ(x - 6 * s, y, 1.8 * s, '#5fa040'); }
+    if (items.includes('patty')) { ell(x, y - 1 * s, 13 * s, 9 * s, '#b8432c'); for (const [dx, dy] of [[-8, -4], [7, -6], [0, 4]]) { circ(x + dx * s, y + dy * s, 6.5 * s, '#6e4024'); circ(x + (dx - 2) * s, y + (dy - 2) * s, 2.2 * s, '#a0683e'); } }
+    return;
+  }
   const sp = items.find(k => SOUPCOL[k]);
   if (sp) { const c = SOUPCOL[sp]; circ(x, y, 21 * s, c[0]); circ(x, y, 18 * s, c[1]); circ(x - 6 * s, y - 6 * s, 4 * s, c[2]); circ(x + 7 * s, y + 4 * s, 2 * s, '#5fa040'); return; }
   const pz = items.find(k => PIES[k]);
@@ -1976,16 +1999,24 @@ function ring(x, y, r, w = 2.6) { ctx.strokeStyle = OUTL; ctx.lineWidth = w; ctx
 function metal(r, a, b) { const g = ctx.createLinearGradient(-r, -r, r, r); g.addColorStop(0, a); g.addColorStop(1, b); return g; }
 function rimShine(r) { ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, r, Math.PI * 1.08, Math.PI * 1.62); ctx.stroke(); }
 
+// golden noodle strands, drawn around (0,0); they turn slowly while they boil
+function noodleSwirl(done) {
+  ctx.strokeStyle = done ? '#f6dc8c' : 'rgba(246,220,140,.85)'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+  for (let i = 0; i < 6; i++) { const a = i * 1.05 + (done ? 0 : clock * 0.5); ctx.beginPath(); ctx.arc(Math.cos(a) * 6, Math.sin(a) * 5, 8 + (i % 3) * 4, a, a + 2.3); ctx.stroke(); }
+  ctx.lineCap = 'butt';
+}
 function drawPot(v, x, y, s = 1) {
   ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
   ell(0, 7, 36, 31, 'rgba(0,0,0,.25)');
   rr(-47, -7, 16, 14, 6, '#2f363d'); rr(31, -7, 16, 14, 6, '#2f363d');
   circ(0, 0, 33, metal(33, '#b4bec7', '#4e5861')); ring(0, 0, 33); circ(0, 0, 27, '#3b444d'); circ(0, 3, 22, '#333b43');
   if (v.st === 'burnt') { circ(0, 0, 25, '#151210'); circ(-7, -6, 6, '#2e2622'); circ(8, 5, 4, '#2e2622'); }
+  else if (v.st === 'done' && potResult(v) === 'pasta') { circ(0, 0, 25, '#cfa448'); noodleSwirl(1); }
   else if (v.st === 'done') { const c = SOUPCOL[potResult(v)]; circ(0, 0, 25, c[1]); circ(-8, -8, 6, c[2]); if (ING[v.items[0]].mix) { ctx.strokeStyle = 'rgba(255,240,225,.55)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, 12, clock, clock + 4); ctx.stroke(); } else { circ(7, 5, 2.2, '#5fa040'); circ(-5, 9, 2, '#5fa040'); circ(10, -6, 1.8, '#5fa040'); } }
   else if (v.st === 'cooking') {
-    const c = SOUPCOL[potResult(v)], lv = 13 + 12 * v.items.length / potNeed(v);
-    circ(0, 0, lv, c[1]);
+    const pasta = potResult(v) === 'pasta', c = SOUPCOL[potResult(v)], lv = 13 + 12 * v.items.length / potNeed(v);
+    circ(0, 0, lv, pasta ? '#a9d3e6' : c[1]);
+    if (pasta) noodleSwirl(0);
     for (let i = 0; i < 2 + v.items.length; i++) {
       const a = i * 1.9 + clock * 0.7, ph = (clock * 1.8 + i * 0.37) % 1;
       ctx.globalAlpha = 1 - ph; circ(Math.cos(a) * 13, Math.sin(a * 1.3) * 11, 2 + ph * 5, c[2]); ctx.globalAlpha = 1;
@@ -2097,7 +2128,7 @@ function portalAt(c, r) {
 
 // ---------- scenery: the room around the kitchen ----------
 const regionOf = i => Math.min(2, Math.floor(i / 5));
-const FLOOR_STYLE = ['check', 'diamond', 'octo', 'hex', 'diamond', 'octo', 'plank', 'hex', 'plank', 'diamond', 'plank', 'hex', 'diamond', 'octo', 'check', 'plank', 'check', 'diamond', 'hex', 'octo'];
+const FLOOR_STYLE = ['check', 'diamond', 'octo', 'hex', 'diamond', 'octo', 'plank', 'hex', 'plank', 'diamond', 'plank', 'hex', 'diamond', 'octo', 'check', 'plank', 'check', 'diamond', 'hex', 'octo', 'plank'];
 const WIN_FRAME = ['#6e4a33', '#e9eff2', '#5b3b24'];
 function cglow(c, x, y, r, rgb, a) {
   const g = c.createRadialGradient(x, y, 0, x, y, r);
@@ -2149,7 +2180,37 @@ function cloud(x, y, s, a) {
   const f = 'rgba(255,255,255,' + a + ')';
   circ(x, y, 15 * s, f); circ(x + 19 * s, y - 8 * s, 19 * s, f); circ(x + 42 * s, y, 14 * s, f); rr(x, y - 2 * s, 42 * s, 15 * s, 7 * s, f);
 }
+// overhead: the bottom of the balloon, its burner, ropes down to the basket; clouds drift past below
+function drawBalloonLive() {
+  const t = clock, sway = Math.sin(t * 0.6) * 6;
+  ctx.save(); ctx.beginPath(); ctx.rect(0, 0, GX - 22, H); ctx.rect(GX + COLS * TS + 22, 0, W, H); ctx.rect(0, 0, W, GY - 22); ctx.clip();
+  for (let k = 0; k < 9; k++) { const sp = 14 + (k % 3) * 6, y = ((k * 211 + t * sp) % (H + 200)) - 100, x = k % 2 ? 20 + (k * 37) % 70 : W - 120 - (k * 53) % 60; cloud(x - 30, y, 1.3 + (k % 3) * 0.4, 0.75); }
+  ctx.restore();
+  const cx = 960 + sway, ex = 1180, ey = 760, ecy = 104 - ey;
+  ctx.save(); ctx.beginPath(); ctx.ellipse(cx, ecy, ex, ey, 0, 0, Math.PI * 2); ctx.clip();
+  const cols = ['#e5484d', '#f6f1e7', '#ffc93d', '#f6f1e7', '#2aa3b4', '#f6f1e7'];
+  for (let i = -14; i <= 14; i++) { const a0 = Math.PI / 2 + i * 0.075, a1 = a0 + 0.075; ctx.fillStyle = cols[(i + 42) % cols.length]; ctx.beginPath(); ctx.moveTo(cx, -1600); ctx.lineTo(cx + Math.cos(a0) * 3200, -1600 + Math.sin(a0) * 3200); ctx.lineTo(cx + Math.cos(a1) * 3200, -1600 + Math.sin(a1) * 3200); ctx.closePath(); ctx.fill(); }
+  const sh = ctx.createLinearGradient(0, 0, 0, 110); sh.addColorStop(0, 'rgba(255,255,255,.12)'); sh.addColorStop(1, 'rgba(60,20,10,.35)'); ctx.fillStyle = sh; ctx.fillRect(0, 0, W, 110);
+  ctx.restore();
+  ctx.strokeStyle = 'rgba(90,40,20,.45)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(cx, ecy, ex, ey, 0, 0.35, Math.PI - 0.35); ctx.stroke();
+  // ropes from the envelope down to the basket rim
+  ctx.strokeStyle = '#7a5a36'; ctx.lineWidth = 5;
+  for (const [ax, bx] of [[cx - 860, GX - 12], [cx - 420, GX + 420], [cx + 420, GX + COLS * TS - 420], [cx + 860, GX + COLS * TS + 12]]) {
+    const ay = ecy + ey * Math.sqrt(Math.max(0, 1 - ((ax - cx) / ex) ** 2)) - 4;
+    ctx.beginPath(); ctx.moveTo(ax, ay); ctx.quadraticCurveTo((ax + bx) / 2, (ay + GY - 14) / 2 + 10, bx, GY - 14); ctx.stroke();
+    circ(bx, GY - 14, 7, '#5a3416');
+  }
+  // the burner: a steel ring with a flickering flame
+  const fl = 1 + Math.sin(t * 13) * 0.08 + Math.sin(t * 7.3) * 0.06, big = (t % 7) < 0.9 ? 1.5 : 1;
+  ell(cx, 104, 140, 22, '#4a2a18'); ell(cx, 100, 120, 16, '#2a1a10');
+  ctx.globalCompositeOperation = 'lighter';
+  glow(cx, 96, 90 * big, '255,170,60', 0.55);
+  ell(cx, 96 - 14 * fl * big, 20 * big, 30 * fl * big, 'rgba(255,140,40,.85)'); ell(cx, 98 - 8 * fl * big, 11 * big, 18 * fl * big, 'rgba(255,235,150,.95)');
+  ctx.globalCompositeOperation = 'source-over';
+  rr(cx - 40, 108, 80, 14, 6, '#5d6b75'); rr(cx - 36, 110, 72, 4, 2, 'rgba(255,255,255,.35)');
+}
 function drawWindowLive() {
+  if (K.sky) { drawBalloonLive(); return; }
   const rg = regionOf(kIdx), t = clock;
   ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, 110); ctx.clip();
   for (let k = 0; k < 5; k++) cloud(((k * 431 + t * (9 + k * 3)) % (W + 300)) - 150, 18 + (k * 23) % 40, 0.8 + (k % 3) * 0.3, rg === 2 ? 0.7 : 0.9);
@@ -2349,7 +2410,19 @@ function drawSideWall(c, rg, x0, side) {
   }
   c.restore();
 }
+// the balloon: fields far below on every side, clouds drifting between
+function drawSkyGround(c) {
+  c.fillStyle = '#9cc47a'; c.fillRect(0, 0, W, H);
+  const fc = ['#a9cd7c', '#8fbd6a', '#c9d98a', '#e0cf7e', '#b5c36e', '#7fae62', '#d8c48a'];
+  for (let y = -40; y < H; y += 70 + srnd() * 40) for (let x = -40; x < W;) { const w = 90 + srnd() * 140, h = 70 + srnd() * 50; c.fillStyle = fc[Math.floor(srnd() * fc.length)]; c.fillRect(x, y, w - 4, h - 4); c.fillStyle = 'rgba(80,110,50,.25)'; for (let k = 6; k < h - 8; k += 9) c.fillRect(x + 3, y + k, w - 10, 1.5); x += w; }
+  c.strokeStyle = '#6fb3d8'; c.lineWidth = 16; c.lineCap = 'round'; c.beginPath(); c.moveTo(20, -20);
+  for (let y = 0; y <= H + 40; y += 60) c.lineTo(70 + Math.sin(y / 140) * 45, y); c.stroke();
+  c.beginPath(); c.moveTo(W - 30, -20); for (let y = 0; y <= H + 40; y += 60) c.lineTo(W - 80 + Math.sin(y / 120 + 2) * 40, y); c.stroke(); c.lineCap = 'butt';
+  for (let i = 0; i < 160; i++) { const tx = srnd() * W, ty = srnd() * H; circ(tx, ty + 2, 6, 'rgba(30,60,20,.25)', c); circ(tx, ty, 6, srnd() < 0.5 ? '#4f8a3c' : '#5f9a48', c); }
+  c.fillStyle = 'rgba(225,240,255,.42)'; c.fillRect(0, 0, W, H);
+}
 function drawScenery(c) {
+  if (K.sky) { drawSkyGround(c); return; }
   const rg = regionOf(kIdx);
   const wg = c.createLinearGradient(0, 0, 0, H); wg.addColorStop(0, K.wall[0]); wg.addColorStop(1, K.wall[1]);
   c.fillStyle = wg; c.fillRect(0, 0, W, H);
@@ -2358,6 +2431,15 @@ function drawScenery(c) {
   // a warm wash where the room light falls on the walls
   const lw = c.createLinearGradient(0, 112, 0, H); lw.addColorStop(0, 'rgba(255,220,160,.10)'); lw.addColorStop(1, 'rgba(0,0,0,.25)');
   c.fillStyle = lw; c.fillRect(0, 112, W, H - 112);
+}
+// the basket's woven rim (the rail that keeps everyone in)
+function drawWicker(c) {
+  const x0 = GX - 22, y0 = GY - 22, x1 = GX + COLS * TS + 22, y1 = GY + ROWS * TS + 22;
+  const weave = (x, y, horiz, k) => { const f = k % 2 ? '#c08a4c' : '#a8733a'; if (horiz) ell(x, y, 8, 4.6, f, c); else ell(x, y, 4.6, 8, f, c); };
+  for (const yy of [y0 + 6, y0 + 16]) for (let x = x0 + 8, k = yy > y0 + 10 ? 1 : 0; x < x1 - 4; x += 14, k++) weave(x, yy, true, k);
+  for (const xx of [x0 + 6, x0 + 16, x1 - 16, x1 - 6]) for (let y = y0 + 24, k = xx % 2; y < y1; y += 14, k++) weave(xx, y, false, k);
+  c.strokeStyle = '#5a3416'; c.lineWidth = 3; c.beginPath(); c.roundRect(x0 + 1, y0 + 1, x1 - x0 - 2, y1 - y0 - 2, 28); c.stroke();
+  c.fillStyle = 'rgba(255,235,200,.25)'; c.fillRect(x0 + 20, y0 + 2, x1 - x0 - 40, 3);
 }
 function drawFloor(c, style, FX, FY, FW, FH) {
   const A = K.floor[0], B = K.floor[1];
@@ -2425,8 +2507,8 @@ function renderStatic() {
   drawScenery(c);
   // the kitchen sits on the wall with a soft shadow
   c.save(); c.shadowColor = 'rgba(0,0,0,.65)'; c.shadowBlur = 60; c.shadowOffsetY = 20;
-  rr(GX - 22, GY - 22, COLS * TS + 44, ROWS * TS + 44, 28, '#0b1117', c); c.restore();
-  rr(GX - 22, GY - 22, COLS * TS + 44, 6, 3, 'rgba(255,255,255,.06)', c);
+  rr(GX - 22, GY - 22, COLS * TS + 44, ROWS * TS + 44, 28, K.sky ? '#7a4c24' : '#0b1117', c); c.restore();
+  if (K.sky) drawWicker(c); else rr(GX - 22, GY - 22, COLS * TS + 44, 6, 3, 'rgba(255,255,255,.06)', c);
   // floor: tiles or planks, a different pattern per kitchen
   const FX = GX, FY = GY, FW = COLS * TS, FH = ROWS * TS;
   drawFloor(c, FLOOR_STYLE[kIdx] || 'check', FX, FY, FW, FH);
@@ -2493,12 +2575,12 @@ function renderStatic() {
 }
 
 const labelOf = (t, r, col) => t === 'h' ? 'GATE ' + gateNum(LAYOUT, col, r) : LABEL[t];
-const LABEL = { N: 'FLOUR', I: 'EGGS', Y: 'MILK', J: 'COCOA', m: 'MALLOWS', Z: 'MIXER', T: 'TOMATO', L: 'LETTUCE', B: 'BUNS', M: 'MEAT', O: 'ONION', H: 'CHEESE', U: 'MUSHROOM', P: 'POTATO', G: 'DOUGH', F: 'FISH', A: 'TORTILLA', V: 'OVEN', D: 'TRASH', R: 'RETURN', Q: 'PLATES', u: 'CUPS', K: 'SINK', W: 'SERVE' };
+const LABEL = { N: 'FLOUR', I: 'EGGS', Y: 'MILK', J: 'COCOA', m: 'MALLOWS', g: 'NOODLES', Z: 'MIXER', T: 'TOMATO', L: 'LETTUCE', B: 'BUNS', M: 'MEAT', O: 'ONION', H: 'CHEESE', U: 'MUSHROOM', P: 'POTATO', G: 'DOUGH', F: 'FISH', A: 'TORTILLA', V: 'OVEN', D: 'TRASH', R: 'RETURN', Q: 'PLATES', u: 'CUPS', K: 'SINK', W: 'SERVE' };
 function drawCounter(c, t, x, y, r, col) {
   const face = isFloor(r + 1, col), FH = face ? 22 : 0, th = TS - FH;
   const cx = x + TS / 2, dcy = y + 42;
   // worktop
-  let [a, b] = [['#dfa86c', '#c58a50'], ['#e2b47e', '#c4925e'], ['#c48a55', '#9c6539']][regionOf(kIdx)], wood = true;
+  let [a, b] = K.wood || [['#dfa86c', '#c58a50'], ['#e2b47e', '#c4925e'], ['#c48a55', '#9c6539']][regionOf(kIdx)], wood = true;
   if (t === 'S') { a = '#6f777f'; b = '#4c535a'; wood = false; }
   if (t === 'K') { a = '#a7b3bc'; b = '#808d96'; wood = false; }
   if (t === 'W') { a = '#f5c95c'; b = '#d9a634'; wood = false; }
@@ -2533,7 +2615,7 @@ function drawCounter(c, t, x, y, r, col) {
   if (isFloor(r, col + 1)) { c.fillStyle = 'rgba(0,0,0,.18)'; c.fillRect(x + TS - 3, y, 3, th); }
   // cabinet front
   if (face) {
-    const fc = t === 'S' || t === 'V' ? '#363c43' : t === 'W' ? '#b8862a' : t === 'K' ? '#5d6b75' : ['#2f5d6b', '#2c4f7c', '#6b4428'][regionOf(kIdx)];
+    const fc = t === 'S' || t === 'V' ? '#363c43' : t === 'W' ? '#b8862a' : t === 'K' ? '#5d6b75' : K.cab || ['#2f5d6b', '#2c4f7c', '#6b4428'][regionOf(kIdx)];
     c.fillStyle = 'rgba(255,255,255,.28)'; c.fillRect(x, y + th - 5, TS, 2); c.fillStyle = 'rgba(0,0,0,.2)'; c.fillRect(x, y + th - 3, TS, 3);
     c.fillStyle = fc; c.fillRect(x, y + th, TS, FH);
     c.fillStyle = 'rgba(0,0,0,.3)'; c.fillRect(x, y + th, TS, 4);
@@ -3248,10 +3330,10 @@ function hintFor(p) {
 const POTBASE = Object.fromEntries(Object.keys(ING).filter(k => ING[k].pot).map(k => [ING[k].pot, k]));
 const PANBASE = Object.fromEntries(Object.keys(ING).filter(k => ING[k].pan).map(k => [ING[k].pan, k]));
 function recipeIcons(r) {
-  return RECIPES[r].items.flatMap(k => POTMIX[k] ? POTMIX[k].map(q => [q, 'raw']) : BOWLS[k] ? BOWLS[k].map(q => [q, 'raw']) : PIES[k] ? [['dough', 'raw'], ...PIES[k].map(q => [q, 'chopped'])] : POTBASE[k] ? [[POTBASE[k], 'chopped'], [POTBASE[k], 'chopped'], [POTBASE[k], 'chopped']]
+  return RECIPES[r].items.flatMap(k => POTMIX[k] ? POTMIX[k].map(q => [q, 'raw']) : BOWLS[k] ? BOWLS[k].map(q => [q, 'raw']) : PIES[k] ? [['dough', 'raw'], ...PIES[k].map(q => [q, 'chopped'])] : POTBASE[k] ? Array(ING[POTBASE[k]].need || 3).fill([POTBASE[k], ING[POTBASE[k]].raw ? 'raw' : 'chopped'])
     : PANBASE[k] ? [[PANBASE[k], 'cooked']] : [[k, ING[k] && ING[k].chop ? 'chopped' : 'raw']]);
 }
-const RNOTE = { hcocoa: 'in a cup', mcocoa: 'in a cup', cake: 'mixed, then baked', ccake: 'mixed, then baked', soup: 'in a pot', osoup: 'in a pot', msoup: 'in a pot', burger: 'patty fried', cheese: 'patty fried', fries: 'fried in a pan', pizza: 'baked in the oven', mpizza: 'baked in the oven', fishchips: 'both fried in pans', taco: 'patty fried', ftaco: 'fish fried' };
+const RNOTE = { hcocoa: 'in a cup', mcocoa: 'in a cup', cake: 'mixed, then baked', ccake: 'mixed, then baked', soup: 'in a pot', osoup: 'in a pot', msoup: 'in a pot', burger: 'patty fried', cheese: 'patty fried', fries: 'fried in a pan', pizza: 'baked in the oven', mpizza: 'baked in the oven', fishchips: 'both fried in pans', taco: 'patty fried', ftaco: 'fish fried', tpasta: 'noodles boiled', mpasta: 'boiled + fried' };
 function ticketGroups(r) {
   const out = [];
   for (const [ty, st] of recipeIcons(r)) { const g = out.find(q => q[0] === ty && q[1] === st); if (g) g[2]++; else out.push([ty, st, 1]); }
@@ -3639,8 +3721,8 @@ function drawMiniKitchen(k, x, y, cs) {
   for (const [c0, r0, c1, r1] of k.ice || []) for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) if (k.layout[r][c] === '.') { ctx.fillStyle = 'rgba(190,228,250,.9)'; ctx.fillRect(x + c * cs, y + r * cs, cs, cs); }
   (k.portals || []).forEach((q, i) => { circ(x + q[0] * cs + cs / 2, y + q[1] * cs + cs / 2, cs * 0.42, PORTCOL[i % 2][2]); circ(x + q[2] * cs + cs / 2, y + q[3] * cs + cs / 2, cs * 0.42, PORTCOL[i % 2][2]); });
 }
-const mapPos = i => { const g = Math.floor(i / 5), j = i % 5; return [g % 2 ? 1590 - j * 315 : 330 + j * 315, 208 + g * 104]; };
-const kTags = k => [k.horde && 'Horde', k.shifts && 'Shifts', k.ice && 'Ice', k.portals && 'Portals', k.layout.some(r => /[<>^v]/.test(r)) && 'Belt'].filter(Boolean);
+const mapPos = i => { const g = Math.floor(i / 5), j = i % 5; return [g % 2 ? 1590 - j * 315 : 330 + j * 315, 198 + g * 90]; };
+const kTags = k => [k.sky && 'Balloon', k.horde && 'Horde', k.shifts && 'Shifts', k.ice && 'Ice', k.portals && 'Portals', k.layout.some(r => /[<>^v]/.test(r)) && 'Belt'].filter(Boolean);
 function drawSelect() {
   ctx.fillStyle = 'rgba(10,15,22,.62)'; ctx.fillRect(0, 0, W, H);
   drawFloaters();
@@ -3648,9 +3730,10 @@ function drawSelect() {
   titleText('Pick a kitchen', 960, 108, 64);
   // the map: three regions, a winding path, one stop per kitchen
   REGIONS.forEach((g, gi) => {
-    const y = 160 + gi * 104;
-    rr(196, y, 1528, 106, 20, g.edge); rr(196, y, 1528, 100, 20, g.band);
-    ctx.save(); ctx.beginPath(); ctx.roundRect(196, y, 1528, 100, 20); ctx.clip();
+    const y = 154 + gi * 90;
+    rr(196, y, 1528, 92, 20, g.edge); rr(196, y, 1528, 86, 20, g.band);
+    ctx.save(); ctx.beginPath(); ctx.roundRect(196, y, 1528, 86, 20); ctx.clip();
+    if (gi === 4) { for (let k = 0; k < 7; k++) cloud(230 + k * 225 + Math.sin(clock * 0.5 + k) * 12, y + 34 + (k % 2) * 26, 1, 0.8); for (let k = 0; k < 4; k++) { const bx = 1000 + k * 190, by = y + 40 + Math.sin(clock * 1.2 + k) * 5; circ(bx, by - 8, 18, ['#e5484d', '#ffc93d', '#2aa3b4', '#c4607f'][k]); rr(bx - 6, by + 14, 12, 9, 2, '#8a5a2e'); ctx.strokeStyle = 'rgba(90,60,30,.6)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(bx - 12, by + 4); ctx.lineTo(bx - 6, by + 14); ctx.moveTo(bx + 12, by + 4); ctx.lineTo(bx + 6, by + 14); ctx.stroke(); } }
     if (gi === 3) for (let k = 0; k < 46; k++) { ctx.save(); ctx.translate(210 + (k * 397) % 1500, y + 10 + (k * 53) % 84); ctx.rotate(k * 1.3); rr(-7, -2.5, 14, 5, 2.5, ['rgba(230,90,130,.3)', 'rgba(90,170,220,.3)', 'rgba(240,190,50,.35)'][k % 3]); ctx.restore(); }
     if (gi === 0) for (let k = 0; k < 9; k++) { const hx = 260 + k * 175, hy = y + 92; rr(hx - 18, hy - 22, 36, 26, 3, 'rgba(120,150,90,.25)'); ctx.fillStyle = 'rgba(120,150,90,.25)'; ctx.beginPath(); ctx.moveTo(hx - 22, hy - 22); ctx.lineTo(hx, hy - 40); ctx.lineTo(hx + 22, hy - 22); ctx.fill(); }
     if (gi === 1) { ctx.strokeStyle = 'rgba(70,130,170,.25)'; ctx.lineWidth = 3; for (let k = 0; k < 3; k++) { ctx.beginPath(); for (let x = 196; x <= 1724; x += 10) ctx.lineTo(x, y + 30 + k * 30 + Math.sin(x / 40 + clock * 1.5 + k) * 5); ctx.stroke(); } }
@@ -3676,20 +3759,20 @@ function drawSelect() {
   });
   // details of the chosen kitchen
   const k = KITCHENS[selIdx], open = unlocked(selIdx);
-  txt(k.name, 240, 622, 42, '#2a394c', 'left');
-  wrapText(k.blurb, 240, 664, 1180, 23, '#6b5d48');
+  txt(k.name, 240, 646, 42, '#2a394c', 'left');
+  wrapText(k.blurb, 240, 686, 1180, 23, '#6b5d48');
   k.recipes.forEach((r, j) => {
-    const cx = 240 + (j % 3) * 410, cy = 774 + Math.floor(j / 3) * 92;
+    const cx = 240 + (j % 3) * 410, cy = 806 + Math.floor(j / 3) * 88;
     drawDish(RECIPES[r].items, cx + 38, cy, 0.95);
     txt(RECIPES[r].name, cx + 88, cy - 20, 24, '#2a394c', 'left');
     wrapText(RECIPES[r].how, cx + 88, cy + 10, 290, 16, '#6b5d48');
   });
-  drawMiniKitchen(k, 1500, 612, 14);
+  drawMiniKitchen(k, 1500, 640, 14);
   const th = k.stars[joined.length === 1 ? 0 : 1];
-  txt('Stars at ' + th.join(' / '), 1612, 772, 21, '#8a7b63', 'center', 600);
-  txt(Math.round(k.time / 60 * 10) / 10 + ' minute round', 1612, 802, 21, '#8a7b63', 'center', 600);
+  txt('Stars at ' + th.join(' / '), 1612, 796, 21, '#8a7b63', 'center', 600);
+  txt(Math.round(k.time / 60 * 10) / 10 + ' minute round', 1612, 824, 21, '#8a7b63', 'center', 600);
   const tags = kTags(k);
-  tags.forEach((tg, j) => { const tw = tg.length * 11 + 24, tx = 1612 - (tags.length - 1) * 50 + j * 100; rr(tx - tw / 2, 824, tw, 28, 14, '#ffd23f'); txt(tg + '!', tx, 839, 16, '#17202c'); });
+  tags.forEach((tg, j) => { const tw = tg.length * 11 + 24, tx = 1612 - (tags.length - 1) * 50 + j * 100; rr(tx - tw / 2, 842, tw, 28, 14, '#ffd23f'); txt(tg + '!', tx, 857, 16, '#17202c'); });
   const fy = 985;
   if (open) { btn(760, fy, 'A', 24); txt('Start cooking', 795, fy + 2, 32, '#2a394c', 'left'); }
   else txt('Earn a star in ' + KITCHENS[selIdx - 1].name + ' to unlock', 775, fy + 2, 26, '#b5651d', 'center', 540);
@@ -3887,7 +3970,7 @@ window.__game = {
   get kitchen() { return kIdx; }, get countT() { return countT; }, get streak() { return streak; }, get shiftIdx() { return shiftIdx; }, set shiftIdx(v) { shiftIdx = v; }, get shiftWarn() { return shiftWarn; }, get layout() { return LAYOUT; }, set streak(v) { streak = v; }, get flying() { return flying; }, get floorItems() { return floorItems; }, setKitchen(i) { kIdx = i; newLevel(); }, get K() { return K; }, get shuffle() { return shuffle; }, set shuffle(v) { shuffle = v; }, shuffleKitchen: k => shuffleKitchen(k), portalOk: (k, c, r) => portalOk(k, c, r), checkKitchen: k => checkKitchen(k), get notice() { return notice; }, get floats() { return floats; }, float: (...a) => float(...a), notify: (...a) => notify(...a), onIce: (c, r) => onIce(c, r), PIES, POTMIX, BOWLS, get gates() { return gates; }, gatesIn, mkCup, DRINK, drawCup, get pending() { return pending; }, get hearts() { return hearts; }, starsEarned: () => starsEarned(), set hearts(v) { hearts = v; }, get waveN() { return waveN; }, get overrun() { return overrun; }, get gateBonus() { return gateBonus; }, get gateBang() { return gateBang; }, drawGrumble, drawEnd, get endT() { return endT; }, set endT(v) { endT = v; }, get pauseQuit() { return pauseQuit; }, bowlAccepts: (a, b) => bowlAccepts(a, b), startGame: () => startGame(), potAccepts: (a, b) => potAccepts(a, b), unlocked: i => unlocked(i), render: () => { render(); drawSelect(); }, KITCHENS, RECIPES, ING, BELT_T,
   get looks() { return looks; }, get progress() { return progress; }, set progress(v) { progress = v; },
   get selIdx() { return selIdx; }, mapStep, mapPos, get newUnlock() { return newUnlock; }, nav,
-  get settings() { return settings; }, get pauseQuit() { return pauseQuit; }, get pauseRow() { return pauseRow; }, bowlAccepts: (a, b) => bowlAccepts(a, b), drawPause, get setRow() { return setRow; }, LOOK_ROWS, drawPlayer, drawTitle, drawSettings, volF, applyLooks, renderStatic, drawWindowLive, get fadeA() { return fadeA; }, get fadeIris() { return fadeIris; }, FLOOR_STYLE, regionOf,
+  get settings() { return settings; }, get pauseQuit() { return pauseQuit; }, get pauseRow() { return pauseRow; }, bowlAccepts: (a, b) => bowlAccepts(a, b), drawPause, get setRow() { return setRow; }, LOOK_ROWS, drawPlayer, drawTitle, drawSettings, volF, applyLooks, renderStatic, drawWindowLive, get fadeA() { return fadeA; }, get fadeIris() { return fadeIris; }, FLOOR_STYLE, regionOf, recipeIcons, drawPot, drawPlateContents: (...a) => drawPlateContents(...a),
 };
 })();
 </script>
