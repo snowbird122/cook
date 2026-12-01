@@ -105,9 +105,9 @@ const RECIPES = {
 
 const KITCHENS = [
   { id: 'diner', name: 'Corner Diner', blurb: 'Where it all started. One island, three easy dishes.',
-    layout: ['CSSSCCCWWRCKQCCC', 'C..............C', 'X..............C', 'C..............C', 'C...CCEXXCCC...C', 'C..............C', 'X..............C', 'C..............C', 'CTCCLCCBCCMCCCDC'],
+    layout: ['CSSSCCCWWRCKQCCC', 'C..............C', 'X..............C', 'C..............C', 'C...CCEXXCCC...C', 'C..............C', 'X..............C', 'C..............C', 'CTCCLCCBCCMCgCDC'],
     vessels: [[1, 0, 'pot'], [2, 0, 'pot'], [3, 0, 'pan']], spawns: [[5, 2], [10, 6]],
-    recipes: ['salad', 'soup', 'burger'], intro: ['salad', 'soup'], stars: [[55, 135, 225], [80, 200, 335]], time: 240, pace: 1,
+    recipes: ['salad', 'soup', 'burger', 'tpasta'], intro: ['salad', 'soup'], stars: [[55, 135, 225], [80, 200, 335]], time: 240, pace: 1,
     floor: ['#ebe0c9', '#d3c3a5'], wall: ['#26364a', '#131b25'] },
   { id: 'split', name: 'Split Shift', blurb: 'A wall down the middle, and the gap in it moves. Pass food across, or throw it.',
     layout: ['CTCOCLCCCSSSCWWC', 'C......C.......C', 'X......C.......R', 'C......C.......K', 'C..............Q', 'X......C.......C', 'C......C.......E', 'C......C.......C', 'CCXCCXCCCCDCCCCC'],
@@ -139,9 +139,9 @@ const KITCHENS = [
     recipes: ['pizza', 'mpizza', 'salad'], intro: ['pizza', 'salad'], stars: [[60, 145, 240], [85, 215, 345]], time: 240, pace: 1,
     floor: ['#e9e2d0', '#b7c8cf'], wall: ['#1d3a52', '#0c1824'] },
   { id: 'fish', name: 'Fish Shack', blurb: 'Fresh off the boat. Fry fish and chips in pans, and keep a soup going.',
-    layout: ['CSSSSCCWWCRCKQCC', 'C..............C', 'F...CCXCCXCC...C', 'C..............P', 'X......CC......C', 'C..............T', 'F...CCECCXCC...C', 'C..............C', 'CCCXCCCDCCCCCCCC'],
+    layout: ['CSSSSCCWWCRCKQCC', 'C..............C', 'F...CCXCCXCC...C', 'C..............P', 'X......CC......C', 'C..............T', 'F...CCECCXCC...C', 'g..............C', 'CCCXCCCDCCCCCCCC'],
     vessels: [[1, 0, 'pan'], [2, 0, 'pan'], [3, 0, 'pan'], [4, 0, 'pot']], spawns: [[2, 3], [13, 3]],
-    recipes: ['fishchips', 'fries', 'soup'], intro: ['fries', 'fishchips'], stars: [[60, 145, 240], [85, 215, 345]], time: 240, pace: 1,
+    recipes: ['fishchips', 'fries', 'soup', 'tpasta'], intro: ['fries', 'fishchips'], stars: [[60, 145, 240], [85, 215, 345]], time: 240, pace: 1,
     floor: ['#e9e2d0', '#b7c8cf'], wall: ['#1d3a52', '#0c1824'] },
   { id: 'tide', name: 'Tide Turn', blurb: 'Pizza and fish on a creaky dock. When the tide turns, the islands drift.',
     layout: ['CVVCSSSCWWCRCKQC', 'C..............C', 'G..............F', 'C..CCXC..CXCC..C', 'T..............P', 'C..CCEC..CCCC..C', 'H..............C', 'C..............C', 'CXCCCCCDCCCCCCXC'],
@@ -276,18 +276,19 @@ function randomLook(i) {
 }
 
 // ---------- settings ----------
-let settings = { music: 8, sfx: 8 };
+let settings = { music: 8, sfx: 8, rumble: true };
 try {
   const s = JSON.parse(localStorage.getItem('couchkitchen-settings') || 'null');
   if (s) for (const k of ['music', 'sfx']) { const v = Math.round(s[k]); if (v >= 0 && v <= 10) settings[k] = v; }
+  if (s && s.rumble === false) settings.rumble = false;
 } catch (e) {}
-const SET_ROWS = [['Music', 'music'], ['Sound effects', 'sfx']];
-let setRow = 0, setFrom = 'title', pauseQuit = false, pauseRow = 0, askRow = 0;
+const SET_ROWS = [['Music', 'music'], ['Sound effects', 'sfx'], ['Controller rumble', 'rumble'], ['Save code', 'code']];
+let setCode = null, setRow = 0, setFrom = 'title', pauseQuit = false, pauseRow = 0, askRow = 0;
 // 8 = the original mix; 0 = silent; 10 = a bit louder
 const volF = v => v <= 0 ? 0 : Math.pow(v / 8, 1.6);
 function saveSettings() { try { localStorage.setItem('couchkitchen-settings', JSON.stringify(settings)); } catch (e) {} }
 function applySfxVol() { if (sfxBus) sfxBus.gain.setTargetAtTime(volF(settings.sfx), ac.currentTime, 0.03); }
-function openSettings(from) { pauseQuit = false; setFrom = from; state = 'settings'; setRow = 0; snd('pick'); }
+function openSettings(from) { pauseQuit = false; setFrom = from; state = 'settings'; setRow = 0; setCode = null; snd('pick'); }
 
 // ---------- progress: stars + best per kitchen ----------
 let progress = {};
@@ -296,6 +297,36 @@ try { const old = +localStorage.getItem('couchkitchen-best') || 0; if (old && !p
 const prog = id => progress[id] || { stars: 0, best: 0 };
 const OPEN = [0, 15, 18, 20];
 const unlocked = i => OPEN.includes(i) || prog(KITCHENS[i - 1].id).stars >= 1;
+const CODE_A = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+const codeCheck = bits => bits.reduce((h, b) => (h * 31 + b + 7) % 1021, 0);
+function makeCode() {
+  const bits = [];
+  KITCHENS.forEach(k => { const st = Math.max(0, Math.min(3, prog(k.id).stars | 0)); bits.push(st >> 1 & 1, st & 1); });
+  while ((bits.length + 10) % 5) bits.push(0);
+  const h = codeCheck(bits); for (let i = 9; i >= 0; i--) bits.push(h >> i & 1);
+  let out = ''; for (let i = 0; i < bits.length; i += 5) { let v = 0; for (let j = 0; j < 5; j++) v = v * 2 + bits[i + j]; out += CODE_A[v]; }
+  return out;
+}
+// returns stars per kitchen, or null if the code is mistyped
+function readCode(str) {
+  const bits = [];
+  for (const ch of String(str).toUpperCase().replace(/[^0-9A-Z]/g, '')) { const v = CODE_A.indexOf(ch); if (v < 0) return null; for (let j = 4; j >= 0; j--) bits.push(v >> j & 1); }
+  if (bits.length < 15) return null;
+  const data = bits.slice(0, -10), h = bits.slice(-10).reduce((a, b) => a * 2 + b, 0);
+  if (codeCheck(data) !== h) return null;
+  const st = []; for (let i = 0; i + 1 < data.length; i += 2) st.push(data[i] * 2 + data[i + 1]);
+  return st;
+}
+// only ever ADDS stars, so a code can never wipe progress
+function useCode(str) {
+  let st = null; const clean = String(str).toUpperCase().replace(/[^0-9A-Z]/g, '');
+  for (let n = clean.length; n >= 3 && !st; n--) st = readCode(clean.slice(0, n));
+  if (!st) return -1;
+  let raised = 0;
+  KITCHENS.forEach((k, i) => { const p = prog(k.id); if ((st[i] || 0) > p.stars) { progress[k.id] = Object.assign({}, p, { stars: st[i] }); raised++; } });
+  if (raised) saveProgress();
+  return raised;
+}
 function saveProgress() { try { localStorage.setItem('couchkitchen-progress', JSON.stringify(progress)); } catch (e) {} }
 try { const lk = +localStorage.getItem('couchkitchen-kitchen'); if (lk > 0 && lk < KITCHENS.length && unlocked(lk)) kIdx = lk; } catch (e) {}
 
@@ -321,6 +352,9 @@ let state = 'title', joined = [], score = 0, delivered = 0, missed = 0;
 let countT = 0, goT = 0, countShown = 0;
 let flying = [], floorItems = [];
 let streak = 0, bestStreak = 0, streakPop = 0;
+const GUSTS = [40, 85, 130, 175, 215], GUST_LEN = 4, WIND = 200;
+let gustIdx = 0, gustT = 0, gustDir = 1, gustWarned = -1;
+const gustAmp = () => gustT > 0 ? Math.min(1, (GUST_LEN - gustT) * 2.5, gustT * 2.5) : 0;
 let shiftIdx = 0, shiftWarn = 0, shiftTiles = [], shiftBanner = 0, shiftMsg = '';
 const THROW_V = 1500, THROW_RANGE = 720;
 let timeLeft = T.ROUND, spawnT = 1, oid = 0, endLock = 0, alarmT = 0, lastTick = 99, clock = 0, serveFlash = 0;
@@ -501,6 +535,14 @@ function nearestFloor(x, y) {
   let best = null, bd = 1e9;
   for (const row of grid) for (const t of row) if (t.t === '.') { const d = Math.hypot(tileCx(t) - x, tileCy(t) - y); if (d < bd) { bd = d; best = t; } }
   return best ? [tileCx(best), tileCy(best)] : null;
+}
+function updateGust(dt) {
+  if (!K.sky) return;
+  if (gustT > 0) { gustT = Math.max(0, gustT - dt); return; }
+  if (gustIdx >= GUSTS.length) return;
+  const el = T.ROUND - timeLeft, at = GUSTS[gustIdx], dir = gustIdx % 2 ? -1 : 1;
+  if (el >= at - 3 && el < at && gustWarned !== gustIdx) { notify('Wind coming from the ' + (dir > 0 ? 'left' : 'right') + '! Hold on!', '#9fd8ff'); gustWarned = gustIdx; }
+  if (el >= at) { gustIdx++; gustDir = dir; gustT = GUST_LEN; snd('gust'); }
 }
 function updateShift(dt) {
   shiftBanner = Math.max(0, shiftBanner - dt);
@@ -739,7 +781,7 @@ function newLevel() {
   }
   gates = gatesIn(LAYOUT).map(([c, r], i) => Object.assign(grid[r][c], { gate: i, flash: 0, bang: 0 })); fedG = [];
   orders = []; floats = []; notice = null; pending = []; flying = []; floorItems = []; streak = 0; bestStreak = 0; streakPop = 0;
-  shiftIdx = 0; shiftWarn = 0; shiftTiles = []; shiftBanner = 0; shiftMsg = '';
+  shiftIdx = 0; shiftWarn = 0; shiftTiles = []; shiftBanner = 0; shiftMsg = ''; gustIdx = 0; gustT = 0; gustDir = 1; gustWarned = -1;
   score = 0; delivered = 0; missed = 0; timeLeft = T.ROUND; spawnT = 1.5; alarmT = 0; lastTick = 99; serveFlash = 0;
   shownScore = 0; scorePop = 0; shake = 0;
   hearts = heartsMax = K.horde ? K.horde.hearts : 0; waveN = 0; waveT = 3; waveQ = 0; waveIdx = 0; waveSpawnT = 0; waveCleared = 0; gateBang = 0; heartPop = 0; overrun = false; gateBonus = 0; waveMissed = 0;
@@ -847,6 +889,7 @@ const SND = {
   chop: () => { noise(0.07, 0.3, 'bandpass', 2400 + Math.random() * 500, 1.4); tone(170, 0.06, 'sine', 0.22, -90); },
   done: () => { tone(988, 0.12, 'sine', 0.12); tone(1319, 0.2, 'sine', 0.11, 0, 0.07); },
   ding: () => { tone(1175, 0.8, 'sine', 0.13); tone(2350, 0.35, 'sine', 0.04); tone(1568, 0.9, 'sine', 0.12, 0, 0.16); tone(3136, 0.3, 'sine', 0.03, 0, 0.16); },
+  gust: () => { noise(1.6, 0.22, 'bandpass', 420, 0.6, 0, 1300, 0.4); noise(1.2, 0.1, 'highpass', 2200, 0.8, 0.2); },
   serve: () => {
     [1047, 1319, 1568, 2093].forEach((f, i) => tone(f, i === 3 ? 0.6 : 0.2, i === 3 ? 'sine' : 'triangle', 0.13, 0, i * 0.07));
     tone(523, 0.35, 'triangle', 0.1); noise(0.4, 0.05, 'highpass', 6500, 0.7, 0.2);
@@ -873,7 +916,20 @@ const SND = {
   start: () => { [523, 659, 784, 1047].forEach((f, i) => tone(f, i === 3 ? 0.4 : 0.14, 'triangle', 0.15, 0, i * 0.11)); noise(0.5, 0.04, 'highpass', 7000, 0.7, 0.33); },
   end: () => { tone(1568, 0.25, 'square', 0.04); tone(1568, 0.25, 'square', 0.04, 0, 0.28); [784, 659, 523, 392].forEach((f, i) => tone(f, i === 3 ? 0.7 : 0.18, 'triangle', 0.15, 0, 0.6 + i * 0.16)); },
 };
-function snd(n, a) { try { SND[n] && SND[n](a); } catch (e) {} }
+function snd(n, a) { try { SND[n] && SND[n](a); } catch (e) {} if (RUMBLE[n] && state === 'play') rumble(n); }
+// controller buzz: [ms, strong, weak]. Quietly does nothing where the browser has no rumble.
+const RUMBLE = { serve: [110, 0, 0.45], ignite: [420, 0.85, 0.4], fail: [260, 0.45, 0.3], bang: [480, 1, 0.6], shift: [650, 0.65, 0.3], gust: [900, 0.3, 0.55] };
+const rumbleLog = [];
+function rumble(n, force) {
+  if (!settings.rumble && !force) return;
+  const [ms, strong, weak] = RUMBLE[n]; rumbleLog.push(n); if (rumbleLog.length > 20) rumbleLog.shift();
+  try {
+    for (const gp of Array.from(navigator.getGamepads ? navigator.getGamepads() : [])) {
+      const va = gp && gp.vibrationActuator;
+      if (va && va.playEffect) { const r = va.playEffect(va.type || 'dual-rumble', { startDelay: 0, duration: ms, strongMagnitude: strong, weakMagnitude: weak }); if (r && r.catch) r.catch(() => {}); }
+    }
+  } catch (e) {}
+}
 
 // Stove ambience (sizzle, bubbling, fire roar) and the background music.
 function ensureAmb() {
@@ -1343,6 +1399,7 @@ function movePlayer(p, dt) {
     p.vx += (mx * SPEED - p.vx) * k; p.vy += (my * SPEED - p.vy) * k;
     vx = p.vx; vy = p.vy;
   }
+  if (gustT > 0) vx += gustDir * WIND * gustAmp();
   p.moving = Math.hypot(vx, vy) > 40;
   if (p.moving) {
     p.walk += dt * (p.dash > 0 ? 20 : 15);
@@ -1542,7 +1599,7 @@ function updatePlay(dt, inputs) {
     if (free && t.belt >= BELT_T) moves.push([t, n, d]);
   }
   for (const [t, n, d] of moves) { if (n.item) continue; n.item = t.item; t.item = null; t.belt = 0; n.belt = 0; n.bfrom = d; }
-  updateShift(dt);
+  updateShift(dt); updateGust(dt);
   const burning = grid.some(row => row.some(t => t.fire > 0));
   if (burning) { alarmT -= dt; if (alarmT <= 0) { alarmT = 1.1; snd('alarm'); } } else alarmT = 0;
   serveFlash = Math.max(0, serveFlash - dt);
@@ -1594,9 +1651,15 @@ function updateTitle(inputs, dt) {
 function updateSettings(inputs, dt) {
   for (const id in inputs) {
     const inp = inputs[id];
+    if (setCode) { updateCodeEntry(id, inp, dt); if (!setCode) return; continue; }
     if (inp.bP || inp.yP || inp.aP && setRow === SET_ROWS.length) { state = setFrom === 'pause' ? 'play' : setFrom; snd('place'); return; }
+    const rk = setRow < SET_ROWS.length && SET_ROWS[setRow][1];
+    if (inp.aP && rk === 'code') { const c = makeCode(); setCode = { mine: c, cur: c.split(''), pos: 0, msg: '', col: '#2a394c' }; snd('pick'); return; }
+    if (inp.aP && rk === 'rumble') { settings.rumble = !settings.rumble; saveSettings(); snd('pick'); if (settings.rumble) rumble('serve', true); continue; }
     const d = navDir(id, inp, dt);
     if (!d) continue;
+    if (!d[1] && rk === 'rumble') { settings.rumble = d[0] > 0; saveSettings(); snd('pick'); if (settings.rumble) rumble('serve', true); continue; }
+    if (!d[1] && rk === 'code') continue;
     if (d[1]) { setRow = (setRow + d[1] + SET_ROWS.length + 1) % (SET_ROWS.length + 1); snd('pick'); }
     else if (setRow < SET_ROWS.length) {
       const key = SET_ROWS[setRow][1], v = Math.max(0, Math.min(10, settings[key] + d[0]));
@@ -1604,6 +1667,23 @@ function updateSettings(inputs, dt) {
       if (key === 'sfx') snd('place'); else snd('pick');
     }
   }
+}
+function updateCodeEntry(id, inp, dt) {
+  const sc = setCode;
+  if (inp.bP || inp.yP) { setCode = null; snd('place'); return; }
+  if (inp.aP) {
+    const str = sc.cur.join('');
+    if (str === sc.mine) { sc.msg = 'That is the code you have now. Change the letters to a saved code first.'; sc.col = '#8a7b63'; snd('nope'); return; }
+    const n = useCode(str);
+    if (n < 0) { sc.msg = "That code doesn't match. Check each letter and try again."; sc.col = '#d23c3c'; snd('nope'); }
+    else if (!n) { sc.msg = 'Code OK! You already have all of those stars.'; sc.col = '#2f8a46'; snd('done'); }
+    else { sc.msg = 'Done! Stars brought back for ' + n + ' kitchen' + (n > 1 ? 's' : '') + '.'; sc.col = '#2f8a46'; sc.mine = makeCode(); snd('ding'); }
+    return;
+  }
+  const d = navDir(id, inp, dt);
+  if (!d) return;
+  if (d[0]) { sc.pos = (sc.pos + d[0] + sc.cur.length) % sc.cur.length; snd('pick'); }
+  else { const v = CODE_A.indexOf(sc.cur[sc.pos]); sc.cur[sc.pos] = CODE_A[(v - d[1] + CODE_A.length) % CODE_A.length]; sc.msg = ''; snd('place'); }
 }
 function openSelect() {
   state = 'select'; selIdx = kIdx; selT = 0; snd('pick');
@@ -2182,7 +2262,7 @@ function cloud(x, y, s, a) {
 }
 // overhead: the bottom of the balloon, its burner, ropes down to the basket; clouds drift past below
 function drawBalloonLive() {
-  const t = clock, sway = Math.sin(t * 0.6) * 6;
+  const t = clock, sway = Math.sin(t * 0.6) * 6 + gustDir * gustAmp() * 26;
   ctx.save(); ctx.beginPath(); ctx.rect(0, 0, GX - 22, H); ctx.rect(GX + COLS * TS + 22, 0, W, H); ctx.rect(0, 0, W, GY - 22); ctx.clip();
   for (let k = 0; k < 9; k++) { const sp = 14 + (k % 3) * 6, y = ((k * 211 + t * sp) % (H + 200)) - 100, x = k % 2 ? 20 + (k * 37) % 70 : W - 120 - (k * 53) % 60; cloud(x - 30, y, 1.3 + (k % 3) * 0.4, 0.75); }
   ctx.restore();
@@ -2208,6 +2288,19 @@ function drawBalloonLive() {
   ell(cx, 96 - 14 * fl * big, 20 * big, 30 * fl * big, 'rgba(255,140,40,.85)'); ell(cx, 98 - 8 * fl * big, 11 * big, 18 * fl * big, 'rgba(255,235,150,.95)');
   ctx.globalCompositeOperation = 'source-over';
   rr(cx - 40, 108, 80, 14, 6, '#5d6b75'); rr(cx - 36, 110, 72, 4, 2, 'rgba(255,255,255,.35)');
+}
+// white streaks blowing across the basket during a gust
+function drawWind() {
+  const a = gustAmp(); ctx.lineCap = 'round';
+  for (let i = 0; i < 26; i++) {
+    const len = 90 + (i % 4) * 40, span = W + 400, x = ((i * 337 + clock * (900 + (i % 3) * 200)) % span) - 200, xx = gustDir > 0 ? x : W - x;
+    const y = GY + 30 + ((i * 197) % (ROWS * TS - 60)) + Math.sin(clock * 3 + i) * 10;
+    for (const [col, w, dy] of [['rgba(60,100,140,' + (0.22 * a) + ')', 7 + (i % 3), 3], ['rgba(255,255,255,' + (0.85 * a) + ')', 3 + (i % 3), 0]]) {
+      ctx.strokeStyle = col; ctx.lineWidth = w;
+      ctx.beginPath(); ctx.moveTo(xx, y + dy); ctx.quadraticCurveTo(xx - gustDir * len / 2, y + dy - 8, xx - gustDir * len, y + dy); ctx.stroke();
+    }
+  }
+  ctx.lineCap = 'butt';
 }
 function drawWindowLive() {
   if (K.sky) { drawBalloonLive(); return; }
@@ -3868,12 +3961,19 @@ function drawPause() {
 
 function drawSettings() {
   ctx.fillStyle = 'rgba(10,15,22,.72)'; ctx.fillRect(0, 0, W, H);
-  panel(560, 250, 800, 560);
-  titleText('Settings', 960, 340, 72);
+  panel(560, 190, 800, 740);
+  titleText('Settings', 960, 280, 72);
   SET_ROWS.forEach(([label, key], j) => {
-    const y = 470 + j * 120, sel = setRow === j, v = settings[key];
-    if (sel) { rr(610, y - 50, 700, 100, 20, '#fff3d6'); ctx.strokeStyle = '#f2a93b'; ctx.lineWidth = 4; ctx.beginPath(); ctx.roundRect(610, y - 50, 700, 100, 20); ctx.stroke(); }
+    const y = 410 + j * 100, sel = setRow === j, v = settings[key];
+    if (sel) { rr(610, y - 44, 700, 88, 20, '#fff3d6'); ctx.strokeStyle = '#f2a93b'; ctx.lineWidth = 4; ctx.beginPath(); ctx.roundRect(610, y - 44, 700, 88, 20); ctx.stroke(); }
     txt(label, 640, y - 16, 30, '#2a394c', 'left');
+    if (key === 'rumble') {
+      ['Off', 'On'].forEach((o, k) => { const on = !!settings.rumble === !!k, x = 660 + k * 150; rr(x, y + 4, 130, 34, 17, on ? (k ? '#5fd16f' : '#e5484d') : '#e2d8c3'); txt(o, x + 65, y + 21, 22, on ? '#fff' : '#8a7b63'); });
+      txt('Buzz on fires, misses, serves and wind', 980, y + 21, 18, '#8a7b63', 'left');
+      if (sel) { const bob = Math.sin(clock * 6) * 2; arrowTri(636 - bob, y + 21, -1, '#2a394c'); arrowTri(950 + bob, y + 21, 1, '#2a394c'); }
+      return;
+    }
+    if (key === 'code') { txt('Press A to see your code, or bring stars back', 640, y + 22, 20, '#8a7b63', 'left'); return; }
     // speaker icon
     const sx = 650, sy = y + 22;
     ctx.fillStyle = v ? '#2a394c' : '#b3a68d';
@@ -3888,10 +3988,34 @@ function drawSettings() {
     txt(v ? String(v) : 'Off', 1240, y - 16, 30, v ? '#2a394c' : '#e5484d', 'center');
     if (sel) { const bob = Math.sin(clock * 6) * 2; arrowTri(1196 - bob, sy + 4, -1, '#2a394c'); arrowTri(1284 + bob, sy + 4, 1, '#2a394c'); }
   });
-  const by = 470 + SET_ROWS.length * 120 - 10, bsel = setRow === SET_ROWS.length;
+  const by = 410 + SET_ROWS.length * 100 - 12, bsel = setRow === SET_ROWS.length;
   rr(810, by - 34, 300, 68, 34, bsel ? '#4f8dff' : '#e2d8c3'); txt(setFrom === 'pause' ? 'Back to cooking' : 'Done', 960, by, 32, bsel ? '#fff' : '#6b5d48');
-  txt('Stick up/down picks, left/right changes.  B or Y: ' + (setFrom === 'pause' ? 'back to cooking.' : 'close.'), 960, 778, 22, '#8a7b63', 'center', 600);
+  txt('Stick up/down picks, left/right changes.  B or Y: ' + (setFrom === 'pause' ? 'back to cooking.' : 'close.'), 960, 885, 22, '#8a7b63', 'center', 600);
+  if (setCode) drawCodeEntry();
 }
+function drawCodeEntry() {
+  const sc = setCode, fmt = c => c.replace(/(.{4})(?=.)/g, '$1-');
+  ctx.fillStyle = 'rgba(10,15,22,.6)'; ctx.fillRect(0, 0, W, H);
+  panel(400, 190, 1120, 720);
+  titleText('Save code', 960, 280, 64);
+  txt('Your code right now', 960, 352, 24, '#8a7b63');
+  rr(660, 374, 600, 76, 18, '#fff3d6'); txt(fmt(sc.mine), 960, 414, 50, '#2a394c');
+  txt('Write it down or take a photo. It keeps your stars and the kitchens they unlock.', 960, 482, 22, '#6b5d48');
+  txt('To bring stars back on this Xbox, change the letters below to a saved code, then press A.', 960, 544, 22, '#6b5d48');
+  const n = sc.cur.length, bw = 66, gap = 10, dash = 26, tw = n * bw + (n - 1) * gap + Math.floor((n - 1) / 4) * dash;
+  let x = 960 - tw / 2;
+  for (let i = 0; i < n; i++) {
+    if (i && i % 4 === 0) { txt('-', x + dash / 2 - gap / 2, 662, 40, '#8a7b63'); x += dash; }
+    const sel = sc.pos === i, ch = sc.cur[i], changed = ch !== sc.mine[i];
+    rr(x, 620, bw, 84, 14, sel ? '#4f8dff' : changed ? '#fff0c2' : '#efe6d4');
+    if (sel) { const bob = Math.sin(clock * 6) * 3; arrowUp(x + bw / 2, 600 - bob, '#2a394c'); arrowUp(x + bw / 2, 724 + bob, '#2a394c', true); }
+    txt(ch, x + bw / 2, 664, 46, sel ? '#fff' : '#2a394c');
+    x += bw + gap;
+  }
+  if (sc.msg) txt(sc.msg, 960, 782, 26, sc.col);
+  txt('Stick left/right: move.  Up/down: change the letter.  A: use this code.  B: back.', 960, 860, 22, '#8a7b63', 'center');
+}
+function arrowUp(x, y, f, down) { ctx.fillStyle = f; ctx.beginPath(); const s = down ? -1 : 1; ctx.moveTo(x - 12, y + 6 * s); ctx.lineTo(x + 12, y + 6 * s); ctx.lineTo(x, y - 8 * s); ctx.closePath(); ctx.fill(); }
 
 // screen changes: an iris opens onto each new kitchen, other screens fade in
 let shownState = 'title', fadeA = 0, fadeIris = false;
@@ -3927,6 +4051,7 @@ function render() {
     ctx.save(); ctx.translate(f.x, f.y - 40 - arc); ctx.rotate(f.spin); drawItem(f.it, 0, 0, 0.8); ctx.restore();
   }
   drawParts(1);
+  if (K.sky && gustT > 0) drawWind();
   if (state === 'play' || state === 'pause') for (let i = 0; i < 36; i++) {
     const sp = 6 + (i % 5) * 3, mx = GX + ((i * 389 + clock * sp) % (COLS * TS)), my = GY + 40 + ((i * 233 + Math.sin(clock * 0.4 + i) * 30 + clock * (2 + i % 3)) % (ROWS * TS - 80));
     circ(mx, my, 1.6 + (i % 3) * 0.7, 'rgba(255,248,225,' + (0.18 + 0.14 * Math.sin(clock * 0.9 + i * 1.7)) + ')');
@@ -3970,7 +4095,7 @@ window.__game = {
   get kitchen() { return kIdx; }, get countT() { return countT; }, get streak() { return streak; }, get shiftIdx() { return shiftIdx; }, set shiftIdx(v) { shiftIdx = v; }, get shiftWarn() { return shiftWarn; }, get layout() { return LAYOUT; }, set streak(v) { streak = v; }, get flying() { return flying; }, get floorItems() { return floorItems; }, setKitchen(i) { kIdx = i; newLevel(); }, get K() { return K; }, get shuffle() { return shuffle; }, set shuffle(v) { shuffle = v; }, shuffleKitchen: k => shuffleKitchen(k), portalOk: (k, c, r) => portalOk(k, c, r), checkKitchen: k => checkKitchen(k), get notice() { return notice; }, get floats() { return floats; }, float: (...a) => float(...a), notify: (...a) => notify(...a), onIce: (c, r) => onIce(c, r), PIES, POTMIX, BOWLS, get gates() { return gates; }, gatesIn, mkCup, DRINK, drawCup, get pending() { return pending; }, get hearts() { return hearts; }, starsEarned: () => starsEarned(), set hearts(v) { hearts = v; }, get waveN() { return waveN; }, get overrun() { return overrun; }, get gateBonus() { return gateBonus; }, get gateBang() { return gateBang; }, drawGrumble, drawEnd, get endT() { return endT; }, set endT(v) { endT = v; }, get pauseQuit() { return pauseQuit; }, bowlAccepts: (a, b) => bowlAccepts(a, b), startGame: () => startGame(), potAccepts: (a, b) => potAccepts(a, b), unlocked: i => unlocked(i), render: () => { render(); drawSelect(); }, KITCHENS, RECIPES, ING, BELT_T,
   get looks() { return looks; }, get progress() { return progress; }, set progress(v) { progress = v; },
   get selIdx() { return selIdx; }, mapStep, mapPos, get newUnlock() { return newUnlock; }, nav,
-  get settings() { return settings; }, get pauseQuit() { return pauseQuit; }, get pauseRow() { return pauseRow; }, bowlAccepts: (a, b) => bowlAccepts(a, b), drawPause, get setRow() { return setRow; }, LOOK_ROWS, drawPlayer, drawTitle, drawSettings, volF, applyLooks, renderStatic, drawWindowLive, get fadeA() { return fadeA; }, get fadeIris() { return fadeIris; }, FLOOR_STYLE, regionOf, recipeIcons, drawPot, drawPlateContents: (...a) => drawPlateContents(...a),
+  get settings() { return settings; }, get pauseQuit() { return pauseQuit; }, get pauseRow() { return pauseRow; }, bowlAccepts: (a, b) => bowlAccepts(a, b), drawPause, get setRow() { return setRow; }, LOOK_ROWS, drawPlayer, drawTitle, drawSettings, volF, applyLooks, renderStatic, drawWindowLive, get fadeA() { return fadeA; }, get fadeIris() { return fadeIris; }, FLOOR_STYLE, regionOf, makeCode, readCode, useCode, rumbleLog, rumble, snd, get gustT() { return gustT; }, get gustDir() { return gustDir; }, gustAmp, get setCode() { return setCode; }, recipeIcons, drawPot, drawPlateContents: (...a) => drawPlateContents(...a),
 };
 })();
 </script>
