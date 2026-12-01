@@ -92,8 +92,8 @@ const RECIPES = {
   mpizza: { name: 'Mushroom Pizza', items: ['mpizza'],                          time: 115, pts: 55, col: '#8a5a3c', how: 'a pizza with chopped mushroom too. Top it before it goes in' },
   fishchips: { name: 'Fish & Chips', items: ['ffish', 'fries'],                 time: 100, pts: 45, col: '#2f7fb0', how: 'chopped fish and chopped potato, each fried in a pan' },
   taco:   { name: 'Taco',         items: ['tortilla', 'patty', 'lettuce'],      time: 90,  pts: 40, col: '#d07a1f', how: 'tortilla + chopped meat fried in a pan + chopped lettuce' },
-  hcocoa: { name: 'Hot Cocoa',    items: ['hcocoa'],                            time: 70,  pts: 25, col: '#7a4426', how: 'milk + cocoa, heated in a pot' },
-  mcocoa: { name: 'Mallow Cocoa', items: ['hcocoa', 'marsh'],                   time: 85,  pts: 35, col: '#c4607f', how: 'hot cocoa with marshmallows on top' },
+  hcocoa: { name: 'Hot Cocoa',    items: ['hcocoa'],                            time: 70,  pts: 25, col: '#7a4426', how: 'milk + cocoa heated in a pot, poured into a cup' },
+  mcocoa: { name: 'Mallow Cocoa', items: ['hcocoa', 'marsh'],                   time: 85,  pts: 35, col: '#c4607f', how: 'hot cocoa in a cup, marshmallows on top' },
   cake:   { name: 'Sponge Cake',  items: ['cake'],                              time: 110, pts: 50, col: '#d39a3c', how: 'flour, egg + milk: mix on the mixer, then bake' },
   ccake:  { name: 'Chocolate Cake', items: ['ccake'],                           time: 120, pts: 60, col: '#5a2e1c', how: 'flour, egg + cocoa: mix on the mixer, then bake' },
   ftaco:  { name: 'Fish Taco',    items: ['tortilla', 'ffish', 'tomato'],       time: 95,  pts: 45, col: '#1f9a8a', how: 'tortilla + chopped fish fried in a pan + chopped tomato' },
@@ -183,23 +183,23 @@ const KITCHENS = [
     recipes: ['pizza', 'mpizza', 'fishchips', 'taco', 'cheese', 'msoup'], intro: ['pizza', 'taco'], stars: [[55, 140, 230], [85, 200, 330]], time: 210, pace: 0.8,
     shifts: [{ at: 70, layout: ['CVVCSSSSCWWRCKQC', 'C..............C', 'G..............F', 'C...CCXCCXCC...A', 'T...CCXCCECC...M', 'C..............B', 'H..............L', 'U..............P', 'CXCCCCCDCCCCCCXC'], msg: 'The islands are closing in!' }, { at: 140, msg: 'The islands open up!' }],
     floor: ['#f3e6d4', '#d9bfa0'], wall: ['#3a1f3a', '#170c17'] },
-  { id: 'cabin', name: 'Cocoa Cabin', blurb: 'A snowy cabin. Heat milk and cocoa together in a pot, and top a mug with marshmallows.',
-    layout: ['CSSSCCWWCCRCKQCC', 'C..............C', 'Y..............J', 'C...CCCXCCC....C', 'm..............C', 'C...CECCDCC....T', 'C..............C', 'C..............C', 'CCCCCCCCCCCCCCCC'],
+  { id: 'cabin', name: 'Cocoa Cabin', blurb: 'A snowy cabin. Heat milk and cocoa together in a pot, pour it into a cup from the cup shelf, and top it with marshmallows.',
+    layout: ['CSSSCCWWCCRCKQuC', 'C..............C', 'Y..............J', 'C...CCCXCCC....C', 'm..............C', 'C...CECCDCC....T', 'C..............C', 'C..............C', 'CCCCCCCCCCCCCCCC'],
     vessels: [[1, 0, 'pot'], [2, 0, 'pot'], [3, 0, 'pot']], spawns: [[2, 4], [13, 4]],
     recipes: ['hcocoa', 'mcocoa', 'soup'], intro: ['hcocoa', 'mcocoa'], stars: [[40, 100, 160], [60, 145, 230]], time: 180, pace: 1,
     floor: ['#efe2cf', '#d6bea0'], wall: ['#5a3424', '#24130c'] },
   { id: 'bakery', name: 'Bake Shop', blurb: 'Cakes! Fill a bowl, set it on the mixer, then pour it into the oven to bake.',
-    layout: ['CVVCSSCWWCRCKQCC', 'C..............C', 'N..............Z', 'C...CCXCCCC....Z', 'I..............C', 'C...CECCDCC....Y', 'J..............C', 'C..............C', 'CCCCCCCCCCCCCCCC'],
+    layout: ['CVVCSSCWWCRCKQuC', 'C..............C', 'N..............Z', 'C...CCXCCCC....Z', 'I..............C', 'C...CECCDCC....Y', 'J..............C', 'C..............C', 'CCCCCCCCCCCCCCCC'],
     vessels: [[4, 0, 'pot'], [5, 0, 'pot'], [15, 2, 'bowl'], [15, 3, 'bowl']], spawns: [[2, 4], [13, 4]],
     recipes: ['cake', 'ccake', 'hcocoa'], intro: ['cake', 'hcocoa'], stars: [[45, 115, 185], [70, 165, 260]], time: 200, pace: 1,
     floor: ['#fbeef0', '#e9cfd6'], wall: ['#7a3550', '#2e1020'] },
   { id: 'sugar', name: 'Sugar Rush', blurb: 'Every sweet at once, and the middle aisle is slippery ice.',
-    layout: ['CVVCSSCWWCRCKQCC', 'C..............Z', 'N...CCXCCECC...Z', 'C..............C', 'I..............Y', 'C..............C', 'J...CCXCCDCC...m', 'C..............C', 'CCCCCCCCCCCCCCCC'],
+    layout: ['CVVCSSCWWCRCKQuC', 'C..............Z', 'N...CCXCCECC...Z', 'C..............C', 'I..............Y', 'C..............C', 'J...CCXCCDCC...m', 'C..............C', 'CCCCCCCCCCCCCCCC'],
     vessels: [[4, 0, 'pot'], [5, 0, 'pot'], [15, 1, 'bowl'], [15, 2, 'bowl']], spawns: [[2, 3], [13, 5]], ice: [[1, 4, 14, 4]],
     recipes: ['cake', 'ccake', 'mcocoa', 'hcocoa'], intro: ['cake', 'mcocoa'], stars: [[50, 130, 210], [75, 185, 295]], time: 210, pace: 0.85,
     floor: ['#f2f0fb', '#d6d0ee'], wall: ['#3d2f6b', '#160f2c'] },
   { id: 'gate', name: 'Grumble Gate', blurb: 'The Grumbles come in waves! Feed them before they lose patience. Each one you miss bangs on the gate, and if all the hearts go, they get in.',
-    layout: ['CSSSCCWWCCRCKQCC', 'C..............C', 'Y..............L', 'C...CCXCCCD....C', 'J..............T', 'C...CECCXCC....C', 'C..............C', 'C..............C', 'CCCCCCCCCCCCCCCC'],
+    layout: ['CSSSCCWWCCRCKQuC', 'C..............C', 'Y..............L', 'C...CCXCCCD....C', 'J..............T', 'C...CECCXCC....C', 'C..............C', 'C..............C', 'CCCCCCCCCCCCCCCC'],
     vessels: [[1, 0, 'pot'], [2, 0, 'pot'], [3, 0, 'pot']], spawns: [[2, 4], [13, 4]],
     recipes: ['salad', 'soup', 'hcocoa'], intro: ['salad', 'hcocoa'], stars: [[40, 100, 160], [60, 150, 240]], time: 180, pace: 1, horde: { hearts: 5, gap: 32 },
     floor: ['#e9e2d0', '#cfc2a6'], wall: ['#3b4a2a', '#151c0e'] },
@@ -326,8 +326,11 @@ const mkIng = type => ({ k: 'ing', type, st: 'raw', prog: 0 });
 const mkPot = () => ({ k: 'pot', items: [], cook: 0, over: 0, st: 'empty' });
 const mkPan = () => ({ k: 'pan', item: null, cook: 0, over: 0, st: 'empty' });
 const mkPlate = () => ({ k: 'plate', items: [] });
+const mkCup = () => ({ k: 'cup', items: [] });
+const DRINK = new Set(['hcocoa', 'marsh']);
+const isDrink = items => items.some(i => DRINK.has(i));
 const mkStack = () => ({ k: 'stack', items: ['bun'] });
-const isCarrier = x => x.k === 'plate' || x.k === 'stack';
+const isCarrier = x => x.k === 'plate' || x.k === 'stack' || x.k === 'cup';
 const isBun = x => x.k === 'ing' && x.type === 'bun' && x.st === 'raw';
 const mkDirty = n => ({ k: 'dirty', n });
 const mkExt = () => ({ k: 'ext' });
@@ -352,7 +355,7 @@ function plateKey(it) {
   return null;
 }
 const validSet = items => RECIPE_KEYS.some(k => items.every(i => RECIPES[k].items.includes(i)));
-const canAdd = (plate, key) => !!key && !plate.items.includes(key) && validSet([...plate.items, key]);
+const canAdd = (plate, key) => !!key && (plate.k === 'cup') === DRINK.has(key) && !plate.items.includes(key) && validSet([...plate.items, key]);
 const matchRecipe = items => RECIPE_KEYS.find(k => RECIPES[k].items.length === items.length && items.every(i => RECIPES[k].items.includes(i))) || null;
 
 function potAccepts(pot, it) {
@@ -380,6 +383,17 @@ function vesselServing(v) {
   return null;
 }
 
+// why something will not go on a plate or in a cup (or null)
+function vesselHint(a, b) {
+  for (const [x, y] of [[a, b], [b, a]]) {
+    if (!x || !y || (x.k !== 'plate' && x.k !== 'cup')) continue;
+    const k = y.k === 'ing' ? plateKey(y) : y.k === 'pot' || y.k === 'pan' ? vesselServing(y) : null;
+    if (!k) continue;
+    if (x.k === 'plate' && DRINK.has(k)) return 'Drinks go in cups';
+    if (x.k === 'cup' && !DRINK.has(k)) return 'Cups are for drinks';
+  }
+  return null;
+}
 // Try to merge what a player holds (h) with what sits on a tile (t).
 function combine(h, t) {
   // a loose bun picks things up: it turns into a bun stack
@@ -392,7 +406,7 @@ function combine(h, t) {
     const st = mkStack(), r = combine(h, st); return r ? { h: r.h, t: st } : null;
   }
   // a bun stack goes onto a plate (either way round)
-  if (isCarrier(h) && isCarrier(t) && (h.k === 'stack' || t.k === 'stack')) {
+  if (isCarrier(h) && isCarrier(t) && (h.k === 'stack' || t.k === 'stack') && h.k !== 'cup' && t.k !== 'cup') {
     const into = t.k === 'plate' || h.k !== 'plate' ? t : h, from = into === t ? h : t;
     const merged = into.items.slice();
     for (const k of from.items) { if (!canAdd({ items: merged }, k)) return null; merged.push(k); }
@@ -505,7 +519,7 @@ const tileCy = t => GY + t.r * TS + TS / 2;
 let shuffle = true;
 const rint = n => Math.floor(Math.random() * n);
 function shuffled(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rint(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
-const STATION_CH = 'SVZWRKQXDE' + Object.keys(CRATE).join('');
+const STATION_CH = 'SVZWRKQXDEu' + Object.keys(CRATE).join('');
 const MOVABLE_IN = 'XEDRKQ' + Object.keys(CRATE).join('');  // stations that may move around the islands
 const kLayouts = k => [k.layout, ...(k.shifts || []).filter(s => s.layout).map(s => s.layout)];
 // a portal sits in open floor: nothing to use (not even a counter) on any of the 8 tiles around it
@@ -1028,17 +1042,31 @@ function interactA(p) {
       if (!h && t.item) { p.held = t.item; t.item = null; snd('pick'); }
       else if (!h && t.clean > 0) { p.held = mkPlate(); t.clean--; snd('pick'); }
       else if (!h) { float('No clean plates. Wash some!', tileCx(t), tileCy(t) + 70, '#ffd23f'); snd('nope'); }
-      else if (t.item) { const r = combine(h, t.item); if (r) { p.held = r.h; t.item = r.t; snd('place'); } else snd('nope'); }
+      else if (t.item) { const r = combine(h, t.item); if (r) { p.held = r.h; t.item = r.t; snd('place'); } else { const m = vesselHint(h, t.item); if (m) float(m, tileCx(t), tileCy(t) + 70, '#ffd23f'); snd('nope'); } }
       else if (h.k === 'plate' && !h.items.length) { t.clean++; p.held = null; snd('place'); }
       else if (h.k === 'plate') { t.item = h; p.held = null; snd('place'); }
       else if (h.k !== 'dirty' && t.clean > 0) {
         const r = combine(h, mkPlate());
         const pl = r && (r.t && r.t.k === 'plate' ? r.t : !r.t && r.h && r.h.k === 'plate' ? r.h : null);
         if (pl) { t.item = pl; t.clean--; p.held = pl === r.h ? null : r.h; snd('place'); }
-        else { float(h.k === 'ing' && h.st === 'raw' && ING[h.type] && ING[h.type].chop ? 'Chop it first (hold X on a board)' : "That can't go on a plate", tileCx(t), tileCy(t) + 70, '#ffd23f'); snd('nope'); }
+        else { float(h.k === 'cup' ? 'Cups go on the cup shelf' : vesselHint(h, mkPlate()) || (h.k === 'ing' && h.st === 'raw' && ING[h.type] && ING[h.type].chop ? 'Chop it first (hold X on a board)' : "That can't go on a plate"), tileCx(t), tileCy(t) + 70, '#ffd23f'); snd('nope'); }
       }
       else if (h.k !== 'dirty') { float('No clean plates. Wash some!', tileCx(t), tileCy(t) + 70, '#ffd23f'); snd('nope'); }
       return;
+    case 'u': {
+      // an endless shelf of clean cups; pour a pot of cocoa at the shelf and it fills a fresh cup
+      if (!h && t.item) { p.held = t.item; t.item = null; snd('pick'); }
+      else if (!h) { p.held = mkCup(); snd('pick'); }
+      else if (t.item) { const r = combine(h, t.item); if (r) { p.held = r.h; t.item = r.t; snd('place'); } else { const m = vesselHint(h, t.item); if (m) float(m, tileCx(t), tileCy(t) + 70, '#ffd23f'); snd('nope'); } }
+      else if (h.k === 'cup' && !h.items.length) { p.held = null; snd('place'); }
+      else if (h.k === 'cup') { t.item = h; p.held = null; snd('place'); }
+      else {
+        const cup = mkCup(), r = combine(h, cup);
+        if (r && (r.t === cup || r.h === cup)) { t.item = cup; p.held = r.h === cup ? null : r.h; snd('place'); }
+        else { float(h.k === 'plate' ? 'Plates go on the plate stack' : 'Cups are for drinks', tileCx(t), tileCy(t) + 70, '#ffd23f'); snd('nope'); }
+      }
+      return;
+    }
     case 'R':
       if (!h && t.dirty > 0) { p.held = mkDirty(t.dirty); t.dirty = 0; snd('pick'); }
       else if (h && h.k === 'dirty') { t.dirty += h.n; p.held = null; snd('place'); }
@@ -1047,7 +1075,7 @@ function interactA(p) {
       if (h && h.k === 'dirty') { t.dirty += h.n; p.held = null; snd('place'); }
       return;
     case 'W':
-      if (h && h.k === 'plate') serve(p, t);
+      if (h && (h.k === 'plate' || h.k === 'cup')) serve(p, t);
       else if (h && h.k === 'stack') { float('Put it on a plate first', tileCx(t), tileCy(t) + 70, '#ffd23f'); snd('nope'); }
       else if (h) snd('nope');
       return;
@@ -1064,7 +1092,9 @@ function interactA(p) {
     const r = combine(h, t.item);
     if (r) { p.held = r.h; t.item = r.t; snd('place'); return; }
     const pot = h.k === 'pot' ? h : t.item.k === 'pot' ? t.item : null, ing = h.k === 'ing' ? h : t.item.k === 'ing' ? t.item : null;
-    if (pot && ing && pot.items.length && pot.items[0] !== ing.type && ING[ing.type].pot && pot.st === 'cooking') float('One kind of soup per pot', tileCx(t), tileCy(t) + 70, '#ffd23f');
+    const vh = vesselHint(h, t.item);
+    if (vh) float(vh, tileCx(t), tileCy(t) + 70, '#ffd23f');
+    else if (pot && ing && pot.items.length && pot.items[0] !== ing.type && ING[ing.type].pot && pot.st === 'cooking') float('One kind of soup per pot', tileCx(t), tileCy(t) + 70, '#ffd23f');
     else if (ing && ing.st === 'raw' && ING[ing.type].chop && (pot || h.k === 'plate' || t.item.k === 'plate' || t.item.k === 'pan' || h.k === 'pan' || h.k === 'pie' || t.item.k === 'pie')) float('Chop it first (hold X on a board)', tileCx(t), tileCy(t) + 70, '#ffd23f');
     snd('nope');
     return;
@@ -1076,6 +1106,7 @@ function interactA(p) {
   if (CRATE[t.t] && isCarrier(h)) {
     const k = plateKey(mkIng(CRATE[t.t]));
     if (canAdd(h, k)) { h.items.push(k); snd('pick'); return; }
+    const m = vesselHint(h, mkIng(CRATE[t.t])); if (m) { float(m, tileCx(t), tileCy(t) + 70, '#ffd23f'); snd('nope'); return; }
   }
   // holding a bowl or a pot at a crate scoops straight in (milk, cocoa, flour, eggs)
   if (CRATE[t.t] && (h.k === 'bowl' || h.k === 'pot')) {
@@ -1099,6 +1130,7 @@ function trash(p, t) {
   const h = p.held;
   if (h.k === 'ing' || h.k === 'stack' || h.k === 'pie' || h.k === 'tin') p.held = null;
   else if (h.k === 'plate') { if (!h.items.length) { snd('nope'); return; } h.items = []; }
+  else if (h.k === 'cup') { if (h.items.length) h.items = []; else p.held = null; }
   else if (h.k === 'pot' || h.k === 'pan' || h.k === 'bowl') resetVessel(h);
   else { snd('nope'); return; }
   snd('trash');
@@ -1108,7 +1140,7 @@ function trash(p, t) {
 function serve(p, t) {
   const h = p.held;
   const k = matchRecipe(h.items);
-  if (!k) { float(h.items.length ? 'That dish is not finished' : 'The plate is empty', tileCx(t), tileCy(t) + 70, '#ff9a8a'); snd('nope'); return; }
+  if (!k) { float(h.items.length ? (h.k === 'cup' ? 'That drink is not finished' : 'That dish is not finished') : 'The ' + h.k + ' is empty', tileCx(t), tileCy(t) + 70, '#ff9a8a'); snd('nope'); return; }
   let oi = -1;
   orders.forEach((o, i) => { if (o.r === k && (oi < 0 || o.t < orders[oi].t)) oi = i; });
   if (oi < 0) { float('Nobody ordered ' + RECIPES[k].name, tileCx(t), tileCy(t) + 70, '#ff9a8a'); snd('nope'); return; }
@@ -1123,7 +1155,7 @@ function serve(p, t) {
   score += pts; delivered++;
   orders.splice(oi, 1);
   p.held = null;
-  pending.push(T.DIRTY_BACK);
+  if (h.k === 'plate') pending.push(T.DIRTY_BACK);
   serveFlash = 0.5; scorePop = 1;
   if (K.horde) float('Yum!', tileCx(t) - 60, tileCy(t) + 20, '#d4b8ff');
   float('+' + pts + (mul > 1 ? '  Tips x' + mul + '!' : o.t / o.max > 0.7 ? '  Speedy!' : ''), tileCx(t) + 50, tileCy(t) + 60, mul > 1 ? '#ffe066' : '#8dffa0');
@@ -1830,13 +1862,15 @@ function drawPie(v, x, y, s = 1, plain) {
 }
 
 const SOUPCOL = { hcocoa: ['#4a2614', '#7a4426', '#b5825a'], soup: ['#c43a22', '#e0532f', '#ff8a5c'], osoup: ['#a8681c', '#d39a3e', '#f7d08a'], msoup: ['#6b4a34', '#9a7255', '#c9a27e'] };
-function drawMug(x, y, s, marsh) {
+function drawMug(x, y, s, marsh, full = true) {
   ell(x + 2 * s, y + 15 * s, 18 * s, 5 * s, 'rgba(0,0,0,.18)');
   ctx.strokeStyle = '#b83a2f'; ctx.lineWidth = 6 * s; ctx.beginPath(); ctx.arc(x + 17 * s, y + 1 * s, 8 * s, -1.3, 1.3); ctx.stroke();
   rr(x - 17 * s, y - 13 * s, 34 * s, 29 * s, 8 * s, '#d24b3c');
   rr(x - 17 * s, y - 1 * s, 34 * s, 5 * s, 0, '#f3e9dd');
   rr(x - 13 * s, y - 9 * s, 4 * s, 20 * s, 2 * s, 'rgba(255,255,255,.3)');
-  ell(x, y - 13 * s, 17 * s, 6 * s, '#a8362b'); ell(x, y - 13 * s, 14 * s, 4.6 * s, '#6b3a22'); ell(x - 4 * s, y - 14 * s, 4 * s, 1.5 * s, '#9a6a48');
+  ell(x, y - 13 * s, 17 * s, 6 * s, '#a8362b');
+  if (full) { ell(x, y - 13 * s, 14 * s, 4.6 * s, '#6b3a22'); ell(x - 4 * s, y - 14 * s, 4 * s, 1.5 * s, '#9a6a48'); } else ell(x, y - 13 * s, 14 * s, 4.6 * s, '#f3e9dd');
+  ctx.strokeStyle = 'rgba(40,10,6,.55)'; ctx.lineWidth = 2 * s; ctx.beginPath(); ctx.roundRect(x - 17 * s, y - 13 * s, 34 * s, 29 * s, 8 * s); ctx.stroke();
   if (marsh) [[-7, -16, '#fff6f8'], [5, -17, '#ffd6e2'], [-1, -12, '#fffdfd']].forEach(([dx, dy, col]) => rr(x + (dx - 4.5) * s, y + (dy - 4) * s, 9 * s, 8 * s, 3 * s, col));
 }
 function drawCake(x, y, s, choc) {
@@ -1885,6 +1919,11 @@ function drawPlateContents(items, x, y, s) {
   });
 }
 
+function drawCup(cup, x, y, s = 1) {
+  drawMug(x, y + 4 * s, s * 1.3, cup.items.includes('marsh'), cup.items.includes('hcocoa'));
+}
+// a recipe's picture: drinks in a cup, food on a plate
+const drawDish = (items, x, y, s = 1) => isDrink(items) ? drawCup({ items }, x, y, s) : drawPlate({ items }, x, y, s);
 function drawPlate(pl, x, y, s = 1) {
   ell(x, y + 4 * s, 34 * s, 26 * s, 'rgba(0,0,0,.25)');
   ell(x, y, 34 * s, 26 * s, '#f4f6f8');
@@ -1934,7 +1973,13 @@ const BATTER = { cake: ['#f3dc9c', '#d99a4a'], ccake: ['#8a5434', '#5a2e1c'] };
 function drawBowl(v, x, y, s = 1) {
   ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
   ell(0, 7, 35, 30, 'rgba(0,0,0,.25)');
-  circ(0, 0, 33, metal(33, '#f7f9fa', '#9eaab3')); ring(0, 0, 33); circ(0, 0, 27, '#c9d2d9'); circ(0, 3, 23, '#dfe5ea');
+  // handle on the left, pouring lip on the right
+  rr(-50, -8, 22, 16, 7, '#1f7f8c'); ctx.strokeStyle = OUTL; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.roundRect(-50, -8, 22, 16, 7); ctx.stroke();
+  ctx.fillStyle = '#2aa3b4'; ctx.beginPath(); ctx.moveTo(24, -12); ctx.quadraticCurveTo(46, 0, 24, 12); ctx.closePath(); ctx.fill(); ctx.stroke();
+  const bg = ctx.createLinearGradient(-33, -33, 33, 33); bg.addColorStop(0, '#5fd3e0'); bg.addColorStop(1, '#1d8796');
+  circ(0, 0, 33, bg); ring(0, 0, 33);
+  for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2 + 0.3; circ(Math.cos(a) * 30, Math.sin(a) * 30, 2.2, 'rgba(255,255,255,.75)'); }
+  circ(0, 0, 27, '#e9dcc4'); circ(0, 3, 23, '#fbf3e4');
   const k = bowlKey(v);
   if (v.st !== 'empty' && k) {
     const c = BATTER[k];
@@ -1996,6 +2041,7 @@ function drawItem(it, x, y, s = 1) {
   if (!it) return;
   if (it.k === 'ing') drawIng(it.type, it.st, x, y, s);
   else if (it.k === 'plate') drawPlate(it, x, y, s);
+  else if (it.k === 'cup') drawCup(it, x, y, s);
   else if (it.k === 'stack') { ell(x, y + 10 * s, 24 * s, 9 * s, 'rgba(0,0,0,.22)'); drawPlateContents(it.items, x, y, s * 1.15); }
   else if (it.k === 'pot') drawPot(it, x, y, s);
   else if (it.k === 'pan') drawPan(it, x, y, s);
@@ -2420,7 +2466,7 @@ function renderStatic() {
   }
 }
 
-const LABEL = { N: 'FLOUR', I: 'EGGS', Y: 'MILK', J: 'COCOA', m: 'MALLOWS', Z: 'MIXER', T: 'TOMATO', L: 'LETTUCE', B: 'BUNS', M: 'MEAT', O: 'ONION', H: 'CHEESE', U: 'MUSHROOM', P: 'POTATO', G: 'DOUGH', F: 'FISH', A: 'TORTILLA', V: 'OVEN', D: 'TRASH', R: 'RETURN', Q: 'PLATES', K: 'SINK', W: 'SERVE' };
+const LABEL = { N: 'FLOUR', I: 'EGGS', Y: 'MILK', J: 'COCOA', m: 'MALLOWS', Z: 'MIXER', T: 'TOMATO', L: 'LETTUCE', B: 'BUNS', M: 'MEAT', O: 'ONION', H: 'CHEESE', U: 'MUSHROOM', P: 'POTATO', G: 'DOUGH', F: 'FISH', A: 'TORTILLA', V: 'OVEN', D: 'TRASH', R: 'RETURN', Q: 'PLATES', u: 'CUPS', K: 'SINK', W: 'SERVE' };
 function drawCounter(c, t, x, y, r, col) {
   const face = isFloor(r + 1, col), FH = face ? 22 : 0, th = TS - FH;
   const cx = x + TS / 2, dcy = y + 42;
@@ -2567,6 +2613,7 @@ function drawCounter(c, t, x, y, r, col) {
       circ(cx - 22, dcy - 38, 5, '#d5dde2', c); circ(cx + 22, dcy - 38, 5, '#d5dde2', c);
       break;
     }
+    case 'u':
     case 'Q':
       rr(cx - 40, dcy - 32, 80, 64, 8, '#8d5f33', c);
       rr(cx - 34, dcy - 26, 68, 52, 6, '#6e4724', c);
@@ -2641,6 +2688,7 @@ function drawTiles() {
       if (t.clean > 1) badge('x' + t.clean, cx + 34, cy - 30);
       if (!t.clean && !t.item) txtO('empty', cx, cy, 20, '#ffd23f');
     }
+    if (t.t === 'u' && !t.item) { drawMug(cx - 16, cy - 8, 0.62, false, false); drawMug(cx + 16, cy - 8, 0.62, false, false); drawMug(cx, cy + 8, 0.7, false, false); }
     if (t.t === 'R' && t.dirty > 0) drawDirty(t.dirty, cx, cy, 0.9);
     const by = t.r === 0 ? cy + 50 : cy - 56;
     if (t.t === 'K' && t.dirty > 0) {
@@ -3158,7 +3206,7 @@ function recipeIcons(r) {
   return RECIPES[r].items.flatMap(k => POTMIX[k] ? POTMIX[k].map(q => [q, 'raw']) : BOWLS[k] ? BOWLS[k].map(q => [q, 'raw']) : PIES[k] ? [['dough', 'raw'], ...PIES[k].map(q => [q, 'chopped'])] : POTBASE[k] ? [[POTBASE[k], 'chopped'], [POTBASE[k], 'chopped'], [POTBASE[k], 'chopped']]
     : PANBASE[k] ? [[PANBASE[k], 'cooked']] : [[k, ING[k] && ING[k].chop ? 'chopped' : 'raw']]);
 }
-const RNOTE = { hcocoa: 'heated in a pot', mcocoa: 'cocoa heated in a pot', cake: 'mixed, then baked', ccake: 'mixed, then baked', soup: 'in a pot', osoup: 'in a pot', msoup: 'in a pot', burger: 'patty fried', cheese: 'patty fried', fries: 'fried in a pan', pizza: 'baked in the oven', mpizza: 'baked in the oven', fishchips: 'both fried in pans', taco: 'patty fried', ftaco: 'fish fried' };
+const RNOTE = { hcocoa: 'in a cup', mcocoa: 'in a cup', cake: 'mixed, then baked', ccake: 'mixed, then baked', soup: 'in a pot', osoup: 'in a pot', msoup: 'in a pot', burger: 'patty fried', cheese: 'patty fried', fries: 'fried in a pan', pizza: 'baked in the oven', mpizza: 'baked in the oven', fishchips: 'both fried in pans', taco: 'patty fried', ftaco: 'fish fried' };
 function ticketGroups(r) {
   const out = [];
   for (const [ty, st] of recipeIcons(r)) { const g = out.find(q => q[0] === ty && q[1] === st); if (g) g[2]++; else out.push([ty, st, 1]); }
@@ -3263,7 +3311,7 @@ function drawTicket(o, i) {
   ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.fillRect(0, 0, w, 10);
   ctx.restore();
   txt(RECIPES[o.r].name, w / 2, 18, RECIPES[o.r].name.length > 11 ? 19 : 22, '#fff');
-  if (K.horde) drawGrumble(42, 78, 29, o.id, frac); else drawPlate({ items: RECIPES[o.r].items }, 44, 70, 0.82);
+  if (K.horde) drawGrumble(42, 78, 29, o.id, frac); else drawDish(RECIPES[o.r].items, 44, 70, 0.82);
   const groups = ticketGroups(o.r), n = groups.length;
   const cs = n <= 1 ? 50 : n === 2 ? 44 : n === 3 ? 36 : 28, gap = n >= 4 ? 5 : 7, x0 = 82 + (126 - (n * cs + (n - 1) * gap)) / 2, cyc = RNOTE[o.r] ? 64 : 72;
   groups.forEach(([ty, st, cnt], j) => {
@@ -3497,7 +3545,7 @@ function drawCountdown() {
     ctx.restore(); ctx.globalAlpha = 1;
   }
 }
-const MINICOL = { '.': null, Z: '#e4566b', V: '#8a4f3a', S: '#4c535a', W: '#f5c95c', K: '#808d96', D: '#26313a', R: '#4a535b', X: '#f2dfb6', Q: '#8d5f33', E: '#e0362c' };
+const MINICOL = { '.': null, Z: '#e4566b', V: '#8a4f3a', S: '#4c535a', W: '#f5c95c', K: '#808d96', D: '#26313a', R: '#4a535b', X: '#f2dfb6', Q: '#8d5f33', u: '#d24b3c', E: '#e0362c' };
 function drawMiniKitchen(k, x, y, cs) {
   rr(x - 6, y - 6, COLS * cs + 12, ROWS * cs + 12, 8, '#0b1117');
   for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
@@ -3552,7 +3600,7 @@ function drawSelect() {
   wrapText(k.blurb, 240, 664, 1180, 23, '#6b5d48');
   k.recipes.forEach((r, j) => {
     const cx = 240 + (j % 3) * 410, cy = 774 + Math.floor(j / 3) * 92;
-    drawPlate({ items: RECIPES[r].items }, cx + 38, cy, 0.95);
+    drawDish(RECIPES[r].items, cx + 38, cy, 0.95);
     txt(RECIPES[r].name, cx + 88, cy - 20, 24, '#2a394c', 'left');
     wrapText(RECIPES[r].how, cx + 88, cy + 10, 290, 16, '#6b5d48');
   });
@@ -3751,7 +3799,7 @@ window.__game = {
   get players() { return players; }, get grid() { return grid; }, get orders() { return orders; }, set orders(v) { orders = v; },
   get score() { return score; }, set score(v) { score = v; }, get timeLeft() { return timeLeft; }, set timeLeft(v) { timeLeft = v; },
   get joined() { return joined; }, keys, T, step(dt) { update(dt); render(); }, GX, GY, TS, rack: () => rack, ret: () => ret,
-  get kitchen() { return kIdx; }, get countT() { return countT; }, get streak() { return streak; }, get shiftIdx() { return shiftIdx; }, set shiftIdx(v) { shiftIdx = v; }, get shiftWarn() { return shiftWarn; }, get layout() { return LAYOUT; }, set streak(v) { streak = v; }, get flying() { return flying; }, get floorItems() { return floorItems; }, setKitchen(i) { kIdx = i; newLevel(); }, get K() { return K; }, get shuffle() { return shuffle; }, set shuffle(v) { shuffle = v; }, shuffleKitchen: k => shuffleKitchen(k), portalOk: (k, c, r) => portalOk(k, c, r), checkKitchen: k => checkKitchen(k), get notice() { return notice; }, get floats() { return floats; }, float: (...a) => float(...a), notify: (...a) => notify(...a), onIce: (c, r) => onIce(c, r), PIES, POTMIX, BOWLS, get hearts() { return hearts; }, starsEarned: () => starsEarned(), set hearts(v) { hearts = v; }, get waveN() { return waveN; }, get overrun() { return overrun; }, get gateBonus() { return gateBonus; }, get gateBang() { return gateBang; }, drawGrumble, drawEnd, get endT() { return endT; }, set endT(v) { endT = v; }, get pauseQuit() { return pauseQuit; }, bowlAccepts: (a, b) => bowlAccepts(a, b), startGame: () => startGame(), potAccepts: (a, b) => potAccepts(a, b), unlocked: i => unlocked(i), render: () => { render(); drawSelect(); }, KITCHENS, RECIPES, ING, BELT_T,
+  get kitchen() { return kIdx; }, get countT() { return countT; }, get streak() { return streak; }, get shiftIdx() { return shiftIdx; }, set shiftIdx(v) { shiftIdx = v; }, get shiftWarn() { return shiftWarn; }, get layout() { return LAYOUT; }, set streak(v) { streak = v; }, get flying() { return flying; }, get floorItems() { return floorItems; }, setKitchen(i) { kIdx = i; newLevel(); }, get K() { return K; }, get shuffle() { return shuffle; }, set shuffle(v) { shuffle = v; }, shuffleKitchen: k => shuffleKitchen(k), portalOk: (k, c, r) => portalOk(k, c, r), checkKitchen: k => checkKitchen(k), get notice() { return notice; }, get floats() { return floats; }, float: (...a) => float(...a), notify: (...a) => notify(...a), onIce: (c, r) => onIce(c, r), PIES, POTMIX, BOWLS, mkCup, DRINK, drawCup, get pending() { return pending; }, get hearts() { return hearts; }, starsEarned: () => starsEarned(), set hearts(v) { hearts = v; }, get waveN() { return waveN; }, get overrun() { return overrun; }, get gateBonus() { return gateBonus; }, get gateBang() { return gateBang; }, drawGrumble, drawEnd, get endT() { return endT; }, set endT(v) { endT = v; }, get pauseQuit() { return pauseQuit; }, bowlAccepts: (a, b) => bowlAccepts(a, b), startGame: () => startGame(), potAccepts: (a, b) => potAccepts(a, b), unlocked: i => unlocked(i), render: () => { render(); drawSelect(); }, KITCHENS, RECIPES, ING, BELT_T,
   get looks() { return looks; }, get progress() { return progress; }, set progress(v) { progress = v; },
   get selIdx() { return selIdx; }, mapStep, mapPos, get newUnlock() { return newUnlock; }, nav,
   get settings() { return settings; }, get pauseQuit() { return pauseQuit; }, bowlAccepts: (a, b) => bowlAccepts(a, b), drawPause, get setRow() { return setRow; }, LOOK_ROWS, drawPlayer, drawTitle, drawSettings, volF, applyLooks, renderStatic, drawWindowLive, get fadeA() { return fadeA; }, get fadeIris() { return fadeIris; }, FLOOR_STYLE, regionOf,
