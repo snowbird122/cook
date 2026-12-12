@@ -69,8 +69,10 @@ const ING = {
   marsh:    { chop: false, plate: 'marsh' },
   // dry noodles go straight in a pot (no chopping); one bundle fills it
   noodles:  { chop: false, pot: 'pasta', raw: true, need: 1 },
+  // firewood for campfires: not food, it feeds a fire
+  log:      { chop: false },
 };
-const CRATE = { T: 'tomato', L: 'lettuce', B: 'bun', M: 'meat', O: 'onion', H: 'cheese', U: 'mushroom', P: 'potato', G: 'dough', F: 'fish', A: 'tortilla', N: 'flour', I: 'egg', Y: 'milk', J: 'cocoa', m: 'marsh', g: 'noodles' };
+const CRATE = { T: 'tomato', L: 'lettuce', B: 'bun', M: 'meat', O: 'onion', H: 'cheese', U: 'mushroom', P: 'potato', G: 'dough', F: 'fish', A: 'tortilla', N: 'flour', I: 'egg', Y: 'milk', J: 'cocoa', m: 'marsh', g: 'noodles', l: 'log' };
 // pizzas: chop dough into a base, put chopped toppings on it, bake it in an oven (V)
 const PIES = { pizza: ['tomato', 'cheese'], mpizza: ['tomato', 'cheese', 'mushroom'] };
 // hot cocoa: milk + cocoa heated together in a pot
@@ -217,8 +219,33 @@ const KITCHENS = [
     vessels: [[1, 0, 'pot'], [2, 0, 'pot'], [3, 0, 'pan'], [4, 0, 'pan']], spawns: [[2, 4], [13, 6]],
     recipes: ['tpasta', 'mpasta', 'salad'], intro: ['tpasta', 'salad'], stars: [[55, 135, 225], [80, 200, 330]], time: 240, pace: 1, sky: true,
     wood: ['#e3c48e', '#c9a064'], cab: '#8a5a2e', floor: ['#ead9b6', '#d2bb8e'], wall: ['#3f7fc4', '#1d4a80'] },
+  { id: 'station', name: 'Station Snacks', blurb: 'A snack bar in a busy train station. Moving walkways carry you along (and your dropped food), and they switch direction three times a round.',
+    layout: ['CSSSSCCWWCRCKQCC', 'C..............C', 'B..............M', 'C...CCXCCXCC...C', 'P..............L', 'C...CCECCDCC...C', 'C..............T', 'g..............X', 'CXCCCCCCCCCCCCCC'],
+    vessels: [[1, 0, 'pot'], [2, 0, 'pot'], [3, 0, 'pan'], [4, 0, 'pan']], spawns: [[2, 4], [13, 4]], walks: [[1, 2, 14, 2, 1, 0], [1, 6, 14, 6, -1, 0]], walkFlips: [60, 120, 180],
+    recipes: ['burger', 'fries', 'tpasta'], intro: ['burger', 'fries'], stars: [[55, 135, 225], [80, 200, 330]], time: 240, pace: 1, scene: 0,
+    floor: ['#e6e8ec', '#c9ced6'], wall: ['#2f4a6b', '#152338'] },
+  { id: 'bandit', name: 'Bandit Backyard', blurb: 'A backyard cookout. A cheeky raccoon sneaks out of its burrow to steal food left on the counters. Bump into it and it drops what it took!',
+    layout: ['CSSSCCCWWCRCKQCC', 'C..............C', 'B...CCXCCXCC...o', 'C..............C', 'M..............H', 'C...CCECCDCC...C', 'o..............L', 'C..............T', 'CXCCCCCCCCCCCCXC'],
+    vessels: [[1, 0, 'pan'], [2, 0, 'pan'], [3, 0, 'pan']], spawns: [[2, 4], [13, 4]], bandit: { first: 18, gap: 22 },
+    recipes: ['burger', 'cheese', 'salad'], intro: ['burger', 'salad'], stars: [[60, 150, 250], [90, 215, 350]], time: 240, pace: 1, scene: 0,
+    floor: ['#e9e4d2', '#cfc6a8'], wall: ['#3d5a2a', '#1a2810'] },
+  { id: 'market', name: 'Lantern Market', blurb: 'A stall at the night market. Every so often the power cuts out and everything goes dark, except the lantern glow round each cook and the fires.',
+    layout: ['CSSSSCCWWCRCKQCC', 'C..............C', 'g...CCXCCXCC...A', 'C..............C', 'T..............M', 'C...CCECCDCC...C', 'L..............C', 'C..............X', 'CXCCCCCCCCCCCCCC'],
+    vessels: [[1, 0, 'pot'], [2, 0, 'pot'], [3, 0, 'pan'], [4, 0, 'pan']], spawns: [[2, 4], [13, 4]], dark: { at: [35, 95, 150, 200], len: 14 },
+    recipes: ['tpasta', 'mpasta', 'taco'], intro: ['tpasta', 'taco'], stars: [[60, 150, 245], [90, 215, 345]], time: 240, pace: 1, scene: 1,
+    floor: ['#e3dccb', '#c2b79c'], wall: ['#3a2350', '#170c24'] },
+  { id: 'canyon', name: 'Bounce Canyon', blurb: 'A deep canyon splits the kitchen in two. Step on a bounce pad to fly across, food and all, or throw ingredients over the gap. Throws that fall short are lost!',
+    layout: ['CSSSCCCCCWWRCKQC', 'C......~~......C', 'B......~~......T', 'C..CXC.~~.CXC..C', 'M......~~......P', 'C..CEC.~~.CDC..C', 'L......~~......C', 'C......~~......X', 'CXCCCCCCCCCCCCCC'],
+    vessels: [[1, 0, 'pan'], [2, 0, 'pan'], [3, 0, 'pot']], spawns: [[3, 4], [12, 4]], pads: [[6, 2, 9, 2], [6, 6, 9, 6]],
+    recipes: ['burger', 'fries', 'soup'], intro: ['burger', 'soup'], stars: [[50, 125, 210], [75, 185, 300]], time: 240, pace: 1, scene: 2,
+    floor: ['#efe2cc', '#d8c3a0'], wall: ['#6b3a1f', '#2b170b'] },
+  { id: 'camp', name: 'Campfire Camp', blurb: 'Cooking outdoors on campfires! Each fire slowly burns down, so keep them fed with logs from the woodpile (you can throw them), or the food stops cooking.',
+    layout: ['CSSSSCCWWCRCKQCC', 'C..............C', 'l...CCXCCXCC...U', 'C..............C', 'F..............P', 'C...CCECCDCC...l', 'C..............C', 'X..............C', 'CCCCCCCCCCCCCXCC'],
+    vessels: [[1, 0, 'pot'], [2, 0, 'pot'], [3, 0, 'pan'], [4, 0, 'pan']], spawns: [[2, 4], [13, 4]], camp: true,
+    recipes: ['msoup', 'fishchips', 'fries'], intro: ['msoup', 'fries'], stars: [[55, 135, 225], [80, 195, 320]], time: 240, pace: 1, scene: 2,
+    floor: ['#e2d6bd', '#c8b791'], wall: ['#2f4a2a', '#13200f'] },
 ];
-const REGIONS = [{ name: 'Town', band: '#dfe9c9', edge: '#b9cf9a' }, { name: 'Harbor', band: '#cfe3ee', edge: '#9cc3d8' }, { name: 'Mountain', band: '#eef1f4', edge: '#c7d0d8' }, { name: 'Sweet Hills', band: '#f7e3ea', edge: '#e2b8c6' }, { name: 'Sky', band: '#dcEEfb', edge: '#a9cfee' }];
+const REGIONS = [{ name: 'Town', band: '#dfe9c9', edge: '#b9cf9a' }, { name: 'Harbor', band: '#cfe3ee', edge: '#9cc3d8' }, { name: 'Mountain', band: '#eef1f4', edge: '#c7d0d8' }, { name: 'Sweet Hills', band: '#f7e3ea', edge: '#e2b8c6' }, { name: 'Sky', band: '#dcEEfb', edge: '#a9cfee' }, { name: 'Adventure', band: '#f1e6cc', edge: '#d9c49a' }];
 let kIdx = 0, K = KITCHENS[0], LAYOUT = K.layout, RECIPE_KEYS = K.recipes;
 const STARS = n => K.stars[n === 1 ? 0 : 1];
 
@@ -295,7 +322,7 @@ let progress = {};
 try { progress = JSON.parse(localStorage.getItem('couchkitchen-progress') || '{}') || {}; } catch (e) { progress = {}; }
 try { const old = +localStorage.getItem('couchkitchen-best') || 0; if (old && !progress.diner) progress.diner = { stars: 0, best: old }; } catch (e) {}
 const prog = id => progress[id] || { stars: 0, best: 0 };
-const OPEN = [0, 15, 18, 20];
+const OPEN = [0, 15, 18, 20, 21];
 const unlocked = i => OPEN.includes(i) || prog(KITCHENS[i - 1].id).stars >= 1;
 const CODE_A = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
 const codeCheck = bits => bits.reduce((h, b) => (h * 31 + b + 7) % 1021, 0);
@@ -355,6 +382,11 @@ let streak = 0, bestStreak = 0, streakPop = 0;
 const GUSTS = [40, 85, 130, 175, 215], GUST_LEN = 4, WIND = 200;
 let gustIdx = 0, gustT = 0, gustDir = 1, gustWarned = -1;
 const gustAmp = () => gustT > 0 ? Math.min(1, (GUST_LEN - gustT) * 2.5, gustT * 2.5) : 0;
+// new twists: moving walkways, power cuts, the raccoon, bounce pads, campfires
+const WALK_V = 230, FLY_T = 0.7, CAMP_FUEL = 40, D4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+let walkDir = 1, walkIdx = 0, walkWarned = -1;
+let darkA = 0, darkIdx = 0, darkT = 0, darkWarned = -1, darkCv = null;
+let coon = null, coonT = 0, padBoing = {};
 let shiftIdx = 0, shiftWarn = 0, shiftTiles = [], shiftBanner = 0, shiftMsg = '';
 const THROW_V = 1500, THROW_RANGE = 720;
 let timeLeft = T.ROUND, spawnT = 1, oid = 0, endLock = 0, alarmT = 0, lastTick = 99, clock = 0, serveFlash = 0;
@@ -536,6 +568,124 @@ function nearestFloor(x, y) {
   for (const row of grid) for (const t of row) if (t.t === '.') { const d = Math.hypot(tileCx(t) - x, tileCy(t) - y); if (d < bd) { bd = d; best = t; } }
   return best ? [tileCx(best), tileCy(best)] : null;
 }
+const walkAt = (c, r) => K.walks && isFloor(r, c) ? K.walks.find(w => c >= w[0] && c <= w[2] && r >= w[1] && r <= w[3]) || null : null;
+function padAt(c, r) { for (const [a, b, c2, d] of K.pads || []) { if (a === c && b === r) return [c2, d]; if (c2 === c && d === r) return [a, b]; } return null; }
+const flyZ = p => p.fly ? Math.sin(Math.min(1, p.fly.t / FLY_T) * Math.PI) * 170 : 0;
+function updateWalks(dt) {
+  if (!K.walks) return;
+  const el = T.ROUND - timeLeft, fl = K.walkFlips || [];
+  if (walkIdx < fl.length) {
+    if (el >= fl[walkIdx] - 3 && walkWarned !== walkIdx) { walkWarned = walkIdx; notify('The walkways are about to switch direction!', '#9fd8ff'); }
+    if (el >= fl[walkIdx]) { walkIdx++; walkDir = -walkDir; snd('shift'); notify('Walkways reversed!', '#9fd8ff'); }
+  }
+  // dropped food rides along until something is in the way
+  for (const f of floorItems) {
+    const w = walkAt(Math.floor((f.x - GX) / TS), Math.floor((f.y - GY) / TS)); if (!w) continue;
+    const vx = w[4] * walkDir * WALK_V * 0.8, vy = w[5] * walkDir * WALK_V * 0.8, nx = f.x + vx * dt, ny = f.y + vy * dt;
+    const ahead = tileAt(Math.floor((nx + Math.sign(vx) * 30 - GX) / TS), Math.floor((ny + Math.sign(vy) * 30 - GY) / TS));
+    if (ahead && ahead.t === '.') { f.x = nx; f.y = ny; }
+  }
+}
+// bounce pads: stand on one and you fly to the other, whatever you are holding
+function padCheck(p) {
+  const c = Math.floor((p.x - GX) / TS), r = Math.floor((p.y - GY) / TS), to = padAt(c, r);
+  if (!to) { p.padLock = null; return; }
+  if (p.padLock === c + ',' + r) return;
+  if (Math.hypot(p.x - (GX + c * TS + TS / 2), p.y - (GY + r * TS + TS / 2)) > 40) return;
+  p.fly = { x0: p.x, y0: p.y, x1: GX + to[0] * TS + TS / 2, y1: GY + to[1] * TS + TS / 2, t: 0 };
+  p.vx = p.vy = 0; p.dash = 0; padBoing[c + ',' + r] = 0.4; snd('boing');
+}
+function flyStep(p, dt) {
+  const f = p.fly; f.t += dt;
+  const k = Math.min(1, f.t / FLY_T), e = k * k * (3 - 2 * k);
+  p.x = f.x0 + (f.x1 - f.x0) * e; p.y = f.y0 + (f.y1 - f.y0) * e;
+  p.moving = false; p.working = false; p.spraying = false; p.target = null;
+  if (k >= 1) {
+    const c = Math.floor((p.x - GX) / TS), r = Math.floor((p.y - GY) / TS);
+    p.fly = null; p.padLock = c + ',' + r; p.hop = 0.34; padBoing[p.padLock] = 0.4; snd('place');
+    emit(p.x, p.y + 28, 8, { low: true, kind: 'puff', col: ['#efe7da', '#dcd2c2'], speed: 90, life: 0.5, size: 9, grow: 26, drag: 4, alpha: 0.85 });
+  }
+}
+function canyonLose(it, x, y) {
+  float('Lost in the canyon!', x, y - 40, '#ff8a8a'); snd('poof');
+  emit(x, y, 10, { kind: 'puff', col: ['#c89a6a', '#9a7a5a'], speed: 70, life: 0.6, size: 8, grow: 20, drag: 3, alpha: 0.7 });
+}
+// power cuts: a short flicker, then dark for a while
+function updateDark(dt) {
+  if (!K.dark) { darkA = 0; return; }
+  const el = T.ROUND - timeLeft, d = K.dark;
+  let target = 0;
+  if (darkT > 0) { darkT -= dt; target = 1; if (darkT <= 0) { target = 0; notify('The lights are back on!', '#ffe08a'); snd('done'); } }
+  else if (darkIdx < d.at.length) {
+    const at = d.at[darkIdx];
+    if (el >= at - 3 && darkWarned !== darkIdx) { darkWarned = darkIdx; notify('The lights are flickering...', '#ffe08a'); }
+    if (el >= at - 3 && el < at && Math.random() < 0.12) target = 0.7;
+    if (el >= at) { darkIdx++; darkT = d.len; target = 1; snd('dark'); notify('Power cut! Stick to the light', '#ffe08a'); }
+  }
+  darkA = target === 1 ? Math.min(1, darkA + dt * 3) : target > 0 ? Math.max(darkA, target) : Math.max(0, darkA - dt * 2.5);
+}
+// the raccoon: sneaks out of a burrow, takes loose food off a counter, runs home with it
+const stealable = t => !!t && !!t.item && t.fire <= 0 && (t.item.k === 'ing' || t.item.k === 'stack') && !'SV'.includes(t.t);
+function floorPath(c0, r0, goal) {
+  const prev = new Map(), q = [[c0, r0]]; prev.set(c0 + ',' + r0, null);
+  while (q.length) {
+    const cur = q.shift(), [c, r] = cur;
+    if (goal(c, r)) { const path = []; let n = cur; while (n) { path.unshift(n); n = prev.get(n[0] + ',' + n[1]); } return path; }
+    for (const [dc, dr] of D4) { const nc = c + dc, nr = r + dr; if (!isFloor(nr, nc) || prev.has(nc + ',' + nr)) continue; prev.set(nc + ',' + nr, cur); q.push([nc, nr]); }
+  }
+  return null;
+}
+function coonFront(h) { for (const [dc, dr] of D4) if (isFloor(h.r + dr, h.c + dc)) return [h.c + dc, h.r + dr]; return null; }
+function coonPlan(c, r) {
+  let tgt = null;
+  const path = floorPath(c, r, (x, y) => { for (const [dc, dr] of D4) { const t = tileAt(x + dc, y + dr); if (stealable(t)) { tgt = t; return true; } } return false; });
+  return path ? { path, tgt } : null;
+}
+function coonHome(c) {
+  const fr = coonFront(c.hole), path = fr && floorPath(c.tc, c.tr, (x, y) => x === fr[0] && y === fr[1]);
+  c.path = (path || []).concat([[c.hole.c, c.hole.r]]);
+}
+function updateBandit(dt) {
+  if (!K.bandit) return;
+  if (!coon) {
+    coonT -= dt; if (coonT > 0) return;
+    const holes = grid.flat().filter(t => t.t === 'o'), h = holes[rint(holes.length)], fr = h && coonFront(h), plan = fr && coonPlan(fr[0], fr[1]);
+    if (!plan) { coonT = 4; return; }
+    coon = { x: tileCx(h), y: tileCy(h), hole: h, path: plan.path, tgt: plan.tgt, st: 'go', t: 0, held: null, face: h.c === 0 ? 1 : -1, tc: fr[0], tr: fr[1] };
+    notify('A raccoon is sneaking in! Bump it to scare it off', '#d8c8ff'); snd('chitter'); return;
+  }
+  const c = coon; c.t += dt;
+  // a cook bumps into it: it drops what it took and runs home
+  if (c.st !== 'flee' && players.some(p => !p.fly && Math.hypot(p.x - c.x, p.y - c.y) < 74)) {
+    if (c.held) { floorItems.push({ it: c.held, x: c.x, y: c.y + 10 }); c.held = null; float('Drop it!', c.x, c.y - 70, '#ffd23f'); }
+    else float('Shoo!', c.x, c.y - 70, '#ffd23f');
+    snd('chitter'); c.st = 'flee'; coonHome(c);
+    for (const p of players) if (Math.hypot(p.x - c.x, p.y - c.y) < 200) emote(p, 'yay');
+  }
+  if (c.st === 'go' && !stealable(c.tgt)) { const plan = coonPlan(c.tc, c.tr); if (plan) { c.path = plan.path; c.tgt = plan.tgt; } else { c.st = 'run'; coonHome(c); } }
+  if (c.st === 'grab') {
+    if (c.t >= 0.8) { if (stealable(c.tgt)) { c.held = c.tgt.item; c.tgt.item = null; snd('pick'); } c.st = 'run'; coonHome(c); }
+    return;
+  }
+  let move = (c.st === 'flee' ? 440 : c.st === 'run' ? 330 : 290) * dt;
+  while (move > 0 && c.path.length) {
+    const [pc, pr] = c.path[0], tx = GX + pc * TS + TS / 2, ty = GY + pr * TS + TS / 2, d = Math.hypot(tx - c.x, ty - c.y);
+    if (Math.abs(tx - c.x) > 1) c.face = tx > c.x ? 1 : -1;
+    if (d <= move) { c.x = tx; c.y = ty; move -= d; c.path.shift(); if (isFloor(pr, pc)) { c.tc = pc; c.tr = pr; } }
+    else { c.x += (tx - c.x) / d * move; c.y += (ty - c.y) / d * move; move = 0; }
+  }
+  if (!c.path.length) {
+    if (c.st === 'go') { c.st = 'grab'; c.t = 0; if (c.tgt) c.face = tileCx(c.tgt) >= c.x ? 1 : -1; }
+    else {
+      if (c.held) { float('The raccoon got away with the ' + (c.held.k === 'ing' ? c.held.type : 'bun') + '!', c.x + (c.hole.c === 0 ? 260 : -260), c.y - 50, '#ff8a8a'); snd('fail'); }
+      coon = null; coonT = K.bandit.gap * (0.8 + Math.random() * 0.4);
+    }
+  }
+}
+function refuel(t) {
+  t.fuel = CAMP_FUEL; snd('log');
+  emit(tileCx(t), tileCy(t) - 10, 14, EMBER);
+}
 function updateGust(dt) {
   if (!K.sky) return;
   if (gustT > 0) { gustT = Math.max(0, gustT - dt); return; }
@@ -570,7 +720,7 @@ const tileCy = t => GY + t.r * TS + TS / 2;
 let shuffle = true;
 const rint = n => Math.floor(Math.random() * n);
 function shuffled(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rint(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
-const STATION_CH = 'SVZWRKQXDEuh' + Object.keys(CRATE).join('');
+const STATION_CH = 'SVZWRKQXDEuho' + Object.keys(CRATE).join('');
 const MOVABLE_IN = 'XEDRKQ' + Object.keys(CRATE).join('');  // stations that may move around the islands
 const kLayouts = k => [k.layout, ...(k.shifts || []).filter(s => s.layout).map(s => s.layout)];
 // a portal sits in open floor: nothing to use (not even a counter) on any of the 8 tiles around it
@@ -605,7 +755,7 @@ function checkKitchen(k) {
     while (todo.length) {
       const [c, r] = todo.pop(), key = c + ',' + r; if (seen.has(key) || !fl(c, r)) continue; seen.add(key);
       todo.push([c + 1, r], [c - 1, r], [c, r + 1], [c, r - 1]);
-      for (const q of k.portals || []) { if (q[0] === c && q[1] === r) todo.push([q[2], q[3]]); if (q[2] === c && q[3] === r) todo.push([q[0], q[1]]); }
+      for (const q of (k.portals || []).concat(k.pads || [])) { if (q[0] === c && q[1] === r) todo.push([q[2], q[3]]); if (q[2] === c && q[3] === r) todo.push([q[0], q[1]]); }
     }
     if (!sp.every(([c, r]) => seen.has(c + ',' + r))) errs.push('cooks apart' + tag);
     for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++)
@@ -626,18 +776,21 @@ function tryShuffle(base) {
   const grids = [base.layout, ...shifts.map(s => s.layout || null)].map(L => L && L.map(row => [...row]));
   const all = () => grids.filter(Boolean), g0 = grids[0];
   let vessels = base.vessels.map(v => v.slice()), spawns = base.spawns.map(v => v.slice()), ice = (base.ice || []).map(v => v.slice());
+  let walks = (base.walks || []).map(v => v.slice()), pads = (base.pads || []).map(v => v.slice());
   // 1. mirror left-right, and/or flip the rows below the serving wall
   if (Math.random() < 0.5) {
     const fx = c => COLS - 1 - c;
     for (const g of all()) for (let r = 0; r < ROWS; r++) g[r] = g[r].reverse().map(ch => ({ '<': '>', '>': '<' })[ch] || ch);
     vessels = vessels.map(([c, r, t]) => [fx(c), r, t]); spawns = spawns.map(([c, r]) => [fx(c), r]);
     ice = ice.map(([c0, r0, c1, r1]) => [fx(c1), r0, fx(c0), r1]);
+    walks = walks.map(([c0, r0, c1, r1, dx, dy]) => [fx(c1), r0, fx(c0), r1, -dx, dy]); pads = pads.map(([a, b, c2, d]) => [fx(a), b, fx(c2), d]);
   }
   if (Math.random() < 0.5) {
     const fy = r => r > 0 && r < ROWS - 1 ? ROWS - 1 - r : r;
     for (const g of all()) { const mid = g.slice(1, ROWS - 1).reverse(); for (let r = 1; r < ROWS - 1; r++) g[r] = mid[r - 1].map(ch => ({ '^': 'v', 'v': '^' })[ch] || ch); }
     vessels = vessels.map(([c, r, t]) => [c, fy(r), t]); spawns = spawns.map(([c, r]) => [c, fy(r)]);
     ice = ice.map(([c0, r0, c1, r1]) => [c0, fy(r1), c1, fy(r0)]);
+    walks = walks.map(([c0, r0, c1, r1, dx, dy]) => [c0, fy(r1), c1, fy(r0), dx, -dy]); pads = pads.map(([a, b, c2, d]) => [a, fy(b), c2, fy(d)]);
   }
   const floorAll = (c, r) => all().every(g => g[r] && g[r][c] === '.');
   // 2. deal the wall stations out again: window, stoves and ovens along the back wall, the rest anywhere
@@ -692,7 +845,7 @@ function tryShuffle(base) {
     }
   } else {
     // islands not joined to a wall drift a step or two
-    const isl = (c, r) => inside(c, r) && g0[r][c] !== '.' && !BELT[g0[r][c]];
+    const isl = (c, r) => inside(c, r) && g0[r][c] !== '.' && g0[r][c] !== '~' && !BELT[g0[r][c]];
     const seen = new Set(), comps = [];
     for (let r = 1; r < ROWS - 1; r++) for (let c = 1; c < COLS - 1; c++) {
       if (!isl(c, r) || seen.has(c + ',' + r)) continue;
@@ -711,6 +864,8 @@ function tryShuffle(base) {
         const fits = cells.every(([x, y]) => {
           const nx = x + dx, ny = y + dy;
           if (ny < 2 || ny > ROWS - 3 || nx < 3 || nx > COLS - 4) return false;
+          if (pads.some(q => [[q[0], q[1]], [q[2], q[3]]].some(([pc, pr]) => Math.abs(pc - nx) <= 1 && Math.abs(pr - ny) <= 1))) return false;
+          if (walks.some(w => nx >= w[0] && nx <= w[2] && ny >= w[1] && ny <= w[3])) return false;
           for (let yy = ny - 1; yy <= ny + 1; yy++) for (let xx = nx - 1; xx <= nx + 1; xx++) if (g0[yy][xx] !== '.' && !own.has(xx + ',' + yy)) return false;
           return true;
         });
@@ -740,6 +895,8 @@ function tryShuffle(base) {
   const str = g => g.map(row => row.join(''));
   const k = Object.assign({}, base, { layout: str(g0), vessels, spawns, shuffled: true });
   if (base.ice) k.ice = ice;
+  if (base.walks) k.walks = walks;
+  if (base.pads) k.pads = pads;
   if (base.shifts) k.shifts = shifts.map((s, i) => grids[i + 1] ? Object.assign({}, s, { layout: str(grids[i + 1]) }) : s);
   // 4. portals land in open floor, one end on each side of the room, never beside anything you use
   if (base.portals) {
@@ -779,9 +936,12 @@ function newLevel() {
     if (t.t === 'Q') { t.clean = 4; rack = t; }
     if (t.t === 'R') ret = t;
   }
+  // campfires start at different heights so they don't all die at once
+  if (K.camp) grid.flat().filter(t => t.t === 'S').forEach((t, i) => { t.fuel = CAMP_FUEL * [1, 0.75, 0.9, 0.6][i % 4]; });
   gates = gatesIn(LAYOUT).map(([c, r], i) => Object.assign(grid[r][c], { gate: i, flash: 0, bang: 0 })); fedG = [];
   orders = []; floats = []; notice = null; pending = []; flying = []; floorItems = []; streak = 0; bestStreak = 0; streakPop = 0;
   shiftIdx = 0; shiftWarn = 0; shiftTiles = []; shiftBanner = 0; shiftMsg = ''; gustIdx = 0; gustT = 0; gustDir = 1; gustWarned = -1;
+  walkDir = 1; walkIdx = 0; walkWarned = -1; darkA = 0; darkIdx = 0; darkT = 0; darkWarned = -1; coon = null; coonT = K.bandit ? K.bandit.first : 0; padBoing = {};
   score = 0; delivered = 0; missed = 0; timeLeft = T.ROUND; spawnT = 1.5; alarmT = 0; lastTick = 99; serveFlash = 0;
   shownScore = 0; scorePop = 0; shake = 0;
   hearts = heartsMax = K.horde ? K.horde.hearts : 0; waveN = 0; waveT = 3; waveQ = 0; waveIdx = 0; waveSpawnT = 0; waveCleared = 0; gateBang = 0; heartPop = 0; overrun = false; gateBonus = 0; waveMissed = 0;
@@ -889,6 +1049,10 @@ const SND = {
   chop: () => { noise(0.07, 0.3, 'bandpass', 2400 + Math.random() * 500, 1.4); tone(170, 0.06, 'sine', 0.22, -90); },
   done: () => { tone(988, 0.12, 'sine', 0.12); tone(1319, 0.2, 'sine', 0.11, 0, 0.07); },
   ding: () => { tone(1175, 0.8, 'sine', 0.13); tone(2350, 0.35, 'sine', 0.04); tone(1568, 0.9, 'sine', 0.12, 0, 0.16); tone(3136, 0.3, 'sine', 0.03, 0, 0.16); },
+  boing: () => { tone(170, 0.38, 'sine', 0.24, 560); tone(340, 0.28, 'triangle', 0.06, 760, 0.03); },
+  chitter: () => { for (let i = 0; i < 5; i++) tone(1300 + Math.random() * 600, 0.05, 'square', 0.025, -380, i * 0.055); },
+  dark: () => { tone(140, 0.45, 'sawtooth', 0.07, -80); noise(0.35, 0.22, 'lowpass', 500, 0.8); tone(70, 0.6, 'sine', 0.2, -20, 0.05); },
+  log: () => { noise(0.55, 0.26, 'lowpass', 700, 0.7, 0, 2800, 0.02); tone(130, 0.3, 'sine', 0.14, -40); noise(0.3, 0.06, 'highpass', 5000, 0.8, 0.15); },
   gust: () => { noise(1.6, 0.22, 'bandpass', 420, 0.6, 0, 1300, 0.4); noise(1.2, 0.1, 'highpass', 2200, 0.8, 0.2); },
   serve: () => {
     [1047, 1319, 1568, 2093].forEach((f, i) => tone(f, i === 3 ? 0.6 : 0.2, i === 3 ? 'sine' : 'triangle', 0.13, 0, i * 0.07));
@@ -1004,7 +1168,7 @@ const SMOKE = { kind: 'puff', col: ['#5d5a57', '#4a4745', '#6e6a66'], dir: UP, s
 const FLOURDUST = { kind: 'puff', col: ['#fffaf0', '#f1e6d0'], dir: -Math.PI / 2, spread: 1.6, speed: 40, grav: -10, drag: 1, life: 0.8, size: 5, grow: 12, alpha: 0.55, jx: 18 };
 const STEAM = { kind: 'puff', col: ['#ffffff', '#f0f4f7'], dir: UP, spread: 0.35, speed: 45, grav: -25, drag: 0.5, life: 1.4, size: 8, grow: 26, alpha: 0.32, jx: 16 };
 const SIZZLE = { kind: 'dot', col: ['#fff3b0', '#ffe27a', '#ffffff'], dir: UP, spread: 1.4, speed: 160, grav: 500, life: 0.35, size: 2.5, jx: 18 };
-const BITS = { flour: ['#efe6d2', '#fffaf0'], egg: ['#f7ecd8', '#fffaf0'], milk: ['#f7f9fb', '#3a8fd6'], cocoa: ['#6b3e26', '#a0623c'], marsh: ['#fff6f8', '#ffc9d8'], dough: ['#f3e3c3', '#fff6e2'], fish: ['#8fb3c9', '#f4d6c8'], tortilla: ['#ecd39a', '#c99a50'], tomato: ['#e8402f', '#ff8a6b'], lettuce: ['#6cc04f', '#9be07c'], meat: ['#e06b78', '#f7b6bc'], onion: ['#f3e6f0', '#b86aa6'], cheese: ['#ffd23f', '#ffe98f'], mushroom: ['#c9a27e', '#f2e6d6'], potato: ['#f3dfa2', '#c9a066'], bun: ['#e0a95f'], noodles: ['#e9c766', '#fff0b8'] };
+const BITS = { log: ['#7a4a24', '#d9b07a'], flour: ['#efe6d2', '#fffaf0'], egg: ['#f7ecd8', '#fffaf0'], milk: ['#f7f9fb', '#3a8fd6'], cocoa: ['#6b3e26', '#a0623c'], marsh: ['#fff6f8', '#ffc9d8'], dough: ['#f3e3c3', '#fff6e2'], fish: ['#8fb3c9', '#f4d6c8'], tortilla: ['#ecd39a', '#c99a50'], tomato: ['#e8402f', '#ff8a6b'], lettuce: ['#6cc04f', '#9be07c'], meat: ['#e06b78', '#f7b6bc'], onion: ['#f3e6f0', '#b86aa6'], cheese: ['#ffd23f', '#ffe98f'], mushroom: ['#c9a27e', '#f2e6d6'], potato: ['#f3dfa2', '#c9a066'], bun: ['#e0a95f'], noodles: ['#e9c766', '#fff0b8'] };
 
 function emit(x, y, n, o) {
   for (let i = 0; i < n && parts.length < 800; i++) {
@@ -1090,7 +1254,7 @@ function findTarget(p) {
   const pc = Math.floor((p.x - GX) / TS), pr = Math.floor((p.y - GY) / TS);
   let best = null, bs = -1e9;
   for (let r = pr - 1; r <= pr + 1; r++) for (let c = pc - 1; c <= pc + 1; c++) {
-    const t = tileAt(c, r); if (!t || t.t === '.') continue;
+    const t = tileAt(c, r); if (!t || t.t === '.' || t.t === '~' || t.t === 'o') continue;
     const dx = tileCx(t) - p.x, dy = tileCy(t) - p.y, d = Math.hypot(dx, dy);
     if (d > 135 || d === 0) continue;
     const dot = (dx * p.fx + dy * p.fy) / d;
@@ -1112,6 +1276,8 @@ function interactA(p) {
   }
   if (!t) return;
   if (t.fire > 0) { float('On fire!', tileCx(t), tileCy(t) - 40, '#ffb21f'); snd('nope'); return; }
+  if (K.camp && t.t === 'S' && h && h.k === 'ing' && h.type === 'log') { refuel(t); p.held = null; return; }
+  if (h && h.k === 'ing' && h.type === 'log' && (t.t === 'S' || t.item && 'pot pan plate cup stack'.includes(t.item.k))) { float(K.camp ? 'Logs go on the campfires' : 'Logs are for campfires', tileCx(t), tileCy(t) + 70, '#ffd23f'); snd('nope'); return; }
   switch (t.t) {
     case 'Q':
       // the top plate can hold food: set food (or tip a pot/pan) onto the stack and it lands on that plate
@@ -1258,6 +1424,8 @@ function dropOnFloor(f, x, y) {
   const c = Math.max(1, Math.min(COLS - 2, Math.floor((x - GX) / TS))), r = Math.max(1, Math.min(ROWS - 2, Math.floor((y - GY) / TS)));
   const t = tileAt(c, r);
   if (t && t.t !== '.') { x = f.lx; y = f.ly; }
+  const t2 = tileAt(Math.floor((x - GX) / TS), Math.floor((y - GY) / TS));
+  if (t2 && t2.t === '~') { canyonLose(f.it, x, y); return; }
   floorItems.push({ it: f.it, x, y });
   snd('place');
   emit(x, y + 10, 6, { low: true, kind: 'puff', col: ['#efe7da', '#dcd2c2'], speed: 60, life: 0.4, size: 7, grow: 16, drag: 4, alpha: 0.7 });
@@ -1265,13 +1433,14 @@ function dropOnFloor(f, x, y) {
 function landOn(f, t) {
   // returns true when the tile took the item
   if (t.fire > 0) return false;
+  if (K.camp && t.t === 'S' && f.it.k === 'ing' && f.it.type === 'log') { refuel(t); return true; }
   if (t.item) {
     const r = combine(f.it, t.item);
     if (r && !r.h) { t.item = r.t; snd('catch'); return true; }
     return false;
   }
   if (t.t === 'D') { snd('trash'); emit(tileCx(t), tileCy(t) - 10, 10, { kind: 'puff', col: ['#bdb3a3', '#9d9384'], speed: 80, life: 0.6, size: 8, grow: 20, drag: 3, alpha: 0.7 }); return true; }
-  if (CRATE[t.t] || 'WQRKSVZhu'.includes(t.t)) return false;
+  if (CRATE[t.t] || 'WQRKSVZhuo~'.includes(t.t)) return false;
   t.item = f.it; snd('place');
   if (BELT[t.t]) { t.belt = BELT_T / 2; t.bfrom = null; }
   return true;
@@ -1295,6 +1464,8 @@ function updateFlying(dt) {
       if (done) break;
       const c = Math.floor((f.x - GX) / TS), r = Math.floor((f.y - GY) / TS), t = tileAt(c, r);
       if (!t) { dropOnFloor(f, f.lx, f.ly); done = true; break; }
+      // food sails over the canyon; if it runs out of steam above it, it is gone
+      if (t.t === '~') { if (f.dist >= THROW_RANGE) { canyonLose(f.it, f.x, f.y); done = true; } continue; }
       if (t.t !== '.') { if (!landOn(f, t)) dropOnFloor(f, f.lx - f.vx * 0.02, f.ly - f.vy * 0.02); done = true; break; }
       if (f.dist >= THROW_RANGE) { dropOnFloor(f, f.x, f.y); done = true; }
     }
@@ -1401,6 +1572,8 @@ function movePlayer(p, dt) {
   }
   if (gustT > 0) vx += gustDir * WIND * gustAmp();
   p.moving = Math.hypot(vx, vy) > 40;
+  const wk = walkAt(Math.floor((p.x - GX) / TS), Math.floor((p.y - GY) / TS));
+  if (wk) { vx += wk[4] * walkDir * WALK_V; vy += wk[5] * walkDir * WALK_V; }
   if (p.moving) {
     p.walk += dt * (p.dash > 0 ? 20 : 15);
     const ph = Math.floor(p.walk / Math.PI);
@@ -1535,7 +1708,9 @@ function updatePlay(dt, inputs) {
     p.hop = Math.max(0, p.hop - dt);
     // anyone near a fire stays worried until it is out
     if (fires.some(t => Math.hypot(tileCx(t) - p.x, tileCy(t) - p.y) < 420)) p.mood = { k: 'panic', t: Math.max(0.4, p.mood && p.mood.k === 'panic' ? p.mood.t : 0) };
+    if (p.fly) { flyStep(p, dt); continue; }
     movePlayer(p, dt);
+    if (K.pads) padCheck(p);
     p.target = findTarget(p);
     if (p.in.aP) interactA(p);
     if (p.in.xP && p.held && p.held.k === 'ing') throwItem(p);
@@ -1544,14 +1719,20 @@ function updatePlay(dt, inputs) {
   updateFlying(dt);
   updatePortals();
   // push players apart
-  if (players.length === 2) {
+  if (players.length === 2 && !players.some(p => p.fly)) {
     const [a, b] = players; const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
     if (d < PR * 2 && d > 0) { const push = (PR * 2 - d) / 2; a.x -= dx / d * push; a.y -= dy / d * push; b.x += dx / d * push; b.y += dy / d * push; collide(a); collide(b); }
   }
 
   // stoves
   for (const row of grid) for (const t of row) {
-    if (t.t === 'S' && t.item) {
+    if (t.t === 'S' && K.camp) {
+      const was = t.fuel; t.fuel = Math.max(0, t.fuel - dt);
+      if (was > 0 && t.fuel <= 0) { float('Fire out! Add a log', tileCx(t), tileCy(t) + 70, '#ffb21f'); snd('poof'); }
+      if (t.fuel <= 0 && Math.random() < dt * 1.5) emit(tileCx(t), tileCy(t) - 10, 1, SMOKE);
+      if (t.fuel > 0 && Math.random() < dt * 5) emit(tileCx(t) + (Math.random() - 0.5) * 50, tileCy(t) - 6, 1, EMBER);
+    }
+    if (t.t === 'S' && t.item && (!K.camp || t.fuel > 0)) {
       const v = t.item;
       if (v.k === 'pot') {
         if (v.st === 'cooking') { const n = potNeed(v); v.cook = Math.min(v.cook + dt, T.SOUP * v.items.length / n); if (v.items.length === n && v.cook >= T.SOUP) { v.st = 'done'; v.over = 0; snd('ding'); } }
@@ -1582,7 +1763,7 @@ function updatePlay(dt, inputs) {
       t.spread += dt;
       if (t.spread >= T.FIRE_SPREAD) {
         t.spread = 0;
-        const ns = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dc, dr]) => tileAt(t.c + dc, t.r + dr)).filter(n => n && n.t !== '.' && n.fire <= 0);
+        const ns = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dc, dr]) => tileAt(t.c + dc, t.r + dr)).filter(n => n && n.t !== '.' && n.t !== '~' && n.t !== 'o' && n.fire <= 0);
         if (ns.length) ignite(ns[Math.floor(Math.random() * ns.length)]);
       }
     }
@@ -1599,7 +1780,8 @@ function updatePlay(dt, inputs) {
     if (free && t.belt >= BELT_T) moves.push([t, n, d]);
   }
   for (const [t, n, d] of moves) { if (n.item) continue; n.item = t.item; t.item = null; t.belt = 0; n.belt = 0; n.bfrom = d; }
-  updateShift(dt); updateGust(dt);
+  updateShift(dt); updateGust(dt); updateWalks(dt); updateDark(dt); updateBandit(dt);
+  for (const k in padBoing) padBoing[k] = Math.max(0, padBoing[k] - dt);
   const burning = grid.some(row => row.some(t => t.fire > 0));
   if (burning) { alarmT -= dt; if (alarmT <= 0) { alarmT = 1.1; snd('alarm'); } } else alarmT = 0;
   serveFlash = Math.max(0, serveFlash - dt);
@@ -1689,14 +1871,14 @@ function openSelect() {
   state = 'select'; selIdx = kIdx; selT = 0; snd('pick');
 }
 // the map snakes (the middle row runs right-to-left), so move by where kitchens sit ON SCREEN, not by list order
-const mapCell = i => { const g = Math.floor(i / 5), j = i % 5; return [g, g % 2 ? 4 - j : j]; };
-const mapIdx = (g, c) => g * 5 + (g % 2 ? 4 - c : c);
+// each map row lists its kitchens left to right as drawn
+const MAP_ROWS = [[0, 1, 2, 3, 4], [9, 8, 7, 6, 5], [10, 11, 12, 13, 14], [19, 18, 17, 16, 15], [20], [21, 22, 23, 24, 25]];
+const mapCell = i => { const g = MAP_ROWS.findIndex(row => row.includes(i)); return [g, MAP_ROWS[g].indexOf(i)]; };
 function mapStep(i, dx, dy) {
-  const rows = Math.ceil(KITCHENS.length / 5);
-  let [g, c] = mapCell(i);
-  g = Math.max(0, Math.min(rows - 1, g + dy)); c = Math.max(0, Math.min(4, c + dx));
-  const ni = mapIdx(g, c);
-  return ni < KITCHENS.length ? ni : i;
+  const [g, c] = mapCell(i);
+  if (dx) { const ni = MAP_ROWS[g][c + dx]; return ni === undefined ? i : ni; }
+  const row = MAP_ROWS[g + dy];
+  return row ? row[Math.min(c, row.length - 1)] : i;
 }
 function updateSelect(inputs, dt) {
   selT += dt;
@@ -1943,6 +2125,15 @@ function drawIngRaw(type, st, x, y, s = 1) {
     ctx.save(); ctx.rotate(-0.55);
     for (let i = -5; i <= 5; i++) rr(i * 2.7 - 1.35, -25 + Math.abs(i) * 0.7, 2.7, 50 - Math.abs(i) * 1.4, 1.35, i % 2 ? '#f2cf72' : '#e0b04c');
     rr(-17, -5, 34, 9, 3, '#c8402f'); ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(-15, -4, 30, 2);
+    ctx.restore();
+  } else if (type === 'log') {
+    // a short split log: bark, a pale cut end with rings
+    ctx.save(); ctx.rotate(-0.35);
+    rr(-25, -11, 46, 22, 9, '#6e4320'); rr(-25, -11, 46, 8, 6, '#8a5a2e');
+    ctx.strokeStyle = 'rgba(40,22,8,.45)'; ctx.lineWidth = 1.6;
+    for (const yy of [-4, 2, 7]) { ctx.beginPath(); ctx.moveTo(-21, yy); ctx.lineTo(14, yy + 1); ctx.stroke(); }
+    ell(21, 0, 8, 11, '#e2bd86'); ctx.strokeStyle = '#a87a48'; ctx.lineWidth = 1.4;
+    for (const rad of [3, 6]) { ctx.beginPath(); ctx.ellipse(21, 0, rad * 0.75, rad, 0, 0, 7); ctx.stroke(); }
     ctx.restore();
   } else if (type === 'tortilla') {
     circ(0, 2, 24, '#d9b56e'); circ(0, 0, 23, '#ecd39a');
@@ -2207,8 +2398,8 @@ function portalAt(c, r) {
 }
 
 // ---------- scenery: the room around the kitchen ----------
-const regionOf = i => Math.min(2, Math.floor(i / 5));
-const FLOOR_STYLE = ['check', 'diamond', 'octo', 'hex', 'diamond', 'octo', 'plank', 'hex', 'plank', 'diamond', 'plank', 'hex', 'diamond', 'octo', 'check', 'plank', 'check', 'diamond', 'hex', 'octo', 'plank'];
+const regionOf = i => KITCHENS[i] && KITCHENS[i].scene != null ? KITCHENS[i].scene : Math.min(2, Math.floor(i / 5));
+const FLOOR_STYLE = ['check', 'diamond', 'octo', 'hex', 'diamond', 'octo', 'plank', 'hex', 'plank', 'diamond', 'plank', 'hex', 'diamond', 'octo', 'check', 'plank', 'check', 'diamond', 'hex', 'octo', 'plank', 'hex', 'plank', 'diamond', 'plank', 'plank'];
 const WIN_FRAME = ['#6e4a33', '#e9eff2', '#5b3b24'];
 function cglow(c, x, y, r, rgb, a) {
   const g = c.createRadialGradient(x, y, 0, x, y, r);
@@ -2618,6 +2809,13 @@ function renderStatic() {
     c.fillStyle = bgr; c.beginPath(); c.moveTo(bx, FY); c.lineTo(bx + bw, FY); c.lineTo(bx + bw + 260, FY + 620); c.lineTo(bx + 260, FY + 620); c.closePath(); c.fill();
   }
   c.restore();
+  // moving walkways: a dark rubber belt between two steel rails
+  for (const w of K.walks || []) for (let r = w[1]; r <= w[3]; r++) for (let col = w[0]; col <= w[2]; col++) if (isFloor(r, col)) {
+    const x = GX + col * TS, y = GY + r * TS, hz = w[4] !== 0;
+    c.fillStyle = '#3a424d'; if (hz) c.fillRect(x, y + 12, TS, TS - 24); else c.fillRect(x + 12, y, TS - 24, TS);
+    c.fillStyle = '#b9c2cc'; if (hz) { c.fillRect(x, y + 6, TS, 7); c.fillRect(x, y + TS - 13, TS, 7); } else { c.fillRect(x + 6, y, 7, TS); c.fillRect(x + TS - 13, y, 7, TS); }
+    c.fillStyle = 'rgba(255,255,255,.35)'; if (hz) { c.fillRect(x, y + 6, TS, 2); c.fillRect(x, y + TS - 13, TS, 2); } else { c.fillRect(x + 6, y, 2, TS); c.fillRect(x + TS - 13, y, 2, TS); }
+  }
   // ice patches
   for (let r = 0; r < ROWS; r++) for (let col = 0; col < COLS; col++) if (onIce(col, r)) {
     const x = GX + col * TS, y = GY + r * TS;
@@ -2668,13 +2866,33 @@ function renderStatic() {
 }
 
 const labelOf = (t, r, col) => t === 'h' ? 'GATE ' + gateNum(LAYOUT, col, r) : LABEL[t];
-const LABEL = { N: 'FLOUR', I: 'EGGS', Y: 'MILK', J: 'COCOA', m: 'MALLOWS', g: 'NOODLES', Z: 'MIXER', T: 'TOMATO', L: 'LETTUCE', B: 'BUNS', M: 'MEAT', O: 'ONION', H: 'CHEESE', U: 'MUSHROOM', P: 'POTATO', G: 'DOUGH', F: 'FISH', A: 'TORTILLA', V: 'OVEN', D: 'TRASH', R: 'RETURN', Q: 'PLATES', u: 'CUPS', K: 'SINK', W: 'SERVE' };
+const LABEL = { N: 'FLOUR', I: 'EGGS', Y: 'MILK', J: 'COCOA', m: 'MALLOWS', g: 'NOODLES', l: 'LOGS', Z: 'MIXER', T: 'TOMATO', L: 'LETTUCE', B: 'BUNS', M: 'MEAT', O: 'ONION', H: 'CHEESE', U: 'MUSHROOM', P: 'POTATO', G: 'DOUGH', F: 'FISH', A: 'TORTILLA', V: 'OVEN', D: 'TRASH', R: 'RETURN', Q: 'PLATES', u: 'CUPS', K: 'SINK', W: 'SERVE' };
+function drawChasm(c, x, y, r, col) {
+  // a deep canyon: sunlit rock on the near walls, a thin river far below
+  const L = LAYOUT[r], open = cc => cc >= 0 && cc < COLS && L[cc] !== '~', lf = open(col - 1), rt = open(col + 1);
+  const g = c.createLinearGradient(x, 0, x + TS, 0);
+  if (lf && !rt) { g.addColorStop(0, '#a8744a'); g.addColorStop(0.45, '#5a3720'); g.addColorStop(1, '#1d120b'); }
+  else if (rt && !lf) { g.addColorStop(0, '#1d120b'); g.addColorStop(0.55, '#5a3720'); g.addColorStop(1, '#a8744a'); }
+  else { g.addColorStop(0, '#5a3720'); g.addColorStop(0.5, '#1d120b'); g.addColorStop(1, '#5a3720'); }
+  c.fillStyle = g; c.fillRect(x, y, TS, TS);
+  c.strokeStyle = 'rgba(30,15,5,.35)'; c.lineWidth = 2;
+  for (let k = 0; k < 4; k++) { const sy = y + 14 + k * 24 + srnd() * 8; c.beginPath(); c.moveTo(x, sy); c.lineTo(x + TS, sy + (lf ? 10 : -10)); c.stroke(); }
+  const rx = lf && !rt ? x + TS - 11 : rt && !lf ? x : x + TS / 2 - 6;
+  c.fillStyle = '#2f6f9e'; c.fillRect(rx, y, lf && rt ? 12 : 11, TS);
+  c.fillStyle = 'rgba(200,235,255,.55)'; for (let k = 0; k < 3; k++) c.fillRect(rx + 2 + srnd() * 5, y + srnd() * TS, 2, 10 + srnd() * 12);
+  // rocky lip along the floor edge
+  c.fillStyle = '#d0a26e';
+  if (lf) { c.beginPath(); c.moveTo(x, y); for (let k = 0; k <= 8; k++) c.lineTo(x + 6 + (k % 2) * 9 + srnd() * 4, y + k * TS / 8); c.lineTo(x, y + TS); c.fill(); }
+  if (rt) { c.beginPath(); c.moveTo(x + TS, y); for (let k = 0; k <= 8; k++) c.lineTo(x + TS - 6 - (k % 2) * 9 - srnd() * 4, y + k * TS / 8); c.lineTo(x + TS, y + TS); c.fill(); }
+  if (r > 0 && LAYOUT[r - 1][col] !== '~') { const sg = c.createLinearGradient(0, y, 0, y + 40); sg.addColorStop(0, 'rgba(0,0,0,.55)'); sg.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = sg; c.fillRect(x, y, TS, 40); }
+}
 function drawCounter(c, t, x, y, r, col) {
+  if (t === '~') { drawChasm(c, x, y, r, col); return; }
   const face = isFloor(r + 1, col), FH = face ? 22 : 0, th = TS - FH;
   const cx = x + TS / 2, dcy = y + 42;
   // worktop
   let [a, b] = K.wood || [['#dfa86c', '#c58a50'], ['#e2b47e', '#c4925e'], ['#c48a55', '#9c6539']][regionOf(kIdx)], wood = true;
-  if (t === 'S') { a = '#6f777f'; b = '#4c535a'; wood = false; }
+  if (t === 'S') { a = K.camp ? '#7d6b55' : '#6f777f'; b = K.camp ? '#5a4a3a' : '#4c535a'; wood = false; }
   if (t === 'K') { a = '#a7b3bc'; b = '#808d96'; wood = false; }
   if (t === 'W') { a = '#f5c95c'; b = '#d9a634'; wood = false; }
   if (t === 'R') { a = '#66707a'; b = '#4a535b'; wood = false; }
@@ -2870,6 +3088,7 @@ function drawFloorLight() {
   for (const row of grid) for (const t of row) {
     const cx = tileCx(t), cy = tileCy(t);
     if (t.fire > 0) glow(cx, cy + 40, 300, '255,120,40', 0.2 + Math.sin(clock * 11 + t.c) * 0.04 + Math.sin(clock * 23) * 0.03);
+    else if (K.camp && t.t === 'S' && t.fuel > 0) glow(cx, cy + 60, 160, '255,140,60', 0.13 + Math.sin(clock * 7 + t.c) * 0.03);
     else if ((t.t === 'S' || t.t === 'V') && t.item && t.item.st === 'cooking') glow(cx, cy + 60, 120, '255,140,60', 0.1 + Math.sin(clock * 5 + t.c) * 0.02);
   }
   ctx.globalCompositeOperation = 'source-over';
@@ -2888,13 +3107,15 @@ function drawTiles() {
     if (t.t === '.') continue;
     const cx = tileCx(t), cy = tileCy(t) - 8;
     if (t.t === 'S' || t.t === 'V') {
-      const v = t.item, hot = t.fire > 0 || (v && (v.st === 'cooking' || v.st === 'done' || v.st === 'burnt'));
+      const v = t.item, camp = K.camp && t.t === 'S', hot = t.fire > 0 || (camp ? t.fuel > 0 : v && (v.st === 'cooking' || v.st === 'done' || v.st === 'burnt'));
+      if (camp) drawCampfire(t, cx, cy);
       if (hot) {
         ctx.globalCompositeOperation = 'lighter';
         glow(cx, cy, 62, '255,90,30', 0.45 + Math.sin(clock * 6 + t.c) * 0.1);
         ctx.globalCompositeOperation = 'source-over';
-        ctx.strokeStyle = 'rgba(255,120,50,.95)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(cx, cy, 31, 0, Math.PI * 2); ctx.stroke();
+        if (!camp) { ctx.strokeStyle = 'rgba(255,120,50,.95)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(cx, cy, 31, 0, Math.PI * 2); ctx.stroke(); }
       }
+      if (camp) overlay.push(() => drawFuel(t, cx, cy));
     }
     if (CRATE[t.t]) if (!t.item) { const ty = CRATE[t.t]; ell(cx, cy + 14, 30, 9, 'rgba(0,0,0,.28)'); drawIng(ty, 'raw', cx - 15, cy - 9, 0.66); drawIng(ty, 'raw', cx + 15, cy - 9, 0.66); drawIng(ty, 'raw', cx, cy + 3, 0.86); }
     if (t.t === 'Q') {
@@ -2902,6 +3123,7 @@ function drawTiles() {
       if (t.clean > 1) badge('x' + t.clean, cx + 34, cy - 30);
       if (!t.clean && !t.item) txtO('empty', cx, cy, 20, '#ffd23f');
     }
+    if (t.t === 'o') drawBurrow(t, cx, cy);
     if (t.t === 'u' && !t.item) { drawMug(cx - 16, cy - 8, 0.62, false, false); drawMug(cx + 16, cy - 8, 0.62, false, false); drawMug(cx, cy + 8, 0.7, false, false); }
     if (t.t === 'R' && t.dirty > 0) drawDirty(t.dirty, cx, cy, 0.9);
     const by = t.r === 0 ? cy + 50 : cy - 56;
@@ -2949,6 +3171,116 @@ function drawTiles() {
   }
 }
 
+function drawCampfire(t, cx, cy) {
+  const f = Math.max(0, t.fuel) / CAMP_FUEL;
+  for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2; ell(cx + Math.cos(a) * 37, cy + 6 + Math.sin(a) * 30, 11, 9, k % 2 ? '#8f887e' : '#aaa398'); ell(cx + Math.cos(a) * 37 - 2, cy + 3 + Math.sin(a) * 30, 5, 3, 'rgba(255,255,255,.25)'); }
+  ell(cx, cy + 6, 29, 22, '#2a211b');
+  ctx.save(); ctx.translate(cx, cy + 10);
+  for (const a of [-0.55, 0.55]) { ctx.save(); ctx.rotate(a); rr(-27, -6, 54, 12, 6, f > 0 ? '#6e4320' : '#3e322a'); ell(26, 0, 4, 6, f > 0 ? '#e2bd86' : '#6a5a4a'); ctx.restore(); }
+  ctx.restore();
+  if (f <= 0) { for (let k = 0; k < 5; k++) circ(cx - 14 + k * 7, cy + 12 + (k % 2) * 4, 2.5, 'rgba(255,90,40,' + (0.35 + 0.3 * Math.sin(clock * 3 + k)) + ')'); return; }
+  // flames lick up round the pot, taller when the fire is well fed
+  const hgt = 22 + 34 * Math.min(1, f * 1.4);
+  for (let k = 0; k < 9; k++) {
+    const fx = cx - 46 + k * 11.5, wob = Math.sin(clock * 14 + k * 1.7), hh = hgt * (0.7 + 0.3 * Math.abs(Math.sin(clock * 9 + k))) * (k === 0 || k === 8 ? 0.7 : 1);
+    for (const [col2, sc] of [['#ff7a1a', 1], ['#ffd23f', 0.6]]) {
+      ctx.fillStyle = col2; ctx.beginPath(); ctx.moveTo(fx - 7 * sc, cy + 14);
+      ctx.quadraticCurveTo(fx - 8 * sc + wob * 3, cy + 14 - hh * sc * 0.6, fx + wob * 4, cy + 14 - hh * sc);
+      ctx.quadraticCurveTo(fx + 8 * sc + wob * 3, cy + 14 - hh * sc * 0.6, fx + 7 * sc, cy + 14); ctx.fill();
+    }
+  }
+}
+function drawFuel(t, cx, cy) {
+  const f = Math.max(0, t.fuel) / CAMP_FUEL, y = t.r === 0 ? cy + 52 : cy - 52, low = f < 0.3;
+  if (t.item && (t.item.st === 'cooking' || t.item.st === 'done')) return drawFuelPip(t, cx, cy, f, low);
+  rr(cx - 34, y - 7, 68, 14, 7, 'rgba(23,32,44,.85)');
+  if (f > 0) rr(cx - 32, y - 5, 64 * f, 10, 5, low ? (Math.sin(clock * 12) > 0 ? '#ff5a3c' : '#ffb21f') : '#ff9a2e');
+  if (f <= 0) { txtO('Add a log!', cx, y + (t.r === 0 ? 24 : -24), 18, '#ffd23f'); drawIng('log', 'raw', cx + 50, y, 0.5); }
+}
+// while something cooks the vessel bar sits there, so the fuel shows as a small flame badge at the side
+function drawFuelPip(t, cx, cy, f, low) {
+  const x = cx + 40, y = cy - 30;
+  circ(x, y, 15, '#17202c'); circ(x, y, 12.5, low ? (Math.sin(clock * 12) > 0 ? '#ff5a3c' : '#ffb21f') : '#ff9a2e');
+  ctx.fillStyle = '#17202c'; ctx.beginPath(); ctx.moveTo(x, y + 8); ctx.arc(x, y, 8, Math.PI / 2, Math.PI / 2 + Math.PI * 2 * (1 - f)); ctx.closePath(); ctx.fill();
+  if (low) drawIng('log', 'raw', x + 24, y - 2, 0.42);
+}
+function drawBurrow(t, cx, cy) {
+  ell(cx, cy + 8, 34, 31, '#5a4330'); ell(cx, cy + 10, 27, 25, '#120c08');
+  ell(cx - 10, cy + 30, 9, 4, '#7a5d40'); ell(cx + 12, cy + 32, 8, 4, '#7a5d40');
+  // eyes peek out just before the raccoon comes
+  if (K.bandit && !coon && coonT < 2.5 && state === 'play' && Math.sin(clock * 5) > -0.85) { circ(cx - 8, cy + 6, 3.6, '#ffe9a0'); circ(cx + 8, cy + 6, 3.6, '#ffe9a0'); circ(cx - 8, cy + 6, 1.6, '#1b1c20'); circ(cx + 8, cy + 6, 1.6, '#1b1c20'); }
+}
+function drawWalks() {
+  for (const w of K.walks || []) {
+    const ang = Math.atan2(w[5] * walkDir, w[4] * walkDir), sh = (clock * WALK_V * 0.5) % 50;
+    for (let r = w[1]; r <= w[3]; r++) for (let c = w[0]; c <= w[2]; c++) {
+      if (!isFloor(r, c)) continue;
+      const x = GX + c * TS + TS / 2, y = GY + r * TS + TS / 2;
+      ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.beginPath(); ctx.rect(-TS / 2, -TS / 2 + 14, TS, TS - 28); ctx.clip();
+      ctx.strokeStyle = 'rgba(255,210,63,.55)'; ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.beginPath();
+      for (let k = -2; k < 3; k++) { const xx = k * 50 + sh; ctx.moveTo(xx - 8, -13); ctx.lineTo(xx + 4, 0); ctx.lineTo(xx - 8, 13); }
+      ctx.stroke(); ctx.restore();
+    }
+  }
+}
+function drawPads() {
+  for (const q of K.pads || []) for (const [c, r, oc] of [[q[0], q[1], q[2]], [q[2], q[3], q[0]]]) {
+    const x = GX + c * TS + TS / 2, y = GY + r * TS + TS / 2 + 4, b = (padBoing[c + ',' + r] || 0) / 0.4, dir = Math.sign(oc - c) || 1;
+    ell(x, y + 8, 43, 28, 'rgba(0,0,0,.25)');
+    ell(x, y + 4, 42, 27, '#8a2a24'); ell(x, y, 42, 27, '#e5484d');
+    ctx.save(); ctx.translate(x, y); ctx.scale(1, 0.64);
+    for (let k = 0; k < 12; k++) { ctx.fillStyle = k % 2 ? '#f6f1e7' : '#e5484d'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, 36, k * Math.PI / 6, (k + 1) * Math.PI / 6); ctx.fill(); }
+    ctx.restore();
+    ell(x, y + b * 5, 25, 16 - b * 4, '#2b3036'); ell(x, y - 2 + b * 5, 21, 12 - b * 3, '#3d454e');
+    ctx.globalCompositeOperation = 'lighter'; glow(x, y, 60, '255,120,100', 0.18 + 0.1 * Math.sin(clock * 5 + c)); ctx.globalCompositeOperation = 'source-over';
+    const ax = x + dir * (12 + Math.sin(clock * 6) * 3);
+    ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.moveTo(ax + dir * 12, y - 2); ctx.lineTo(ax - dir * 6, y - 12); ctx.lineTo(ax - dir * 6, y + 8); ctx.closePath(); ctx.fill();
+  }
+}
+function drawCoon() {
+  if (!coon) return;
+  const c = coon, moving = c.st !== 'grab', ph = clock * (c.st === 'flee' ? 26 : 18), bob = moving ? Math.abs(Math.sin(ph)) * 4 : Math.abs(Math.sin(clock * 22)) * 2;
+  const x = c.x, y = c.y + 6 - bob;
+  ell(x, c.y + 32, 32, 9, 'rgba(0,0,0,.25)');
+  ctx.save(); ctx.translate(x, y); ctx.scale(c.face, 1);
+  // striped tail, swishing
+  ctx.save(); ctx.translate(-24, 6); ctx.rotate(-0.45 + Math.sin(clock * 7) * 0.25);
+  for (let k = 4; k >= 0; k--) ell(-k * 9, -k * 3, 11 - k * 0.7, 9 - k * 0.5, k % 2 ? '#34363d' : '#a3a6ae');
+  ctx.restore();
+  const st = moving ? Math.sin(ph) * 6 : 0;
+  rr(-18 + st, 12, 10, 16, 5, '#34363d'); rr(10 - st, 12, 10, 16, 5, '#34363d');
+  ell(0, 4, 30, 21, '#8e919a'); ell(4, 11, 18, 10, '#cdd0d6');
+  ctx.translate(24, -12);
+  ell(-9, -17, 7, 9, '#6f727b'); ell(9, -18, 7, 9, '#6f727b'); ell(-9, -16, 3.5, 5, '#e7c9cf'); ell(9, -17, 3.5, 5, '#e7c9cf');
+  ell(0, 0, 20, 17, '#aeb1b9');
+  ctx.fillStyle = '#25262b'; ctx.beginPath(); ctx.ellipse(1, -2, 19, 7.5, 0, 0, 7); ctx.fill();
+  circ(-6, -2, 4.4, '#fff'); circ(8, -2, 4.4, '#fff'); circ(-5, -2, 2.3, '#111'); circ(9, -2, 2.3, '#111');
+  ell(9, 8, 11, 7, '#eceef1'); circ(19, 6, 3.6, '#1b1c20');
+  if (c.st === 'flee') { ctx.strokeStyle = '#1b1c20'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(8, 12, 4, 0, Math.PI); ctx.stroke(); }
+  ctx.restore();
+  if (c.held) drawItem(c.held, x + c.face * 10, y - 52, 0.72);
+  else if (c.st === 'grab') txtO('!', x, y - 56, 30, '#ffd23f');
+}
+function drawDark() {
+  if (darkA < 0.01) return;
+  if (!darkCv) { darkCv = document.createElement('canvas'); darkCv.width = W; darkCv.height = H; }
+  const dc = darkCv.getContext('2d');
+  dc.globalCompositeOperation = 'source-over'; dc.clearRect(0, 0, W, H);
+  dc.fillStyle = 'rgba(5,7,20,' + (0.88 * darkA).toFixed(3) + ')'; dc.fillRect(0, 0, W, H);
+  dc.globalCompositeOperation = 'destination-out';
+  const hole = (x, y, r, a) => { const g = dc.createRadialGradient(x, y, r * 0.3, x, y, r); g.addColorStop(0, 'rgba(0,0,0,' + a + ')'); g.addColorStop(1, 'rgba(0,0,0,0)'); dc.fillStyle = g; dc.beginPath(); dc.arc(x, y, r, 0, 7); dc.fill(); };
+  for (const p of players) hole(p.x, p.y - 20 - flyZ(p), 235 + Math.sin(clock * 9 + p.i * 2) * 7, 1);
+  for (const row of grid) for (const t of row) {
+    if (t.fire > 0) hole(tileCx(t), tileCy(t), 200, 1);
+    else if ((t.t === 'S' || t.t === 'V') && t.item && (t.item.st === 'cooking' || t.item.st === 'done')) hole(tileCx(t), tileCy(t), 125, 0.85);
+    else if (t.t === 'W') hole(tileCx(t), tileCy(t) - 10, 115, 0.75);
+  }
+  dc.globalCompositeOperation = 'source-over';
+  ctx.drawImage(darkCv, 0, 0);
+  ctx.globalCompositeOperation = 'lighter';
+  for (const p of players) glow(p.x, p.y - 20 - flyZ(p), 230, '255,190,110', 0.16 * darkA);
+  ctx.globalCompositeOperation = 'source-over';
+}
 const PORTCOL = [['#e2ccff', '179,136,255', '#7a52cc'], ['#c4fff4', '79,224,200', '#2a9d8f']];
 function drawPortals() {
   (K.portals || []).forEach(([a, b, c2, d], i) => {
@@ -3800,7 +4132,7 @@ function drawCountdown() {
     ctx.restore(); ctx.globalAlpha = 1;
   }
 }
-const MINICOL = { '.': null, Z: '#e4566b', V: '#8a4f3a', S: '#4c535a', W: '#f5c95c', K: '#808d96', D: '#26313a', R: '#4a535b', X: '#f2dfb6', Q: '#8d5f33', u: '#d24b3c', h: '#b26cff', E: '#e0362c' };
+const MINICOL = { '~': '#2a1b12', o: '#120c08', '.': null, Z: '#e4566b', V: '#8a4f3a', S: '#4c535a', W: '#f5c95c', K: '#808d96', D: '#26313a', R: '#4a535b', X: '#f2dfb6', Q: '#8d5f33', u: '#d24b3c', h: '#b26cff', E: '#e0362c' };
 function drawMiniKitchen(k, x, y, cs) {
   rr(x - 6, y - 6, COLS * cs + 12, ROWS * cs + 12, 8, '#0b1117');
   for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
@@ -3812,10 +4144,12 @@ function drawMiniKitchen(k, x, y, cs) {
   }
   for (const [c, r, kind] of k.vessels) circ(x + c * cs + cs / 2, y + r * cs + cs / 2, cs * 0.36, kind === 'pot' ? '#b4bec7' : kind === 'bowl' ? '#f2f4f6' : '#30363b');
   for (const [c0, r0, c1, r1] of k.ice || []) for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) if (k.layout[r][c] === '.') { ctx.fillStyle = 'rgba(190,228,250,.9)'; ctx.fillRect(x + c * cs, y + r * cs, cs, cs); }
+  for (const w of k.walks || []) for (let r = w[1]; r <= w[3]; r++) for (let c = w[0]; c <= w[2]; c++) if (k.layout[r][c] === '.') { ctx.fillStyle = 'rgba(60,68,80,.75)'; ctx.fillRect(x + c * cs, y + r * cs + cs * 0.2, cs, cs * 0.6); }
+  for (const q of k.pads || []) for (const [c, r] of [[q[0], q[1]], [q[2], q[3]]]) circ(x + c * cs + cs / 2, y + r * cs + cs / 2, cs * 0.42, '#e5484d');
   (k.portals || []).forEach((q, i) => { circ(x + q[0] * cs + cs / 2, y + q[1] * cs + cs / 2, cs * 0.42, PORTCOL[i % 2][2]); circ(x + q[2] * cs + cs / 2, y + q[3] * cs + cs / 2, cs * 0.42, PORTCOL[i % 2][2]); });
 }
-const mapPos = i => { const g = Math.floor(i / 5), j = i % 5; return [g % 2 ? 1590 - j * 315 : 330 + j * 315, 198 + g * 90]; };
-const kTags = k => [k.sky && 'Balloon', k.horde && 'Horde', k.shifts && 'Shifts', k.ice && 'Ice', k.portals && 'Portals', k.layout.some(r => /[<>^v]/.test(r)) && 'Belt'].filter(Boolean);
+const mapPos = i => { const [g, c] = mapCell(i); return [330 + c * 315, 187 + g * 78]; };
+const kTags = k => [k.walks && 'Walkways', k.bandit && 'Raccoon', k.dark && 'Lights out', k.pads && 'Bounce', k.camp && 'Campfires', k.sky && 'Balloon', k.horde && 'Horde', k.shifts && 'Shifts', k.ice && 'Ice', k.portals && 'Portals', k.layout.some(r => /[<>^v]/.test(r)) && 'Belt'].filter(Boolean);
 function drawSelect() {
   ctx.fillStyle = 'rgba(10,15,22,.62)'; ctx.fillRect(0, 0, W, H);
   drawFloaters();
@@ -3823,16 +4157,17 @@ function drawSelect() {
   titleText('Pick a kitchen', 960, 108, 64);
   // the map: three regions, a winding path, one stop per kitchen
   REGIONS.forEach((g, gi) => {
-    const y = 154 + gi * 90;
-    rr(196, y, 1528, 92, 20, g.edge); rr(196, y, 1528, 86, 20, g.band);
-    ctx.save(); ctx.beginPath(); ctx.roundRect(196, y, 1528, 86, 20); ctx.clip();
+    const y = 150 + gi * 78;
+    rr(196, y, 1528, 80, 20, g.edge); rr(196, y, 1528, 74, 20, g.band);
+    ctx.save(); ctx.beginPath(); ctx.roundRect(196, y, 1528, 74, 20); ctx.clip();
+    if (gi === 5) for (let k = 0; k < 12; k++) { const tx = 236 + k * 132, ty = y + 76, tent = k % 3 === 1; ctx.fillStyle = tent ? 'rgba(210,120,60,.28)' : 'rgba(70,120,70,.26)'; ctx.beginPath(); ctx.moveTo(tx - (tent ? 28 : 18), ty); ctx.lineTo(tx, ty - (tent ? 34 : 50)); ctx.lineTo(tx + (tent ? 28 : 18), ty); ctx.fill(); }
     if (gi === 4) { for (let k = 0; k < 7; k++) cloud(230 + k * 225 + Math.sin(clock * 0.5 + k) * 12, y + 34 + (k % 2) * 26, 1, 0.8); for (let k = 0; k < 4; k++) { const bx = 1000 + k * 190, by = y + 40 + Math.sin(clock * 1.2 + k) * 5; circ(bx, by - 8, 18, ['#e5484d', '#ffc93d', '#2aa3b4', '#c4607f'][k]); rr(bx - 6, by + 14, 12, 9, 2, '#8a5a2e'); ctx.strokeStyle = 'rgba(90,60,30,.6)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(bx - 12, by + 4); ctx.lineTo(bx - 6, by + 14); ctx.moveTo(bx + 12, by + 4); ctx.lineTo(bx + 6, by + 14); ctx.stroke(); } }
     if (gi === 3) for (let k = 0; k < 46; k++) { ctx.save(); ctx.translate(210 + (k * 397) % 1500, y + 10 + (k * 53) % 84); ctx.rotate(k * 1.3); rr(-7, -2.5, 14, 5, 2.5, ['rgba(230,90,130,.3)', 'rgba(90,170,220,.3)', 'rgba(240,190,50,.35)'][k % 3]); ctx.restore(); }
-    if (gi === 0) for (let k = 0; k < 9; k++) { const hx = 260 + k * 175, hy = y + 92; rr(hx - 18, hy - 22, 36, 26, 3, 'rgba(120,150,90,.25)'); ctx.fillStyle = 'rgba(120,150,90,.25)'; ctx.beginPath(); ctx.moveTo(hx - 22, hy - 22); ctx.lineTo(hx, hy - 40); ctx.lineTo(hx + 22, hy - 22); ctx.fill(); }
+    if (gi === 0) for (let k = 0; k < 9; k++) { const hx = 260 + k * 175, hy = y + 78; rr(hx - 18, hy - 22, 36, 26, 3, 'rgba(120,150,90,.25)'); ctx.fillStyle = 'rgba(120,150,90,.25)'; ctx.beginPath(); ctx.moveTo(hx - 22, hy - 22); ctx.lineTo(hx, hy - 40); ctx.lineTo(hx + 22, hy - 22); ctx.fill(); }
     if (gi === 1) { ctx.strokeStyle = 'rgba(70,130,170,.25)'; ctx.lineWidth = 3; for (let k = 0; k < 3; k++) { ctx.beginPath(); for (let x = 196; x <= 1724; x += 10) ctx.lineTo(x, y + 30 + k * 30 + Math.sin(x / 40 + clock * 1.5 + k) * 5); ctx.stroke(); } }
-    if (gi === 2) for (let k = 0; k < 8; k++) { const mx = 250 + k * 205, my = y + 100; ctx.fillStyle = 'rgba(130,150,170,.22)'; ctx.beginPath(); ctx.moveTo(mx - 90, my); ctx.lineTo(mx, my - 80); ctx.lineTo(mx + 90, my); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.beginPath(); ctx.moveTo(mx - 22, my - 56); ctx.lineTo(mx, my - 80); ctx.lineTo(mx + 22, my - 56); ctx.fill(); }
+    if (gi === 2) for (let k = 0; k < 8; k++) { const mx = 250 + k * 205, my = y + 86; ctx.fillStyle = 'rgba(130,150,170,.22)'; ctx.beginPath(); ctx.moveTo(mx - 90, my); ctx.lineTo(mx, my - 80); ctx.lineTo(mx + 90, my); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.beginPath(); ctx.moveTo(mx - 22, my - 56); ctx.lineTo(mx, my - 80); ctx.lineTo(mx + 22, my - 56); ctx.fill(); }
     ctx.restore();
-    txt(g.name.toUpperCase(), gi % 2 ? 1700 : 220, y + 13, 15, 'rgba(42,57,76,.55)', gi % 2 ? 'right' : 'left', 800);
+    const rgt = gi % 2 && gi !== 5; txt(g.name.toUpperCase(), rgt ? 1700 : 220, y + 13, 15, 'rgba(42,57,76,.55)', rgt ? 'right' : 'left', 800);
   });
   ctx.strokeStyle = 'rgba(90,70,40,.45)'; ctx.lineWidth = 7; ctx.setLineDash([4, 14]); ctx.lineCap = 'round';
   ctx.beginPath(); KITCHENS.forEach((k, i) => { const [x, y] = mapPos(i); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.stroke();
@@ -3841,14 +4176,14 @@ function drawSelect() {
     const [x, y0] = mapPos(i), sel = i === selIdx, open = unlocked(i), pr = prog(k.id);
     const y = y0 - (sel ? 6 + Math.sin(clock * 4) * 4 : 0);
     if (sel) { ctx.globalCompositeOperation = 'lighter'; glow(x, y, 80, '255,160,80', 0.5); ctx.globalCompositeOperation = 'source-over'; }
-    circ(x, y + 5, 33, 'rgba(0,0,0,.25)');
-    circ(x, y, 33, sel ? '#ff8a4d' : open ? '#2a394c' : '#9aa3ab');
-    circ(x, y, 27, sel ? '#30425a' : open ? k.wall[0] : '#c3c9ce');
-    if (open) txt(String(i + 1), x, y + 1, 28, '#fff');
+    circ(x, y + 5, 29, 'rgba(0,0,0,.25)');
+    circ(x, y, 29, sel ? '#ff8a4d' : open ? '#2a394c' : '#9aa3ab');
+    circ(x, y, 24, sel ? '#30425a' : open ? k.wall[0] : '#c3c9ce');
+    if (open) txt(String(i + 1), x, y + 1, 25, '#fff');
     else { rr(x - 11, y - 3, 22, 17, 4, '#5f6870'); ctx.strokeStyle = '#5f6870'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(x, y - 4, 7, Math.PI, 0); ctx.stroke(); }
-    for (let s2 = 0; s2 < 3; s2++) drawStar(x + (s2 - 1) * 22, y + 46, 9, s2 < pr.stars);
+    for (let s2 = 0; s2 < 3; s2++) drawStar(x + (s2 - 1) * 19, y + 39, 8, s2 < pr.stars);
     const tags = kTags(k);
-    if (tags.length) { const tw = tags[0].length * 9 + 18; rr(x + 20, y - 44, tw, 22, 11, '#ffd23f'); txt(tags[0], x + 20 + tw / 2, y - 33, 13, '#17202c'); }
+    if (tags.length) { const tw = tags[0].length * 9 + 18; rr(x + 18, y - 40, tw, 22, 11, '#ffd23f'); txt(tags[0], x + 18 + tw / 2, y - 29, 13, '#17202c'); }
   });
   // details of the chosen kitchen
   const k = KITCHENS[selIdx], open = unlocked(selIdx);
@@ -4041,10 +4376,17 @@ function render() {
   drawWindowLive();
   drawTiles();
   drawPortals();
+  drawWalks(); drawPads();
   if (K.horde && state !== 'title' && state !== 'select' && state !== 'settings') drawGateGrumbles();
   drawParts(0);
   for (const f of floorItems) { ell(f.x, f.y + 14, 26, 9, 'rgba(0,0,0,.22)'); drawItem(f.it, f.x, f.y, 0.8); }
-  [...players].sort((a, b) => a.y - b.y).forEach(drawPlayer);
+  drawCoon();
+  [...players].sort((a, b) => a.y - b.y).forEach(p => {
+    const z = flyZ(p);
+    if (z <= 0) return drawPlayer(p);
+    ell(p.x, p.y + 32, 30 * (1 - z / 400), 9, 'rgba(0,0,0,.22)');
+    ctx.save(); ctx.translate(0, -z); drawPlayer(p); ctx.restore();
+  });
   for (const f of flying) {
     const arc = Math.sin(Math.min(1, f.dist / THROW_RANGE) * Math.PI) * 26;
     ell(f.x, f.y + 22, 22, 8, 'rgba(0,0,0,.2)');
@@ -4056,6 +4398,7 @@ function render() {
     const sp = 6 + (i % 5) * 3, mx = GX + ((i * 389 + clock * sp) % (COLS * TS)), my = GY + 40 + ((i * 233 + Math.sin(clock * 0.4 + i) * 30 + clock * (2 + i % 3)) % (ROWS * TS - 80));
     circ(mx, my, 1.6 + (i % 3) * 0.7, 'rgba(255,248,225,' + (0.18 + 0.14 * Math.sin(clock * 0.9 + i * 1.7)) + ')');
   }
+  drawDark();
   overlay.forEach(f => f());
   if (state === 'play' || state === 'pause' || state === 'end') ctx.drawImage(vig, 0, 0);
   if (state === 'play' || state === 'pause') drawShiftWarn();
@@ -4077,7 +4420,7 @@ function render() {
 let last = performance.now();
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
-  update(dt);
+  if (!window.__freeze) update(dt);
   render();
   requestAnimationFrame(frame);
 }
@@ -4095,7 +4438,7 @@ window.__game = {
   get kitchen() { return kIdx; }, get countT() { return countT; }, get streak() { return streak; }, get shiftIdx() { return shiftIdx; }, set shiftIdx(v) { shiftIdx = v; }, get shiftWarn() { return shiftWarn; }, get layout() { return LAYOUT; }, set streak(v) { streak = v; }, get flying() { return flying; }, get floorItems() { return floorItems; }, setKitchen(i) { kIdx = i; newLevel(); }, get K() { return K; }, get shuffle() { return shuffle; }, set shuffle(v) { shuffle = v; }, shuffleKitchen: k => shuffleKitchen(k), portalOk: (k, c, r) => portalOk(k, c, r), checkKitchen: k => checkKitchen(k), get notice() { return notice; }, get floats() { return floats; }, float: (...a) => float(...a), notify: (...a) => notify(...a), onIce: (c, r) => onIce(c, r), PIES, POTMIX, BOWLS, get gates() { return gates; }, gatesIn, mkCup, DRINK, drawCup, get pending() { return pending; }, get hearts() { return hearts; }, starsEarned: () => starsEarned(), set hearts(v) { hearts = v; }, get waveN() { return waveN; }, get overrun() { return overrun; }, get gateBonus() { return gateBonus; }, get gateBang() { return gateBang; }, drawGrumble, drawEnd, get endT() { return endT; }, set endT(v) { endT = v; }, get pauseQuit() { return pauseQuit; }, bowlAccepts: (a, b) => bowlAccepts(a, b), startGame: () => startGame(), potAccepts: (a, b) => potAccepts(a, b), unlocked: i => unlocked(i), render: () => { render(); drawSelect(); }, KITCHENS, RECIPES, ING, BELT_T,
   get looks() { return looks; }, get progress() { return progress; }, set progress(v) { progress = v; },
   get selIdx() { return selIdx; }, mapStep, mapPos, get newUnlock() { return newUnlock; }, nav,
-  get settings() { return settings; }, get pauseQuit() { return pauseQuit; }, get pauseRow() { return pauseRow; }, bowlAccepts: (a, b) => bowlAccepts(a, b), drawPause, get setRow() { return setRow; }, LOOK_ROWS, drawPlayer, drawTitle, drawSettings, volF, applyLooks, renderStatic, drawWindowLive, get fadeA() { return fadeA; }, get fadeIris() { return fadeIris; }, FLOOR_STYLE, regionOf, makeCode, readCode, useCode, rumbleLog, rumble, snd, get gustT() { return gustT; }, get gustDir() { return gustDir; }, gustAmp, get setCode() { return setCode; }, recipeIcons, drawPot, drawPlateContents: (...a) => drawPlateContents(...a),
+  get settings() { return settings; }, get pauseQuit() { return pauseQuit; }, get pauseRow() { return pauseRow; }, bowlAccepts: (a, b) => bowlAccepts(a, b), drawPause, get setRow() { return setRow; }, LOOK_ROWS, drawPlayer, drawTitle, drawSettings, volF, applyLooks, renderStatic, drawWindowLive, get fadeA() { return fadeA; }, get fadeIris() { return fadeIris; }, FLOOR_STYLE, regionOf, makeCode, readCode, useCode, rumbleLog, rumble, snd, walkAt, padAt, flyZ, checkKitchen, tryShuffle, CAMP_FUEL, MAP_ROWS, get walkDir() { return walkDir; }, get darkA() { return darkA; }, get darkT() { return darkT; }, get coon() { return coon; }, get coonT() { return coonT; }, set coonT(v) { coonT = v; }, get gustT() { return gustT; }, get gustDir() { return gustDir; }, gustAmp, get setCode() { return setCode; }, recipeIcons, drawPot, drawPlateContents: (...a) => drawPlateContents(...a),
 };
 })();
 </script>
