@@ -111,7 +111,7 @@ const KITCHENS = [
     vessels: [[1, 0, 'pot'], [2, 0, 'pot'], [3, 0, 'pan']], spawns: [[5, 2], [10, 6]],
     recipes: ['salad', 'soup', 'burger', 'tpasta'], intro: ['salad', 'soup'], stars: [[55, 135, 225], [80, 200, 335]], time: 240, pace: 1,
     floor: ['#ebe0c9', '#d3c3a5'], wall: ['#26364a', '#131b25'] },
-  { id: 'split', name: 'Split Shift', blurb: 'A wall down the middle, and the gap in it moves. Pass food across, or throw it.',
+  { id: 'split', name: 'Split Shift', blurb: 'A wall down the middle, and the gap in it moves. Pass food across, or throw it right over the wall.',
     layout: ['CTCOCLCCCSSSCWWC', 'C......C.......C', 'X......C.......R', 'C......C.......K', 'C..............Q', 'X......C.......C', 'C......C.......E', 'C......C.......C', 'CCXCCXCCCCDCCCCC'],
     vessels: [[9, 0, 'pot'], [10, 0, 'pot'], [11, 0, 'pot']], spawns: [[3, 4], [11, 4]],
     recipes: ['salad', 'soup', 'osoup'], intro: ['salad', 'soup'], stars: [[55, 135, 215], [80, 185, 305]], time: 240, pace: 1,
@@ -244,8 +244,36 @@ const KITCHENS = [
     vessels: [[1, 0, 'pot'], [2, 0, 'pot'], [3, 0, 'pan'], [4, 0, 'pan']], spawns: [[2, 4], [13, 4]], camp: true,
     recipes: ['msoup', 'fishchips', 'fries'], intro: ['msoup', 'fries'], stars: [[55, 135, 225], [80, 195, 320]], time: 240, pace: 1, scene: 2,
     floor: ['#e2d6bd', '#c8b791'], wall: ['#2f4a2a', '#13200f'] },
+  // Open Water: ships and rafts. '~' is water; nobody can step off a deck, and food that falls in washes back up
+  { id: 'galley', name: 'Rolling Galley', blurb: 'The kitchen of a big old sailing ship. Waves roll the deck, so everyone slides from side to side, and the loose counters slide too. Strong rails keep you aboard.',
+    layout: ['CSSSSCCWWCRCKQCC', 'C..............C', 'B..............M', 'C..CCXC..CXCC..C', 'F..............P', 'C..CCEC..CDCC..C', 'L..............A', 'C..............T', 'CXCCCCCCCCCCCCXC'],
+    vessels: [[1, 0, 'pan'], [2, 0, 'pan'], [3, 0, 'pan'], [4, 0, 'pan']], spawns: [[2, 4], [13, 4]], rock: { at: [14, 42, 70, 100, 128, 156, 184, 212], len: 9, amp: 250 },
+    recipes: ['burger', 'fishchips', 'ftaco'], intro: ['burger', 'fishchips'], stars: [[55, 135, 225], [80, 200, 330]], time: 240, pace: 1, scene: 1, sea: 'ship', tag: 'Waves',
+    shifts: [{ at: 76, layout: ['CSSSSCCWWCRCKQCC', 'C..............C', 'B..CCXC........M', 'C........CXCC..C', 'F..............P', 'C..CCEC........C', 'L........CDCC..A', 'C..............T', 'CXCCCCCCCCCCCCXC'], msg: 'The counters are sliding across the deck!' }, { at: 162, msg: 'The counters are sliding back!' }],
+    wood: ['#c98f55', '#a36c3a'], cab: '#6a3f20', floor: ['#dcb982', '#c39a60'], wall: ['#1f5d86', '#0f3350'] },
+  { id: 'planks', name: 'Two-Ship Supper', blurb: 'Two ships sail side by side, half a kitchen on each. Gangplanks join them, but they keep moving! Carry food across, or throw it from deck to deck.',
+    layout: ['CSSSSCC~~CWWRKQC', 'C......~~......C', 'T..............P', 'C..CXC.~~.CXC..C', 'M......~~......B', 'C..CEC.~~.CDC..C', 'L..............C', 'C......~~......C', 'CXCCCCC~~CCCCCXC'],
+    vessels: [[1, 0, 'pot'], [2, 0, 'pot'], [3, 0, 'pan'], [4, 0, 'pan']], spawns: [[3, 4], [12, 4]],
+    recipes: ['burger', 'soup', 'fries'], intro: ['soup', 'fries'], stars: [[50, 130, 215], [75, 190, 310]], time: 240, pace: 1, scene: 1, sea: 'ship', tag: 'Planks',
+    shifts: [50, 100, 150, 200].map((at, i) => i % 2 ? { at, msg: 'Two gangplanks again!' } : { at, layout: ['CSSSSCC~~CWWRKQC', 'C......~~......C', 'T......~~......P', 'C..CXC.~~.CXC..C', 'M..............B', 'C..CEC.~~.CDC..C', 'L......~~......C', 'C......~~......C', 'CXCCCCC~~CCCCCXC'], msg: 'The gangplanks are moving!' }),
+    wood: ['#d2a066', '#ab7845'], cab: '#7a3030', floor: ['#e0c493', '#c8a56d'], wall: ['#23527f', '#102c4a'] },
+  { id: 'raftx', name: 'Raft Crossing', blurb: 'Two big rafts with water in between. Hop on a little log ferry to ride across, or throw food over. The ferries wait at each side, and nobody can fall off.',
+    layout: ['CSSSSC~~~~CWWKQC', 'C.....~~~~.....C', 'L.....~~~~.....R', 'T..CX.~~~~.CXC.C', 'C.....~~~~.....B', 'C..EC.~~~~.CD..C', 'M.....~~~~.....P', 'C.....~~~~.....C', 'CXCCCC~~~~CCCCXC'],
+    vessels: [[1, 0, 'pot'], [2, 0, 'pot'], [3, 0, 'pan'], [4, 0, 'pan']], spawns: [[2, 4], [13, 4]], ferries: [[6, 1, 9, 2, 0], [6, 6, 9, 7, 1]],
+    recipes: ['burger', 'soup', 'fries'], intro: ['soup', 'fries'], stars: [[45, 115, 195], [70, 175, 290]], time: 240, pace: 1, scene: 2, sea: 'raft', tag: 'Ferry',
+    wood: ['#d8ab70', '#b5834a'], cab: '#7a5230', floor: ['#cfa36a', '#b98a52'], wall: ['#2f7f82', '#17474d'] },
+  { id: 'cruise', name: 'Dinner Cruise', blurb: 'Hungry diners follow your ship in a little boat. Serve them at the side where the boat is tied up, but watch out: it keeps sailing round to the other side!',
+    layout: ['CSSSSCCRCCKQCCCC', 'C..............C', 'g...CCXCCXCC...C', 'W..............C', 'W..............W', 'C...CCECCDCC...W', 'T..............M', 'C..............L', 'CXCCCCCCCCCCCCXC'],
+    vessels: [[1, 0, 'pot'], [2, 0, 'pot'], [3, 0, 'pan'], [4, 0, 'pan']], spawns: [[2, 4], [13, 4]], docks: { flips: [45, 90, 135, 180] },
+    recipes: ['tpasta', 'mpasta', 'salad'], intro: ['tpasta', 'salad'], stars: [[55, 135, 225], [80, 200, 330]], time: 240, pace: 1, scene: 1, sea: 'ship', tag: 'Boat',
+    wood: ['#f0e2c4', '#d6c096'], cab: '#2c4f7c', floor: ['#e8d3a8', '#d3b780'], wall: ['#2a4f86', '#132a4c'] },
+  { id: 'river', name: 'River Raft Run', blurb: 'Your raft rides the river, and the groceries float by along the bottom edge! Grab what you need before it drifts away. Watch out for the rapids.',
+    layout: ['CSSSSCCWWCRCKQCC', 'C..............C', 'A...CCXCCXCC...C', 'C..............C', 'C..............X', 'C...CCECCDCC...C', 'X..............C', 'C..............C', '~~~~~~~~~~~~~~~~'],
+    vessels: [[1, 0, 'pan'], [2, 0, 'pan'], [3, 0, 'pan'], [4, 0, 'pan']], spawns: [[4, 4], [11, 4]], river: { types: ['fish', 'tomato', 'lettuce', 'potato', 'fish', 'tomato', 'lettuce'], gap: 1.5, v: 115 }, rock: { at: [55, 115, 175], len: 8, amp: 210, rapids: true },
+    recipes: ['salad', 'fishchips', 'ftaco'], intro: ['salad', 'fishchips'], stars: [[50, 130, 215], [75, 190, 315]], time: 240, pace: 1, scene: 2, sea: 'raft', tag: 'River',
+    wood: ['#d8ab70', '#b5834a'], cab: '#7a5230', floor: ['#cfa36a', '#b98a52'], wall: ['#2d7a6a', '#143f3a'] },
 ];
-const REGIONS = [{ name: 'Town', band: '#dfe9c9', edge: '#b9cf9a' }, { name: 'Harbor', band: '#cfe3ee', edge: '#9cc3d8' }, { name: 'Mountain', band: '#eef1f4', edge: '#c7d0d8' }, { name: 'Sweet Hills', band: '#f7e3ea', edge: '#e2b8c6' }, { name: 'Sky', band: '#dcEEfb', edge: '#a9cfee' }, { name: 'Adventure', band: '#f1e6cc', edge: '#d9c49a' }];
+const REGIONS = [{ name: 'Town', band: '#dfe9c9', edge: '#b9cf9a' }, { name: 'Harbor', band: '#cfe3ee', edge: '#9cc3d8' }, { name: 'Mountain', band: '#eef1f4', edge: '#c7d0d8' }, { name: 'Sweet Hills', band: '#f7e3ea', edge: '#e2b8c6' }, { name: 'Sky', band: '#dcEEfb', edge: '#a9cfee' }, { name: 'Adventure', band: '#f1e6cc', edge: '#d9c49a' }, { name: 'Water', band: '#c9e8f0', edge: '#8cc4d6' }];
 let kIdx = 0, K = KITCHENS[0], LAYOUT = K.layout, RECIPE_KEYS = K.recipes;
 const STARS = n => K.stars[n === 1 ? 0 : 1];
 
@@ -322,7 +350,7 @@ let progress = {};
 try { progress = JSON.parse(localStorage.getItem('couchkitchen-progress') || '{}') || {}; } catch (e) { progress = {}; }
 try { const old = +localStorage.getItem('couchkitchen-best') || 0; if (old && !progress.diner) progress.diner = { stars: 0, best: old }; } catch (e) {}
 const prog = id => progress[id] || { stars: 0, best: 0 };
-const OPEN = [0, 15, 18, 20, 21];
+const OPEN = [0, 15, 18, 20, 21, 26];
 const unlocked = i => OPEN.includes(i) || prog(KITCHENS[i - 1].id).stars >= 1;
 const CODE_A = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
 const codeCheck = bits => bits.reduce((h, b) => (h * 31 + b + 7) % 1021, 0);
@@ -387,6 +415,9 @@ const WALK_V = 230, FLY_T = 0.7, CAMP_FUEL = 40, D4 = [[1, 0], [-1, 0], [0, 1], 
 let walkDir = 1, walkIdx = 0, walkWarned = -1;
 let darkA = 0, darkIdx = 0, darkT = 0, darkWarned = -1, darkCv = null;
 let coon = null, coonT = 0, padBoing = {};
+// ships and rafts: rolling waves, log ferries, the dinner boat, groceries floating by
+const FERRY_DOCK = 3.2, FERRY_GO = 1.8, FERRY_W = 2, DOCK_GO = 3.2;
+let rockIdx = 0, rockT = 0, rockA = 0, rockWarned = -1, ferries = [], dockSide = 0, dockMove = 0, dockIdx = 0, dockWarned = -1, riverT = 0, riverBag = [];
 let shiftIdx = 0, shiftWarn = 0, shiftTiles = [], shiftBanner = 0, shiftMsg = '';
 const THROW_V = 1500, THROW_RANGE = 720;
 let timeLeft = T.ROUND, spawnT = 1, oid = 0, endLock = 0, alarmT = 0, lastTick = 99, clock = 0, serveFlash = 0;
@@ -686,6 +717,85 @@ function refuel(t) {
   t.fuel = CAMP_FUEL; snd('log');
   emit(tileCx(t), tileCy(t) - 10, 14, EMBER);
 }
+// ---------- ships and rafts ----------
+function resetSea() {
+  rockIdx = 0; rockT = 0; rockA = 0; rockWarned = -1; dockSide = 0; dockMove = 0; dockIdx = 0; dockWarned = -1; riverT = 0; riverBag = [];
+  ferries = (K.ferries || []).map(f => ({ c0: f[0], r0: f[1], c1: f[2], r1: f[3], ph: f[4], x: 0, go: false, dir: 1 }));
+  ferries.forEach(f => placeFerry(f, 0)); for (const p of players) p.ferry = null;
+  if (K.river) { const gap = K.river.v * K.river.gap; for (let x = GX + COLS * TS - 40; x > GX - 40; x -= gap) floatBy(x); }
+}
+function floatBy(x) {
+  if (!riverBag.length) riverBag = shuffled(K.river.types);
+  floorItems.push({ it: mkIng(riverBag.pop()), x, y: GY + (ROWS - 1) * TS + 46, river: true });
+}
+function updateRiver(dt) {
+  if (!K.river) return;
+  const v = K.river.v * (rockT > 0 ? 1.6 : 1);
+  riverT += dt * v / K.river.v;
+  if (riverT >= K.river.gap) { riverT -= K.river.gap; floatBy(GX - 40); }
+  for (const f of floorItems) if (f.river) f.x += v * dt;
+  if (floorItems.some(f => f.river && f.x > GX + COLS * TS + 60)) floorItems = floorItems.filter(f => !f.river || f.x <= GX + COLS * TS + 60);
+}
+// waves: the deck rolls one way, then the other; cooks and loose food slide with it
+function updateRock(dt) {
+  const k = K.rock; if (!k) return;
+  const el = T.ROUND - timeLeft;
+  if (rockT > 0) {
+    rockT = Math.max(0, rockT - dt);
+    const t = k.len - rockT, env = Math.min(1, t, rockT);
+    rockA = Math.sin(t * Math.PI * 2 / 3) * env;
+    for (const f of floorItems) if (!f.river) {
+      const nx = f.x + rockA * k.amp * 0.8 * dt, ahead = tileAt(Math.floor((nx + Math.sign(rockA) * 30 - GX) / TS), Math.floor((f.y - GY) / TS));
+      if (ahead && ahead.t === '.') f.x = nx;
+    }
+  } else rockA = 0;
+  if (rockIdx >= k.at.length) return;
+  if (el >= k.at[rockIdx] - 3 && rockWarned !== rockIdx) { rockWarned = rockIdx; notify(k.rapids ? 'Rapids ahead! Hold on!' : 'Big waves coming! Hold on!', '#9fd8ff'); }
+  if (el >= k.at[rockIdx]) { rockIdx++; rockT = k.len; snd('wave'); }
+}
+// log ferries: wait at one side, cross, wait, cross back. Whoever is aboard when it leaves rides along and cannot step off
+const ferryIn = (f, x, y) => x >= f.x && x <= f.x + FERRY_W * TS && y >= GY + f.r0 * TS && y <= GY + (f.r1 + 1) * TS;
+const ferryAt = (x, y) => ferries.find(f => ferryIn(f, x, y)) || null;
+const ferryTile = (c, r) => ferries.some(f => { const c0 = Math.round((f.x - GX) / TS); return !f.go && r >= f.r0 && r <= f.r1 && c >= c0 && c < c0 + FERRY_W; });
+function placeFerry(f, el) {
+  const half = FERRY_DOCK + FERRY_GO, u = (el + f.ph * half) % (half * 2), back = u >= half, v = u % half;
+  f.go = v > FERRY_DOCK; f.dir = back ? -1 : 1;
+  const k = f.go ? (v - FERRY_DOCK) / FERRY_GO : 0, e = k * k * (3 - 2 * k), span = (f.c1 - f.c0 + 1 - FERRY_W) * TS;
+  f.x = GX + f.c0 * TS + span * (back ? 1 - e : e);
+  f.left = f.go ? 0 : FERRY_DOCK - v;
+}
+function ferryClamp(p) {
+  const f = ferries[p.ferry];
+  p.x = Math.max(f.x + PR, Math.min(f.x + FERRY_W * TS - PR, p.x));
+  p.y = Math.max(GY + f.r0 * TS + PR, Math.min(GY + (f.r1 + 1) * TS - PR, p.y));
+}
+function updateFerries() {
+  const el = T.ROUND - timeLeft;
+  ferries.forEach((f, i) => {
+    const ox = f.x, was = f.go, on = players.filter(p => p.ferry === i || (p.ferry == null && ferryIn(f, p.x, p.y))), food = floorItems.filter(q => ferryIn(f, q.x, q.y));
+    placeFerry(f, el);
+    const dx = f.x - ox;
+    if (f.go || was) { for (const p of on) { p.ferry = i; p.x += dx; ferryClamp(p); } for (const q of food) q.x += dx; }
+    if (!f.go) for (const p of on) p.ferry = null;
+    if (f.go && !was && on.length) snd('splash');
+  });
+}
+// the dinner boat ties up on one side, then sails round to the other
+const dockOpen = t => dockMove <= 0 && (t.c === 0 ? 0 : 1) === dockSide;
+function updateDocks(dt) {
+  if (!K.docks) return;
+  if (dockMove > 0) { dockMove = Math.max(0, dockMove - dt); if (!dockMove) { snd('bell'); notify('The dinner boat is on the ' + (dockSide ? 'right' : 'left') + ' side', '#ffe9a3'); } }
+  const fl = K.docks.flips, el = T.ROUND - timeLeft;
+  if (dockIdx >= fl.length) return;
+  if (el >= fl[dockIdx] - 5 && dockWarned !== dockIdx) { dockWarned = dockIdx; snd('bell'); notify('The dinner boat is about to sail round to the ' + (dockSide ? 'left' : 'right') + '!', '#ffe9a3'); }
+  if (el >= fl[dockIdx]) { dockIdx++; dockSide = 1 - dockSide; dockMove = DOCK_GO; snd('splash'); }
+}
+// food that lands in the water bobs straight back to the nearest deck, so nothing is lost
+function washUp(it, x, y) {
+  const fl = nearestFloor(x, y) || [x, y];
+  snd('splash'); emit(x, y, 16, Object.assign({}, SPLASH, { speed: 300 })); float('Splash! It washed back up', fl[0], fl[1] - 50, '#bfe8ff');
+  floorItems.push({ it, x: fl[0], y: fl[1] });
+}
 function updateGust(dt) {
   if (!K.sky) return;
   if (gustT > 0) { gustT = Math.max(0, gustT - dt); return; }
@@ -743,11 +853,14 @@ function checkKitchen(k) {
   const errs = [];
   if (!k.spawns.every(([c, r]) => k.layout[r][c] === '.')) errs.push('spawn not floor');
   kLayouts(k).forEach((L, li) => {
-    const tag = li ? ' (shift ' + li + ')' : '', fl = (c, r) => L[r] !== undefined && L[r][c] === '.';
+    const tag = li ? ' (shift ' + li + ')' : '', fl = (c, r) => L[r] !== undefined && (L[r][c] === '.' || (k.ferries || []).some(f => c >= f[0] && c <= f[2] && r >= f[1] && r <= f[3]));
     if (k.horde) {
       const gs = gatesIn(L), all = L.join('');
       if (all.includes('W') || gs.length < 3 || (all.match(/h/g) || []).length !== gs.length || !gs.some(g => g[0] === 0) || !gs.some(g => g[0] === COLS - 1)
         || gs.some(([c, r]) => r < 1 || r > ROWS - 2) || gs.some((a, i) => gs.some((b, j) => j > i && a[0] === b[0] && Math.abs(a[1] - b[1]) < 2))) errs.push('gates' + tag);
+    } else if (k.docks) {
+      const ws = c => L.map((row, r) => row[c] === 'W' ? r : -1).filter(r => r >= 0);
+      if ([0, COLS - 1].some(c => { const w = ws(c); return w.length !== 2 || w[1] !== w[0] + 1; }) || (L.join('').match(/W/g) || []).length !== 4) errs.push('docks' + tag);
     } else if (!L[0].includes('WW') || L.slice(1).some(row => row.includes('W'))) errs.push('window' + tag);
     if (!k.vessels.every(([c, r, kind]) => L[r][c] === (kind === 'bowl' ? 'Z' : 'S'))) errs.push('vessel off stove' + tag);
     const near = ([c, r]) => { if (fl(c, r)) return [c, r]; let best = null, bd = 1e9; for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) if (fl(x, y) && Math.hypot(x - c, y - r) < bd) { bd = Math.hypot(x - c, y - r); best = [x, y]; } return best; };
@@ -776,7 +889,7 @@ function tryShuffle(base) {
   const grids = [base.layout, ...shifts.map(s => s.layout || null)].map(L => L && L.map(row => [...row]));
   const all = () => grids.filter(Boolean), g0 = grids[0];
   let vessels = base.vessels.map(v => v.slice()), spawns = base.spawns.map(v => v.slice()), ice = (base.ice || []).map(v => v.slice());
-  let walks = (base.walks || []).map(v => v.slice()), pads = (base.pads || []).map(v => v.slice());
+  let walks = (base.walks || []).map(v => v.slice()), pads = (base.pads || []).map(v => v.slice()), fer = (base.ferries || []).map(v => v.slice());
   // 1. mirror left-right, and/or flip the rows below the serving wall
   if (Math.random() < 0.5) {
     const fx = c => COLS - 1 - c;
@@ -784,6 +897,7 @@ function tryShuffle(base) {
     vessels = vessels.map(([c, r, t]) => [fx(c), r, t]); spawns = spawns.map(([c, r]) => [fx(c), r]);
     ice = ice.map(([c0, r0, c1, r1]) => [fx(c1), r0, fx(c0), r1]);
     walks = walks.map(([c0, r0, c1, r1, dx, dy]) => [fx(c1), r0, fx(c0), r1, -dx, dy]); pads = pads.map(([a, b, c2, d]) => [fx(a), b, fx(c2), d]);
+    fer = fer.map(([c0, r0, c1, r1, ph]) => [fx(c1), r0, fx(c0), r1, ph]);
   }
   if (Math.random() < 0.5) {
     const fy = r => r > 0 && r < ROWS - 1 ? ROWS - 1 - r : r;
@@ -791,6 +905,7 @@ function tryShuffle(base) {
     vessels = vessels.map(([c, r, t]) => [c, fy(r), t]); spawns = spawns.map(([c, r]) => [c, fy(r)]);
     ice = ice.map(([c0, r0, c1, r1]) => [c0, fy(r1), c1, fy(r0)]);
     walks = walks.map(([c0, r0, c1, r1, dx, dy]) => [c0, fy(r1), c1, fy(r0), dx, -dy]); pads = pads.map(([a, b, c2, d]) => [a, fy(b), c2, fy(d)]);
+    fer = fer.map(([c0, r0, c1, r1, ph]) => [c0, fy(r1), c1, fy(r0), ph]);
   }
   const floorAll = (c, r) => all().every(g => g[r] && g[r][c] === '.');
   // 2. deal the wall stations out again: window, stoves and ovens along the back wall, the rest anywhere
@@ -805,32 +920,33 @@ function tryShuffle(base) {
       let i = 0;
       while (i < side.length) {
         const ch = g0[side[i][1]][side[i][0]];
-        if (ch === 'C') { i++; continue; }
+        if (ch === 'C' || ch === '~') { i++; continue; }
         let j = i + 1;
         const at = q => g0[side[q][1]][side[q][0]];
         if ('WSV'.includes(ch)) while (j < side.length && at(j) === ch) j++;
         else if ((ch === 'K' || ch === 'Q') && j < side.length && at(j) === (ch === 'K' ? 'Q' : 'K')) j++;
         const cells = side.slice(i, j);
-        blocks.push({ back: 'WSV'.includes(ch), cells: cells.map(([c, r]) => { const v = vessels.find(v => v[0] === c && v[1] === r); return [g0[r][c], v ? v[2] : null]; }) });
+        const dock = ch === 'W' && base.docks ? (side === sides[2] ? 2 : 3) : 0;
+        blocks.push({ back: 'WSV'.includes(ch) && !dock, dock, cells: cells.map(([c, r]) => { const v = vessels.find(v => v[0] === c && v[1] === r); return [g0[r][c], v ? v[2] : null]; }) });
         i = j;
       }
     }
     const inw = ([c, r]) => r === 0 ? [c, 1] : r === ROWS - 1 ? [c, ROWS - 2] : c === 0 ? [1, r] : [COLS - 2, r];
     const taken = new Set(), placed = [];
-    const isGate = b => b.cells[0][0] === 'h';
+    const isGate = b => b.cells[0][0] === 'h' || b.dock > 0;
     const order = [...blocks.filter(b => b.back).sort((a, b) => (a.cells[0][0] === 'W' ? -1 : 0) - (b.cells[0][0] === 'W' ? -1 : 0)), ...blocks.filter(isGate), ...shuffled(blocks.filter(b => !b.back && !isGate(b))).sort((a, b) => b.cells.length - a.cells.length)];
     for (const b of order) {
       const n = b.cells.length, opts = [];
-      for (const side of b.back ? [sides[0]] : isGate(b) ? [sides[2], sides[3]] : sides) for (let i = 0; i + n <= side.length; i++) {
+      for (const side of b.back ? [sides[0]] : b.dock ? [sides[b.dock]] : isGate(b) ? [sides[2], sides[3]] : sides) for (let i = 0; i + n <= side.length; i++) {
         const run = side.slice(i, i + n);
-        if (run.every(p => !taken.has(p + '') && floorAll(...inw(p)))) opts.push(run);
+        if (run.every(p => !taken.has(p + '') && g0[p[1]][p[0]] !== '~' && floorAll(...inw(p)))) opts.push(run);
       }
       if (!opts.length) return null;
       const run = opts[rint(opts.length)], cells = Math.random() < 0.5 ? b.cells : b.cells.slice().reverse();
       run.forEach((p, q) => { taken.add(p + ''); placed.push([p, cells[q]]); });
     }
     vessels = vessels.filter(([c, r]) => !perim.some(p => p[0] === c && p[1] === r));
-    for (const g of all()) for (const [c, r] of perim) g[r][c] = 'C';
+    for (const g of all()) for (const [c, r] of perim) if (g[r][c] !== '~') g[r][c] = 'C';
     for (const [[c, r], [ch, v]] of placed) { for (const g of all()) g[r][c] = ch; if (v) vessels.push([c, r, v]); }
   }
   // 3. the stations on the islands
@@ -897,6 +1013,7 @@ function tryShuffle(base) {
   if (base.ice) k.ice = ice;
   if (base.walks) k.walks = walks;
   if (base.pads) k.pads = pads;
+  if (base.ferries) k.ferries = fer;
   if (base.shifts) k.shifts = shifts.map((s, i) => grids[i + 1] ? Object.assign({}, s, { layout: str(grids[i + 1]) }) : s);
   // 4. portals land in open floor, one end on each side of the room, never beside anything you use
   if (base.portals) {
@@ -941,7 +1058,7 @@ function newLevel() {
   gates = gatesIn(LAYOUT).map(([c, r], i) => Object.assign(grid[r][c], { gate: i, flash: 0, bang: 0 })); fedG = [];
   orders = []; floats = []; notice = null; pending = []; flying = []; floorItems = []; streak = 0; bestStreak = 0; streakPop = 0;
   shiftIdx = 0; shiftWarn = 0; shiftTiles = []; shiftBanner = 0; shiftMsg = ''; gustIdx = 0; gustT = 0; gustDir = 1; gustWarned = -1;
-  walkDir = 1; walkIdx = 0; walkWarned = -1; darkA = 0; darkIdx = 0; darkT = 0; darkWarned = -1; coon = null; coonT = K.bandit ? K.bandit.first : 0; padBoing = {};
+  walkDir = 1; walkIdx = 0; walkWarned = -1; darkA = 0; darkIdx = 0; darkT = 0; darkWarned = -1; coon = null; coonT = K.bandit ? K.bandit.first : 0; padBoing = {}; resetSea();
   score = 0; delivered = 0; missed = 0; timeLeft = T.ROUND; spawnT = 1.5; alarmT = 0; lastTick = 99; serveFlash = 0;
   shownScore = 0; scorePop = 0; shake = 0;
   hearts = heartsMax = K.horde ? K.horde.hearts : 0; waveN = 0; waveT = 3; waveQ = 0; waveIdx = 0; waveSpawnT = 0; waveCleared = 0; gateBang = 0; heartPop = 0; overrun = false; gateBonus = 0; waveMissed = 0;
@@ -1053,6 +1170,9 @@ const SND = {
   chitter: () => { for (let i = 0; i < 5; i++) tone(1300 + Math.random() * 600, 0.05, 'square', 0.025, -380, i * 0.055); },
   dark: () => { tone(140, 0.45, 'sawtooth', 0.07, -80); noise(0.35, 0.22, 'lowpass', 500, 0.8); tone(70, 0.6, 'sine', 0.2, -20, 0.05); },
   log: () => { noise(0.55, 0.26, 'lowpass', 700, 0.7, 0, 2800, 0.02); tone(130, 0.3, 'sine', 0.14, -40); noise(0.3, 0.06, 'highpass', 5000, 0.8, 0.15); },
+  wave: () => { noise(2.2, 0.26, 'lowpass', 380, 0.7, 0, 1500, 0.7); noise(1.4, 0.1, 'highpass', 2600, 0.7, 0.9); tone(70, 1.2, 'sine', 0.12, 30); },
+  splash: () => { noise(0.35, 0.22, 'bandpass', 1100, 0.7, 0, 300); noise(0.25, 0.08, 'highpass', 3200, 0.7, 0.06); tone(300, 0.14, 'sine', 0.08, -160); },
+  bell: () => { for (const d of [0, 0.32]) { tone(880, 0.9, 'sine', 0.13, 0, d); tone(2217, 0.5, 'sine', 0.05, 0, d); } },
   gust: () => { noise(1.6, 0.22, 'bandpass', 420, 0.6, 0, 1300, 0.4); noise(1.2, 0.1, 'highpass', 2200, 0.8, 0.2); },
   serve: () => {
     [1047, 1319, 1568, 2093].forEach((f, i) => tone(f, i === 3 ? 0.6 : 0.2, i === 3 ? 'sine' : 'triangle', 0.13, 0, i * 0.07));
@@ -1077,12 +1197,14 @@ const SND = {
   portal: () => { tone(380, 0.22, 'sine', 0.1, 1400); tone(760, 0.18, 'triangle', 0.04, 260, 0.05); },
   tick: () => { tone(1500, 0.05, 'triangle', 0.12); },
   star: n => { const f = [880, 1109, 1319][n || 0]; tone(f, 0.6, 'triangle', 0.14); tone(f * 1.5, 0.6, 'sine', 0.06, 0, 0.05); tone(f * 2, 0.7, 'sine', 0.05, 0, 0.1); noise(0.3, 0.05, 'highpass', 7000, 0.7, 0.05); },
+  party: () => { [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => { tone(f, i === 6 ? 0.8 : 0.16, 'triangle', 0.14, 0, i * 0.12); tone(f / 2, 0.14, 'square', 0.03, 0, i * 0.12); }); noise(0.9, 0.07, 'highpass', 6000, 0.6, 0.72, 0, 0.1); },
+  hop: n => { tone([392, 440, 523, 587, 659][n || 0], 0.13, 'sine', 0.07, 190); },
   start: () => { [523, 659, 784, 1047].forEach((f, i) => tone(f, i === 3 ? 0.4 : 0.14, 'triangle', 0.15, 0, i * 0.11)); noise(0.5, 0.04, 'highpass', 7000, 0.7, 0.33); },
   end: () => { tone(1568, 0.25, 'square', 0.04); tone(1568, 0.25, 'square', 0.04, 0, 0.28); [784, 659, 523, 392].forEach((f, i) => tone(f, i === 3 ? 0.7 : 0.18, 'triangle', 0.15, 0, 0.6 + i * 0.16)); },
 };
 function snd(n, a) { try { SND[n] && SND[n](a); } catch (e) {} if (RUMBLE[n] && state === 'play') rumble(n); }
 // controller buzz: [ms, strong, weak]. Quietly does nothing where the browser has no rumble.
-const RUMBLE = { serve: [110, 0, 0.45], ignite: [420, 0.85, 0.4], fail: [260, 0.45, 0.3], bang: [480, 1, 0.6], shift: [650, 0.65, 0.3], gust: [900, 0.3, 0.55] };
+const RUMBLE = { serve: [110, 0, 0.45], ignite: [420, 0.85, 0.4], fail: [260, 0.45, 0.3], bang: [480, 1, 0.6], shift: [650, 0.65, 0.3], gust: [900, 0.3, 0.55], wave: [900, 0.4, 0.5] };
 const rumbleLog = [];
 function rumble(n, force) {
   if (!settings.rumble && !force) return;
@@ -1318,6 +1440,7 @@ function interactA(p) {
       return;
     case 'h':
     case 'W':
+      if (t.t === 'W' && K.docks && !dockOpen(t)) { float(dockMove > 0 ? 'The dinner boat is on its way' : 'The dinner boat is on the ' + (dockSide ? 'right' : 'left'), tileCx(t) + (t.c ? -90 : 90), tileCy(t) + 70, '#ffd23f'); snd('nope'); return; }
       if (h && (h.k === 'plate' || h.k === 'cup')) serve(p, t);
       else if (h && h.k === 'stack') { float('Put it on a plate first', tileCx(t), tileCy(t) + 70, '#ffd23f'); snd('nope'); }
       else if (h) snd('nope');
@@ -1425,7 +1548,10 @@ function dropOnFloor(f, x, y) {
   const t = tileAt(c, r);
   if (t && t.t !== '.') { x = f.lx; y = f.ly; }
   const t2 = tileAt(Math.floor((x - GX) / TS), Math.floor((y - GY) / TS));
-  if (t2 && t2.t === '~') { canyonLose(f.it, x, y); return; }
+  if (!ferryAt(x, y)) {
+    if (!t2 || t2.t === '~') { if (K.sea) washUp(f.it, x, y); else canyonLose(f.it, x, y); return; }
+    if (t2.t !== '.') { const fl = nearestFloor(x, y); if (fl) { x = fl[0]; y = fl[1]; } }  // ran out on top of a full counter: it rolls off
+  }
   floorItems.push({ it: f.it, x, y });
   snd('place');
   emit(x, y + 10, 6, { low: true, kind: 'puff', col: ['#efe7da', '#dcd2c2'], speed: 60, life: 0.4, size: 7, grow: 16, drag: 4, alpha: 0.7 });
@@ -1465,7 +1591,13 @@ function updateFlying(dt) {
       const c = Math.floor((f.x - GX) / TS), r = Math.floor((f.y - GY) / TS), t = tileAt(c, r);
       if (!t) { dropOnFloor(f, f.lx, f.ly); done = true; break; }
       // food sails over the canyon; if it runs out of steam above it, it is gone
-      if (t.t === '~') { if (f.dist >= THROW_RANGE) { canyonLose(f.it, f.x, f.y); done = true; } continue; }
+      if (t.t === '~') { if (f.dist >= THROW_RANGE) { if (K.sea) dropOnFloor(f, f.x, f.y); else canyonLose(f.it, f.x, f.y); done = true; } continue; }
+      // counters inside the room don't stop a throw, it sails over them. Only a pot, pan or campfire it fits in catches it
+      if (t.t !== '.' && r > 0 && r < ROWS - 1 && c > 0 && c < COLS - 1 && f.dist < THROW_RANGE) {
+        const hot = t.item && (t.item.k === 'pot' || t.item.k === 'pan') || K.camp && t.t === 'S';
+        if (hot && landOn(f, t)) { done = true; break; }
+        continue;
+      }
       if (t.t !== '.') { if (!landOn(f, t)) dropOnFloor(f, f.lx - f.vx * 0.02, f.ly - f.vy * 0.02); done = true; break; }
       if (f.dist >= THROW_RANGE) { dropOnFloor(f, f.x, f.y); done = true; }
     }
@@ -1571,6 +1703,7 @@ function movePlayer(p, dt) {
     vx = p.vx; vy = p.vy;
   }
   if (gustT > 0) vx += gustDir * WIND * gustAmp();
+  if (rockT > 0) vx += rockA * K.rock.amp;
   p.moving = Math.hypot(vx, vy) > 40;
   const wk = walkAt(Math.floor((p.x - GX) / TS), Math.floor((p.y - GY) / TS));
   if (wk) { vx += wk[4] * walkDir * WALK_V; vy += wk[5] * walkDir * WALK_V; }
@@ -1588,17 +1721,28 @@ function movePlayer(p, dt) {
   }
 }
 
+// a cook shoved right into a counter or over the edge goes straight back to the closest open floor
+function toFloor(p) {
+  let best = null, bd = 1e9;
+  for (const row of grid) for (const t of row) {
+    if (t.t !== '.' && !(t.t === '~' && ferries.length && ferryTile(t.c, t.r))) continue;
+    const x = Math.max(tileCx(t) - TS / 2 + PR, Math.min(tileCx(t) + TS / 2 - PR, p.x)), y = Math.max(tileCy(t) - TS / 2 + PR, Math.min(tileCy(t) + TS / 2 - PR, p.y)), d = Math.hypot(x - p.x, y - p.y);
+    if (d < bd) { bd = d; best = [x, y]; }
+  }
+  if (best) { p.x = best[0]; p.y = best[1]; }
+}
 function collide(p) {
+  if (p.ferry != null) { ferryClamp(p); return; }
   const c0 = Math.floor((p.x - PR - GX) / TS), c1 = Math.floor((p.x + PR - GX) / TS);
   const r0 = Math.floor((p.y - PR - GY) / TS), r1 = Math.floor((p.y + PR - GY) / TS);
   for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) {
     const t = tileAt(c, r);
-    if (t && t.t === '.') continue;
+    if (t && (t.t === '.' || t.t === '~' && ferries.length && ferryTile(c, r))) continue;
     const x0 = GX + c * TS, y0 = GY + r * TS;
     const nx = Math.max(x0, Math.min(p.x, x0 + TS)), ny = Math.max(y0, Math.min(p.y, y0 + TS));
     const dx = p.x - nx, dy = p.y - ny, d = Math.hypot(dx, dy);
     if (d < PR) {
-      if (d === 0) { p.y = y0 + TS + PR; continue; }
+      if (d === 0) { toFloor(p); return; }
       p.x += dx / d * (PR - d); p.y += dy / d * (PR - d);
     }
   }
@@ -1639,7 +1783,7 @@ function gateHit(o) {
 }
 const starsEarned = () => overrun ? 0 : STARS(players.length).filter(v => score >= v).length;
 function endRound() {
-  state = 'end'; endLock = 1.2; endT = 0; endStars = 0;
+  state = 'end'; endLock = 1.2; endT = 0; endStars = 0; party = [];
   newBest = !overrun && score > best && score > 0;
   if (newBest) best = score;
   const earned = starsEarned(), pr = prog(K.id);
@@ -1698,6 +1842,7 @@ function updatePlay(dt, inputs) {
     p.in = inputs[p.src] || EMPTY;
     if (p.in.yP || p.in.mP) { state = 'pause'; pauseQuit = false; pauseRow = 0; snd('pick'); return; }
   }
+  if (ferries.length) updateFerries();
   const fires = [];
   for (const row of grid) for (const t of row) if (t.fire > 0) fires.push(t);
   for (const p of players) {
@@ -1780,7 +1925,7 @@ function updatePlay(dt, inputs) {
     if (free && t.belt >= BELT_T) moves.push([t, n, d]);
   }
   for (const [t, n, d] of moves) { if (n.item) continue; n.item = t.item; t.item = null; t.belt = 0; n.belt = 0; n.bfrom = d; }
-  updateShift(dt); updateGust(dt); updateWalks(dt); updateDark(dt); updateBandit(dt);
+  updateShift(dt); updateRock(dt); updateRiver(dt); updateDocks(dt); updateGust(dt); updateWalks(dt); updateDark(dt); updateBandit(dt);
   for (const k in padBoing) padBoing[k] = Math.max(0, padBoing[k] - dt);
   const burning = grid.some(row => row.some(t => t.fire > 0));
   if (burning) { alarmT -= dt; if (alarmT <= 0) { alarmT = 1.1; snd('alarm'); } } else alarmT = 0;
@@ -1872,7 +2017,7 @@ function openSelect() {
 }
 // the map snakes (the middle row runs right-to-left), so move by where kitchens sit ON SCREEN, not by list order
 // each map row lists its kitchens left to right as drawn
-const MAP_ROWS = [[0, 1, 2, 3, 4], [9, 8, 7, 6, 5], [10, 11, 12, 13, 14], [19, 18, 17, 16, 15], [20], [21, 22, 23, 24, 25]];
+const MAP_ROWS = [[0, 1, 2, 3, 4], [9, 8, 7, 6, 5], [10, 11, 12, 13, 14], [19, 18, 17, 16, 15], [20], [21, 22, 23, 24, 25], [30, 29, 28, 27, 26]];
 const mapCell = i => { const g = MAP_ROWS.findIndex(row => row.includes(i)); return [g, MAP_ROWS[g].indexOf(i)]; };
 function mapStep(i, dx, dy) {
   const [g, c] = mapCell(i);
@@ -1940,8 +2085,11 @@ function update(dt) {
       snd('star', endStars);
       emit(800 + endStars * 160, 400, 26, { ui: true, kind: 'star', col: ['#fff3a0', '#ffc93d'], speed: 260, life: 0.8, size: 9, drag: 3 });
       endStars++;
+      if (endStars === 3) startParty();
       if (endStars === 3) emit(960, -20, 90, { ui: true, kind: 'conf', col: CONF, dir: Math.PI / 2, spread: 0.9, speed: 380, grav: 300, drag: 1.2, life: 2.6, size: 8, spin: 10, jx: 700 });
     }
+    updateParty(dt);
+    if (party.length && Math.random() < dt * 5) emit(Math.random() * W, -20, 5, { ui: true, kind: 'conf', col: CONF, dir: Math.PI / 2, spread: 0.7, speed: 260, grav: 220, drag: 1, life: 3.2, size: 8, spin: 9, jx: 120 });
     endLock -= dt;
     if (endLock <= 0) for (const id of joined) {
       const inp = inputs[id] || EMPTY;
@@ -2387,7 +2535,7 @@ function shade(hex, v) {
   const n = parseInt(hex.slice(1), 16), f = q => Math.max(0, Math.min(255, q + v));
   return 'rgb(' + f(n >> 16) + ',' + f((n >> 8) & 255) + ',' + f(n & 255) + ')';
 }
-const isCounter = (r, c) => r >= 0 && r < ROWS && c >= 0 && c < COLS && LAYOUT[r][c] !== '.';
+const isCounter = (r, c) => r >= 0 && r < ROWS && c >= 0 && c < COLS && LAYOUT[r][c] !== '.' && !(K.sea && LAYOUT[r][c] === '~');
 const isFloor = (r, c) => r >= 0 && r < ROWS && c >= 0 && c < COLS && LAYOUT[r][c] === '.';
 // ice: K.ice is a list of [c0, r0, c1, r1] rectangles; only floor tiles inside them are slippery
 const onIce = (c, r) => !!K.ice && isFloor(r, c) && K.ice.some(([c0, r0, c1, r1]) => c >= c0 && c <= c1 && r >= r0 && r <= r1);
@@ -2399,7 +2547,7 @@ function portalAt(c, r) {
 
 // ---------- scenery: the room around the kitchen ----------
 const regionOf = i => KITCHENS[i] && KITCHENS[i].scene != null ? KITCHENS[i].scene : Math.min(2, Math.floor(i / 5));
-const FLOOR_STYLE = ['check', 'diamond', 'octo', 'hex', 'diamond', 'octo', 'plank', 'hex', 'plank', 'diamond', 'plank', 'hex', 'diamond', 'octo', 'check', 'plank', 'check', 'diamond', 'hex', 'octo', 'plank', 'hex', 'plank', 'diamond', 'plank', 'plank'];
+const FLOOR_STYLE = ['check', 'diamond', 'octo', 'hex', 'diamond', 'octo', 'plank', 'hex', 'plank', 'diamond', 'plank', 'hex', 'diamond', 'octo', 'check', 'plank', 'check', 'diamond', 'hex', 'octo', 'plank', 'hex', 'plank', 'diamond', 'plank', 'plank', 'plank', 'plank', 'logs', 'plank', 'logs'];
 const WIN_FRAME = ['#6e4a33', '#e9eff2', '#5b3b24'];
 function cglow(c, x, y, r, rgb, a) {
   const g = c.createRadialGradient(x, y, 0, x, y, r);
@@ -2495,6 +2643,7 @@ function drawWind() {
 }
 function drawWindowLive() {
   if (K.sky) { drawBalloonLive(); return; }
+  if (K.sea) { drawSeaLive(); return; }
   const rg = regionOf(kIdx), t = clock;
   ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, 110); ctx.clip();
   for (let k = 0; k < 5; k++) cloud(((k * 431 + t * (9 + k * 3)) % (W + 300)) - 150, 18 + (k * 23) % 40, 0.8 + (k % 3) * 0.3, rg === 2 ? 0.7 : 0.9);
@@ -2705,8 +2854,149 @@ function drawSkyGround(c) {
   for (let i = 0; i < 160; i++) { const tx = srnd() * W, ty = srnd() * H; circ(tx, ty + 2, 6, 'rgba(30,60,20,.25)', c); circ(tx, ty, 6, srnd() < 0.5 ? '#4f8a3c' : '#5f9a48', c); }
   c.fillStyle = 'rgba(225,240,255,.42)'; c.fillRect(0, 0, W, H);
 }
+// ---------- ships and rafts: water, hulls, gangplanks, ferries, the dinner boat ----------
+const SEACOL = { ship: ['#3b9cc9', '#1f6f9f', '#174f7c'], raft: ['#5cb8ae', '#37918f', '#256b72'] };
+const isPlank = (c, r) => !!K.sea && LAYOUT[0][c] === '~' && LAYOUT[r][c] === '.';
+const wetTile = (c, r) => LAYOUT[r][c] === '~' || isPlank(c, r);
+function seaFill(c, x, y, w, h) {
+  const q = SEACOL[K.sea], g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, q[0]); g.addColorStop(0.5, q[1]); g.addColorStop(1, q[2]);
+  c.fillStyle = g; c.fillRect(x, y, w, h);
+}
+function drawSeaBits(c) {
+  for (let i = 0; i < 260; i++) { const x = srnd() * W, y = srnd() * H, w = 16 + srnd() * 40; c.strokeStyle = srnd() < 0.5 ? 'rgba(255,255,255,.10)' : 'rgba(10,50,80,.12)'; c.lineWidth = 3; c.beginPath(); c.moveTo(x - w, y); c.quadraticCurveTo(x - w / 2, y - 8, x, y); c.quadraticCurveTo(x + w / 2, y + 8, x + w, y); c.stroke(); }
+  if (K.sea === 'raft' && !K.river) for (let i = 0; i < 16; i++) { // lily pads on the quiet water
+    const x = i % 2 ? 18 + srnd() * 66 : W - 18 - srnd() * 66, y = 160 + srnd() * 880, r = 13 + srnd() * 11, a = srnd() * 6;
+    ell(x + 2, y + 4, r, r * 0.72, 'rgba(0,40,50,.25)', c); c.fillStyle = srnd() < 0.5 ? '#6fb04a' : '#5a9a44'; c.beginPath(); c.moveTo(x, y); c.ellipse(x, y, r, r * 0.72, 0, a, a + 5.7); c.closePath(); c.fill();
+    if (srnd() < 0.4) { for (let k = 0; k < 6; k++) ell(x + Math.cos(k * 1.05) * 6, y - 2 + Math.sin(k * 1.05) * 4, 5, 4, '#ffd9e8', c); circ(x, y - 2, 3.2, '#ffd23f', c); }
+  }
+}
+// everything that is deck, grown by g pixels, as one path
+function deckPath(c, g) { c.beginPath(); for (let r = 0; r < ROWS; r++) for (let col = 0; col < COLS; col++) if (!wetTile(col, r)) c.rect(GX + col * TS - g, GY + r * TS - g, TS + g * 2, TS + g * 2); }
+function wetClip(c) {
+  c.beginPath();
+  c.rect(0, 0, W, GY); c.rect(0, GY + ROWS * TS, W, H); c.rect(0, GY, GX, ROWS * TS); c.rect(GX + COLS * TS, GY, W, ROWS * TS);
+  for (let r = 0; r < ROWS; r++) for (let col = 0; col < COLS; col++) if (wetTile(col, r)) c.rect(GX + col * TS, GY + r * TS, TS, TS);
+  c.clip();
+}
+// the Rolling Galley's pointed front and rounded back, grown by g pixels
+function shipBow(c, g) { const x1 = GX + COLS * TS, y0 = GY, y1 = GY + ROWS * TS; c.moveTo(x1 - 4, y0 - g); c.quadraticCurveTo(W - 24 + g, y0 + 120, W - 14 + g, (y0 + y1) / 2); c.quadraticCurveTo(W - 24 + g, y1 - 120, x1 - 4, y1 + g); c.closePath(); }
+function shipStern(c, g) { c.roundRect(34 - g, GY + 30 - g, GX - 20 - 34 + g, ROWS * TS - 60 + g * 2, 46); }
+function lifeRing(c, x, y) { circ(x, y + 2, 17, 'rgba(0,0,0,.3)', c); c.lineWidth = 9; for (let k = 0; k < 8; k++) { c.strokeStyle = k % 2 ? '#f6f1e7' : '#e5484d'; c.beginPath(); c.arc(x, y, 12, k * Math.PI / 4, (k + 1) * Math.PI / 4); c.stroke(); } }
+function drawHull(c) {
+  const ship = K.sea === 'ship', x0 = GX, x1 = GX + COLS * TS, y0 = GY, y1 = GY + ROWS * TS, two = LAYOUT[0].includes('~');
+  for (let r = 0; r < ROWS; r++) for (let col = 0; col < COLS; col++) if (wetTile(col, r)) seaFill(c, GX + col * TS, GY + r * TS, TS, TS);
+  c.save(); wetClip(c);
+  if (K.id === 'galley') { // one long ship: the stern on the left, the bow on the right
+    const bow = g => { c.beginPath(); shipBow(c, g); }, stern = g => { c.beginPath(); shipStern(c, g); };
+    for (const f of [bow, stern]) {
+      c.save(); c.shadowColor = 'rgba(0,25,45,.6)'; c.shadowBlur = 34; c.shadowOffsetY = 12; f(16); c.fillStyle = '#4a2c16'; c.fill(); c.restore();
+      f(8); c.fillStyle = '#a56c38'; c.fill(); f(0); c.save(); c.clip(); c.fillStyle = '#cfa468'; c.fillRect(0, 0, W, H);
+      for (let y = y0; y < y1; y += 25) { c.fillStyle = 'rgba(90,50,20,.4)'; c.fillRect(0, y, W, 2); c.fillStyle = 'rgba(255,240,210,.18)'; c.fillRect(0, y + 2, W, 2); }
+      c.restore();
+    }
+    // the ship's wheel, a coil of rope and the anchor
+    const wy = (y0 + y1) / 2, wx = 84; circ(wx, wy + 4, 34, 'rgba(0,0,0,.25)', c); c.strokeStyle = '#6b3e1c'; c.lineWidth = 8; c.beginPath(); c.arc(wx, wy, 26, 0, 7); c.stroke(); c.lineWidth = 5; c.beginPath(); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; c.moveTo(wx, wy); c.lineTo(wx + Math.cos(a) * 39, wy + Math.sin(a) * 39); } c.stroke(); circ(wx, wy, 8, '#e0b52c', c);
+    for (const cy of [wy - 230, wy + 230]) for (let k = 0; k < 4; k++) { c.strokeStyle = k % 2 ? '#d8c08a' : '#b89a5e'; c.lineWidth = 6; c.beginPath(); c.arc(82, cy, 9 + k * 6, 0, 7); c.stroke(); }
+    const ax = 1844; c.strokeStyle = '#39434d'; c.lineWidth = 9; c.lineCap = 'round'; c.beginPath(); c.moveTo(ax, wy - 36); c.lineTo(ax, wy + 34); c.moveTo(ax - 17, wy - 18); c.lineTo(ax + 17, wy - 18); c.stroke(); c.beginPath(); c.arc(ax, wy + 4, 31, 0.35, Math.PI - 0.35); c.stroke(); c.lineWidth = 6; c.beginPath(); c.arc(ax, wy - 46, 9, 0, 7); c.stroke(); c.lineCap = 'butt';
+    for (const cy of [wy - 190, wy + 190]) { rr(1800, cy - 24, 48, 48, 8, '#7a4b22', c); rr(1804, cy - 20, 40, 40, 6, '#b27b41', c); c.fillStyle = '#7a4b22'; c.fillRect(1804, cy - 3, 40, 6); c.fillRect(1821, cy - 20, 6, 40); }
+  }
+  if (!ship) { // rafts: log ends poke out past the sides
+    for (let y = y0 + 2, k = 0; y < (K.river ? y1 - TS : y1) - 8; y += 30, k++) for (const side of [-1, 1]) {
+      const len = 26 + srnd() * 34, lx = side < 0 ? x0 - len : x1 - 10;
+      rr(lx + 2, y + 6, len + 10, 27, 13, 'rgba(0,40,50,.3)', c); rr(lx, y, len + 10, 27, 13, k % 2 ? '#8a5f35' : '#9b6d3e', c); rr(lx + 4, y + 4, len + 2, 5, 2.5, 'rgba(255,235,200,.25)', c);
+      const ex = side < 0 ? lx + 11 : lx + len - 1; ell(ex, y + 13.5, 8, 12, '#d9b07a', c); c.strokeStyle = '#a8793f'; c.lineWidth = 1.6; c.beginPath(); c.ellipse(ex, y + 13.5, 4.5, 7, 0, 0, 7); c.stroke();
+    }
+  }
+  // the rail round every deck
+  c.save(); c.shadowColor = 'rgba(0,25,45,.6)'; c.shadowBlur = 24; c.shadowOffsetY = 10; deckPath(c, ship ? 18 : 12); c.fillStyle = ship ? '#4a2c16' : '#5a3b1e'; c.fill(); c.restore();
+  deckPath(c, ship ? 14 : 9); c.fillStyle = ship ? (K.id === 'cruise' ? '#f3ead6' : '#a56c38') : '#9b6d3e'; c.fill();
+  deckPath(c, 5); c.fillStyle = ship ? (K.id === 'cruise' ? '#2c4f7c' : '#6b4020') : '#6f4a26'; c.fill();
+  c.restore();
+  if (ship && K.id !== 'galley' && !K.docks) for (const cx of [GX - 9, x1 + 9]) for (const cy of [y0 + 190, y0 + 450, y0 + 710]) lifeRing(c, cx, cy);
+  // gangplanks
+  for (let r = 0; r < ROWS; r++) for (let col = 0; col < COLS; col++) if (isPlank(col, r)) {
+    const x = GX + col * TS, y = GY + r * TS, lf = !isPlank(col - 1, r), rt = !isPlank(col + 1, r), a = x - (lf ? 20 : 0), b = x + TS + (rt ? 20 : 0);
+    c.fillStyle = 'rgba(0,25,45,.35)'; c.fillRect(a + 6, y + 18, b - a, TS - 14); c.fillStyle = '#7a4b22'; c.fillRect(a, y + 5, b - a, TS - 10); c.fillStyle = '#d9ae72'; c.fillRect(a, y + 9, b - a, TS - 18);
+    c.fillStyle = 'rgba(110,65,28,.55)'; for (let px = x + 8; px < x + TS; px += 21) c.fillRect(px, y + 9, 3, TS - 18);
+    for (const ry of [y + 7, y + TS - 7]) { c.strokeStyle = '#f1e2bd'; c.lineWidth = 4; c.beginPath(); c.moveTo(a, ry); c.lineTo(b, ry); c.stroke(); if (lf) circ(a + 8, ry, 7, '#8a5a2c', c); if (rt) circ(b - 8, ry, 7, '#8a5a2c', c); }
+  }
+}
+// open water as plain rectangles [x0, y0, x1, y1], worked out once per layout
+let seaR = [], seaFor = null;
+function seaRects() {
+  const out = 400, side = K.sea === 'raft' ? 66 : 24, x1 = GX + COLS * TS, y1 = GY + ROWS * TS; seaFor = LAYOUT;
+  seaR = [[-out, -out, W + out, GY - 20]];
+  if (K.id !== 'galley') seaR.push([-out, -out, GX - side, H + out], [x1 + side, -out, W + out, H + out]);
+  if (K.river) { seaR.push([-out, y1 - TS + 14, W + out, H + out]); return; }
+  const cs = [...LAYOUT[0]].map((ch, c) => ch === '~' ? c : -1).filter(c => c >= 0); if (!cs.length) return;
+  for (let r = 0, from = -1; r <= ROWS; r++) {
+    const wet = r < ROWS && LAYOUT[r][cs[0]] === '~';
+    if (wet && from < 0) from = r;
+    if (!wet && from >= 0) { seaR.push([GX + cs[0] * TS + 18, from ? GY + from * TS : -out, GX + (cs[cs.length - 1] + 1) * TS - 18, r < ROWS ? GY + r * TS : H + out]); from = -1; }
+  }
+}
+// moving water: little crests drifting past, a fish now and then
+function drawSeaLive() {
+  if (seaFor !== LAYOUT) seaRects();
+  const v = K.river ? K.river.v * (rockT > 0 ? 1.6 : 1) : K.sea === 'raft' ? 12 : -46, n = K.river ? 150 : 110, rough = 1 + Math.abs(rockA) * 1.2;
+  ctx.lineCap = 'round';
+  for (let i = 0; i < n; i++) {
+    const span = W + 200, x = (((i * 397.3 + clock * v * (0.85 + (i % 4) * 0.1)) % span) + span) % span - 100, y = (i * 173.7) % (H + 20), w = (14 + (i % 5) * 7) * (K.river ? 1.5 : 1), bob = Math.sin(clock * 1.6 + i) * 4;
+    let near = 0; for (const q of seaR) near = Math.max(near, Math.min(x - w - q[0], q[2] - x - w, y - 16 - q[1], q[3] - y - 8));
+    if (near <= 0) continue;
+    ctx.strokeStyle = 'rgba(255,255,255,' + ((0.2 + 0.16 * Math.sin(clock * 1.1 + i * 2.1)) * Math.min(1, near / 16)).toFixed(3) + ')'; ctx.lineWidth = 3 + (i % 3);
+    ctx.beginPath(); ctx.moveTo(x - w, y + bob); ctx.quadraticCurveTo(x - w / 2, y + bob - 7 * rough, x, y + bob); ctx.quadraticCurveTo(x + w / 2, y + bob - 7 * rough, x + w, y + bob); ctx.stroke();
+  }
+  ctx.lineCap = 'butt';
+  for (let k = 0; k < 2; k++) { // a fish hops in the side water
+    const per = 7 + k * 2.6, t = (clock + k * 3) % per, n2 = Math.floor((clock + k * 3) / per); if (t > 0.9 || K.docks || K.id === 'galley') continue;
+    const fx = (k ? W - 62 : 26) + t * 42, fy = 300 + (n2 * 277) % 620, h = Math.sin(t / 0.9 * Math.PI) * 46;
+    ell(fx, fy + 8, 16, 5, 'rgba(255,255,255,.4)'); ctx.save(); ctx.translate(fx, fy - h); ctx.rotate(-0.9 + t * 2); ell(0, 0, 15, 7, '#ff9f5a'); poly(ctx, [-12, 0, -23, -8, -23, 8], '#ff7a3a'); circ(8, -2, 1.8, '#17202c'); ctx.restore();
+  }
+}
+function drawFerries() {
+  for (const f of ferries) {
+    const x = f.x, y = GY + f.r0 * TS, w = FERRY_W * TS, h = (f.r1 - f.r0 + 1) * TS, b = Math.sin(clock * 2 + f.ph * 2) * 1.5;
+    if (f.go) for (let k = 0; k < 5; k++) { const wx = f.dir > 0 ? x - 8 - k * 9 : x + w + 8 + k * 9; ctx.strokeStyle = 'rgba(255,255,255,' + (0.5 - k * 0.09) + ')'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(wx, y + 14 + k * 9); ctx.quadraticCurveTo(wx - f.dir * 12, y + h / 2, wx, y + h - 14 - k * 9); ctx.stroke(); }
+    rr(x + 3, y + 10, w - 2, h - 4, 16, 'rgba(0,35,45,.4)');
+    const n = 7, lh = h / n;
+    for (let k = 0; k < n; k++) { const ly = y + k * lh + b; rr(x + (k % 2 ? 1 : 5), ly + 1, w - 6, lh - 1, lh / 2, '#7d5228'); rr(x + (k % 2 ? 2 : 6), ly + 2, w - 8, lh - 5, lh / 2 - 2, k % 2 ? '#c08c50' : '#b58046'); rr(x + 20, ly + 6, w - 50, 3, 1.5, 'rgba(255,240,210,.3)'); }
+    for (const rx of [x + 32, x + w - 42]) { rr(rx, y + 2 + b, 11, h - 4, 4, '#e6d3a2'); ctx.fillStyle = 'rgba(120,90,40,.45)'; for (let k = 0; k < n * 2; k++) ctx.fillRect(rx, y + 8 + b + k * h / n / 2, 11, 2); }
+    // low rope rail on the water sides, and an arrow for where it goes next
+    ctx.strokeStyle = '#f1e2bd'; ctx.lineWidth = 4;
+    for (const ry of [y + 5, y + h - 5]) { ctx.beginPath(); ctx.moveTo(x + 8, ry + b); ctx.lineTo(x + w - 8, ry + b); ctx.stroke(); for (const px of [x + 8, x + w / 2, x + w - 8]) circ(px, ry + b, 6, '#8a5a2c'); }
+    if (f.go) for (const px of [x + 5, x + w - 5]) { ctx.beginPath(); ctx.moveTo(px, y + 8 + b); ctx.lineTo(px, y + h - 8 + b); ctx.stroke(); }
+    const soon = !f.go && f.left < 1.2, ax = x + w / 2 + f.dir * Math.sin(clock * 6) * 4, ay = y + h / 2 + b;
+    ctx.globalAlpha = soon ? 0.6 + 0.4 * Math.sin(clock * 16) : 0.75; arrowTri(ax - f.dir * 8, ay, f.dir * 2.2, soon ? '#ff8a4d' : '#ffd23f'); ctx.globalAlpha = 1;
+  }
+}
+// the dinner boat: three little tables of hungry diners
+function drawDocks() {
+  if (!K.docks) return;
+  const ys = s => { const q = grid.flat().filter(t => t.t === 'W' && (t.c === 0 ? 0 : 1) === s); return q.reduce((a, t) => a + tileCy(t), 0) / Math.max(1, q.length); };
+  for (const t of grid.flat()) if (t.t === 'W') {
+    const x = GX + t.c * TS, y = GY + t.r * TS, cx = x + TS / 2, cy = y + 42;
+    if (dockOpen(t)) { ctx.globalCompositeOperation = 'lighter'; glow(cx, cy, 85, '255,220,120', 0.3 + 0.12 * Math.sin(clock * 5)); ctx.globalCompositeOperation = 'source-over'; }
+    else { ctx.fillStyle = 'rgba(20,30,44,.72)'; ctx.fillRect(x, y, TS, TS); rr(cx - 40, cy - 12, 80, 28, 8, '#2a394c'); txt('NO BOAT', cx, cy + 3, 15, '#ffd23f'); }
+  }
+  const half = DOCK_GO / 2, leaving = dockMove > half, s = leaving ? 1 - dockSide : dockSide, k = dockMove <= 0 ? 0 : leaving ? (DOCK_GO - dockMove) / half : dockMove / half;
+  const x = (s ? W - 60 : 60), y = ys(s) + (leaving ? 1 : -1) * k * k * 1000 + Math.sin(clock * 1.7) * 3;
+  if (dockMove <= 0) { const gx = s ? GX + COLS * TS - 4 : 92, gw = s ? 1828 - gx : GX + 4 - gx; ctx.fillStyle = 'rgba(0,25,45,.35)'; ctx.fillRect(gx, y - 20, gw, 52); ctx.fillStyle = '#7a4b22'; ctx.fillRect(gx, y - 26, gw, 52); ctx.fillStyle = '#e0b87c'; ctx.fillRect(gx, y - 22, gw, 44); }
+  ctx.save(); ctx.translate(x, y);
+  const hull = g => { ctx.beginPath(); ctx.moveTo(-44 - g, -150); ctx.quadraticCurveTo(-46 - g, -172 - g, 0, -172 - g); ctx.quadraticCurveTo(46 + g, -172 - g, 44 + g, -150); ctx.lineTo(46 + g, 80); ctx.quadraticCurveTo(38 + g, 150, 0, 186 + g); ctx.quadraticCurveTo(-38 - g, 150, -46 - g, 80); ctx.closePath(); };
+  ctx.save(); ctx.translate(4, 12); hull(8); ctx.fillStyle = 'rgba(0,25,45,.4)'; ctx.fill(); ctx.restore();
+  hull(8); ctx.fillStyle = '#c23b34'; ctx.fill(); hull(2); ctx.fillStyle = '#f6f1e7'; ctx.fill(); hull(-5); ctx.fillStyle = '#d8ad70'; ctx.fill();
+  ctx.save(); hull(-5); ctx.clip(); ctx.fillStyle = 'rgba(110,65,28,.3)'; for (let q = -170; q < 190; q += 18) ctx.fillRect(-50, q, 100, 2); ctx.restore();
+  [-112, -22, 68].forEach((ty, i) => {
+    circ(0, ty + 3, 20, 'rgba(0,0,0,.25)'); circ(0, ty, 19, '#fbf8f1'); circ(0, ty, 13, '#e9ddc6');
+    for (const sd of [-1, 1]) { const hop = Math.abs(Math.sin(clock * (serveFlash > 0 ? 14 : 2.4) + i * 2 + sd)) * (serveFlash > 0 ? 7 : 2), gx = sd * 27, gy = ty - hop, col = ['#8f6fe0', '#3fb6a8', '#f2903f', '#86c94e', '#ec6f9a', '#4f9fe0'][i * 2 + (sd + 1) / 2]; circ(gx, ty + 4, 13, 'rgba(0,0,0,.2)'); circ(gx, gy, 13.5, OUTL); circ(gx, gy, 12, col); for (const e of [-4.5, 4.5]) { circ(gx + e, gy - 2, 3.6, '#fff'); circ(gx + e - sd, gy - 1.5, 1.8, '#17202c'); } ctx.strokeStyle = '#17202c'; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(gx, gy + 3, 4, 0.2, Math.PI - 0.2); ctx.stroke(); }
+  });
+  for (let q = 0; q < 7; q++) { const ly = -150 + q * 38; for (const sd of [-1, 1]) circ(sd * 46, ly, 4, q % 2 ? '#ffd23f' : '#ff8a8a'); }
+  ctx.restore();
+}
 function drawScenery(c) {
   if (K.sky) { drawSkyGround(c); return; }
+  if (K.sea) { seaFill(c, 0, 0, W, H); drawSeaBits(c); return; }
   const rg = regionOf(kIdx);
   const wg = c.createLinearGradient(0, 0, 0, H); wg.addColorStop(0, K.wall[0]); wg.addColorStop(1, K.wall[1]);
   c.fillStyle = wg; c.fillRect(0, 0, W, H);
@@ -2728,13 +3018,23 @@ function drawWicker(c) {
 function drawFloor(c, style, FX, FY, FW, FH) {
   const A = K.floor[0], B = K.floor[1];
   c.save(); c.beginPath(); c.rect(FX, FY, FW, FH); c.clip();
-  if (style === 'plank') {
+  if (style === 'logs') { // round logs lashed side by side
+    for (let y = FY, row = 0; y < FY + FH; y += 50, row++) {
+      const v = Math.floor(srnd() * 20) - 10, g = c.createLinearGradient(0, y, 0, y + 50);
+      g.addColorStop(0, shade('#a8804e', v)); g.addColorStop(0.3, shade('#d9b27c', v)); g.addColorStop(0.65, shade('#cda46c', v)); g.addColorStop(1, shade('#94693a', v));
+      c.fillStyle = g; c.fillRect(FX, y, FW, 50);
+      c.fillStyle = 'rgba(60,35,15,.45)'; c.fillRect(FX, y + 48, FW, 2);
+      for (let x = FX - srnd() * 300; x < FX + FW;) { x += 420 + srnd() * 420; c.fillStyle = 'rgba(70,42,18,.45)'; c.fillRect(x, y + 2, 3, 46); }
+      c.fillStyle = 'rgba(110,70,35,.22)'; for (let k = 0; k < 26; k++) c.fillRect(FX + srnd() * FW, y + 8 + srnd() * 34, 40 + srnd() * 90, 1.6);
+      if (srnd() < 0.8) { const kx = FX + srnd() * FW; c.strokeStyle = 'rgba(90,55,25,.4)'; c.lineWidth = 2; for (const q of [9, 5]) { c.beginPath(); c.ellipse(kx, y + 24, q, q * 0.6, 0, 0, 7); c.stroke(); } }
+    }
+  } else if (style === 'plank') {
     const PH = 100 / 3;
     for (let y = FY, row = 0; y < FY + FH; y += PH, row++) {
       let x = FX - srnd() * 160;
       while (x < FX + FW) {
         const len = 140 + srnd() * 170, v = Math.floor(srnd() * 16) - 8;
-        c.fillStyle = shade(row % 2 ? '#e8dcc4' : '#dfd0b4', v); c.fillRect(x, y, len, PH);
+        c.fillStyle = shade(K.sea ? (row % 2 ? '#e6cb9c' : '#dcbd8a') : row % 2 ? '#e8dcc4' : '#dfd0b4', v); c.fillRect(x, y, len, PH);
         c.fillStyle = 'rgba(255,255,255,.2)'; c.fillRect(x, y + 2, len, 2);
         c.fillStyle = 'rgba(110,75,40,.10)';
         for (let k = 0; k < 3; k++) c.fillRect(x + 8 + srnd() * 30, y + 7 + srnd() * (PH - 14), len * (0.3 + srnd() * 0.5), 1.5);
@@ -2790,9 +3090,9 @@ function renderStatic() {
   const c = bgx; seed = 12345;
   drawScenery(c);
   // the kitchen sits on the wall with a soft shadow
-  c.save(); c.shadowColor = 'rgba(0,0,0,.65)'; c.shadowBlur = 60; c.shadowOffsetY = 20;
-  rr(GX - 22, GY - 22, COLS * TS + 44, ROWS * TS + 44, 28, K.sky ? '#7a4c24' : '#0b1117', c); c.restore();
-  if (K.sky) drawWicker(c); else rr(GX - 22, GY - 22, COLS * TS + 44, 6, 3, 'rgba(255,255,255,.06)', c);
+  if (!K.sea) { c.save(); c.shadowColor = 'rgba(0,0,0,.65)'; c.shadowBlur = 60; c.shadowOffsetY = 20;
+  rr(GX - 22, GY - 22, COLS * TS + 44, ROWS * TS + 44, 28, K.sky ? '#7a4c24' : '#0b1117', c); c.restore(); }
+  if (K.sky) drawWicker(c); else if (!K.sea) rr(GX - 22, GY - 22, COLS * TS + 44, 6, 3, 'rgba(255,255,255,.06)', c);
   // floor: tiles or planks, a different pattern per kitchen
   const FX = GX, FY = GY, FW = COLS * TS, FH = ROWS * TS;
   drawFloor(c, FLOOR_STYLE[kIdx] || 'check', FX, FY, FW, FH);
@@ -2809,6 +3109,7 @@ function renderStatic() {
     c.fillStyle = bgr; c.beginPath(); c.moveTo(bx, FY); c.lineTo(bx + bw, FY); c.lineTo(bx + bw + 260, FY + 620); c.lineTo(bx + 260, FY + 620); c.closePath(); c.fill();
   }
   c.restore();
+  if (K.sea) drawHull(c);
   // moving walkways: a dark rubber belt between two steel rails
   for (const w of K.walks || []) for (let r = w[1]; r <= w[3]; r++) for (let col = w[0]; col <= w[2]; col++) if (isFloor(r, col)) {
     const x = GX + col * TS, y = GY + r * TS, hz = w[4] !== 0;
@@ -3006,10 +3307,11 @@ function drawCounter(c, t, x, y, r, col) {
       rr(cx - 42, dcy - 32, 84, 64, 10, '#d9a634', c); rr(cx - 42, dcy - 32, 84, 60, 10, wg, c);
       c.strokeStyle = 'rgba(255,255,255,.6)'; c.lineWidth = 2; c.beginPath(); c.roundRect(cx - 39, dcy - 29, 78, 54, 8); c.stroke();
       c.lineCap = 'round'; c.lineJoin = 'round';
+      c.save(); if (r > 0) { c.translate(cx, dcy); c.rotate(col ? Math.PI / 2 : -Math.PI / 2); c.translate(-cx, -dcy); }
       for (let k = 0; k < 2; k++) { c.beginPath(); c.moveTo(cx - 16, dcy + 4 - k * 18); c.lineTo(cx, dcy - 10 - k * 18); c.lineTo(cx + 16, dcy + 4 - k * 18);
         c.strokeStyle = 'rgba(255,255,255,.7)'; c.lineWidth = 10; c.stroke(); c.strokeStyle = '#d18f1e'; c.lineWidth = 6; c.stroke(); }
-      c.lineCap = 'butt'; c.lineJoin = 'miter';
-      if (LAYOUT[0][col - 1] !== 'W') { // service bell
+      c.restore(); c.lineCap = 'butt'; c.lineJoin = 'miter';
+      if (r === 0 && LAYOUT[0][col - 1] !== 'W') { // service bell
         ell(cx - 30, dcy + 25, 12, 4, 'rgba(0,0,0,.25)', c); rr(cx - 42, dcy + 20, 24, 5, 2.5, '#6b4a10', c);
         c.fillStyle = '#e0b52c'; c.beginPath(); c.arc(cx - 30, dcy + 21, 11, Math.PI, 0); c.closePath(); c.fill();
         c.fillStyle = 'rgba(255,255,255,.65)'; c.beginPath(); c.ellipse(cx - 34, dcy + 15, 3, 5, -0.6, 0, Math.PI * 2); c.fill();
@@ -3652,7 +3954,7 @@ function drawPlayer(p) {
   const trail = p.trail || [];
   drawTrail(look.trail || 0, trail, col, light);
   const x = p.x, y = p.y - bob;
-  ell(p.x, p.y + 32, 30 - bob, 10, 'rgba(0,0,0,.25)');
+  if (!p.air) ell(p.x, p.y + 32, 30 - bob, 10, 'rgba(0,0,0,.25)');
   // feet
   const st = p.moving ? Math.sin(ph) * 6 : 0;
   const shoe = SHOES[look.shoes || 0].col;
@@ -4138,18 +4440,20 @@ function drawMiniKitchen(k, x, y, cs) {
   for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
     const t = k.layout[r][c];
     let f = t === '.' ? ((r + c) % 2 ? k.floor[0] : k.floor[1]) : MINICOL[t] || (CRATE[t] ? '#a8743f' : BELT[t] ? '#2b3036' : '#c58a50');
-    ctx.fillStyle = f; ctx.fillRect(x + c * cs, y + r * cs, cs, cs);
+    ctx.fillStyle = t === '~' && k.sea ? '#3d9cc4' : f; ctx.fillRect(x + c * cs, y + r * cs, cs, cs);
     if (BELT[t]) { ctx.fillStyle = '#ffd23f'; ctx.fillRect(x + c * cs + cs / 2 - 2, y + r * cs + cs / 2 - 2, 4, 4); }
     if (CRATE[t]) circ(x + c * cs + cs / 2, y + r * cs + cs / 2, cs * 0.3, BITS[CRATE[t]][0]);
   }
   for (const [c, r, kind] of k.vessels) circ(x + c * cs + cs / 2, y + r * cs + cs / 2, cs * 0.36, kind === 'pot' ? '#b4bec7' : kind === 'bowl' ? '#f2f4f6' : '#30363b');
   for (const [c0, r0, c1, r1] of k.ice || []) for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) if (k.layout[r][c] === '.') { ctx.fillStyle = 'rgba(190,228,250,.9)'; ctx.fillRect(x + c * cs, y + r * cs, cs, cs); }
   for (const w of k.walks || []) for (let r = w[1]; r <= w[3]; r++) for (let c = w[0]; c <= w[2]; c++) if (k.layout[r][c] === '.') { ctx.fillStyle = 'rgba(60,68,80,.75)'; ctx.fillRect(x + c * cs, y + r * cs + cs * 0.2, cs, cs * 0.6); }
+  for (const f of k.ferries || []) { rr(x + (f[4] ? f[2] - 1 : f[0]) * cs + 1, y + f[1] * cs + 1, cs * 2 - 2, cs * (f[3] - f[1] + 1) - 2, 4, '#b58046'); }
   for (const q of k.pads || []) for (const [c, r] of [[q[0], q[1]], [q[2], q[3]]]) circ(x + c * cs + cs / 2, y + r * cs + cs / 2, cs * 0.42, '#e5484d');
   (k.portals || []).forEach((q, i) => { circ(x + q[0] * cs + cs / 2, y + q[1] * cs + cs / 2, cs * 0.42, PORTCOL[i % 2][2]); circ(x + q[2] * cs + cs / 2, y + q[3] * cs + cs / 2, cs * 0.42, PORTCOL[i % 2][2]); });
 }
-const mapPos = i => { const [g, c] = mapCell(i); return [330 + c * 315, 187 + g * 78]; };
-const kTags = k => [k.walks && 'Walkways', k.bandit && 'Raccoon', k.dark && 'Lights out', k.pads && 'Bounce', k.camp && 'Campfires', k.sky && 'Balloon', k.horde && 'Horde', k.shifts && 'Shifts', k.ice && 'Ice', k.portals && 'Portals', k.layout.some(r => /[<>^v]/.test(r)) && 'Belt'].filter(Boolean);
+const MAP_H = 67;
+const mapPos = i => { const [g, c] = mapCell(i); return [330 + c * 315, 182 + g * MAP_H]; };
+const kTags = k => [k.tag, k.walks && 'Walkways', k.bandit && 'Raccoon', k.dark && 'Lights out', k.pads && 'Bounce', k.camp && 'Campfires', k.sky && 'Balloon', k.horde && 'Horde', k.shifts && k.id !== 'planks' && 'Shifts', k.ice && 'Ice', k.portals && 'Portals', k.layout.some(r => /[<>^v]/.test(r)) && 'Belt'].filter(Boolean);
 function drawSelect() {
   ctx.fillStyle = 'rgba(10,15,22,.62)'; ctx.fillRect(0, 0, W, H);
   drawFloaters();
@@ -4157,15 +4461,16 @@ function drawSelect() {
   titleText('Pick a kitchen', 960, 108, 64);
   // the map: three regions, a winding path, one stop per kitchen
   REGIONS.forEach((g, gi) => {
-    const y = 150 + gi * 78;
-    rr(196, y, 1528, 80, 20, g.edge); rr(196, y, 1528, 74, 20, g.band);
-    ctx.save(); ctx.beginPath(); ctx.roundRect(196, y, 1528, 74, 20); ctx.clip();
-    if (gi === 5) for (let k = 0; k < 12; k++) { const tx = 236 + k * 132, ty = y + 76, tent = k % 3 === 1; ctx.fillStyle = tent ? 'rgba(210,120,60,.28)' : 'rgba(70,120,70,.26)'; ctx.beginPath(); ctx.moveTo(tx - (tent ? 28 : 18), ty); ctx.lineTo(tx, ty - (tent ? 34 : 50)); ctx.lineTo(tx + (tent ? 28 : 18), ty); ctx.fill(); }
-    if (gi === 4) { for (let k = 0; k < 7; k++) cloud(230 + k * 225 + Math.sin(clock * 0.5 + k) * 12, y + 34 + (k % 2) * 26, 1, 0.8); for (let k = 0; k < 4; k++) { const bx = 1000 + k * 190, by = y + 40 + Math.sin(clock * 1.2 + k) * 5; circ(bx, by - 8, 18, ['#e5484d', '#ffc93d', '#2aa3b4', '#c4607f'][k]); rr(bx - 6, by + 14, 12, 9, 2, '#8a5a2e'); ctx.strokeStyle = 'rgba(90,60,30,.6)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(bx - 12, by + 4); ctx.lineTo(bx - 6, by + 14); ctx.moveTo(bx + 12, by + 4); ctx.lineTo(bx + 6, by + 14); ctx.stroke(); } }
+    const y = 150 + gi * MAP_H;
+    rr(196, y, 1528, MAP_H + 2, 18, g.edge); rr(196, y, 1528, MAP_H - 4, 18, g.band);
+    ctx.save(); ctx.beginPath(); ctx.roundRect(196, y, 1528, MAP_H - 4, 18); ctx.clip();
+    if (gi === 6) { ctx.strokeStyle = 'rgba(40,120,160,.28)'; ctx.lineWidth = 3; for (let k = 0; k < 3; k++) { ctx.beginPath(); for (let x = 196; x <= 1724; x += 10) ctx.lineTo(x, y + 16 + k * 20 + Math.sin(x / 34 + clock * 1.6 + k * 2) * 4); ctx.stroke(); } for (let k = 0; k < 4; k++) { const bx = 490 + k * 315, by = y + 44 + Math.sin(clock * 1.5 + k) * 3; poly(ctx, [bx - 22, by, bx + 22, by, bx + 14, by + 10, bx - 14, by + 10], k % 2 ? '#9b6d3e' : '#b8483e'); if (k % 2) { ctx.fillStyle = '#7a5230'; ctx.fillRect(bx - 24, by - 2, 48, 4); } else { ctx.fillStyle = '#6a4522'; ctx.fillRect(bx - 1, by - 30, 2, 30); poly(ctx, [bx + 3, by - 28, bx + 3, by - 4, bx + 20, by - 4], '#fffaf0'); } } }
+    if (gi === 5) for (let k = 0; k < 12; k++) { const tx = 236 + k * 132, ty = y + 66, tent = k % 3 === 1; ctx.fillStyle = tent ? 'rgba(210,120,60,.28)' : 'rgba(70,120,70,.26)'; ctx.beginPath(); ctx.moveTo(tx - (tent ? 28 : 18), ty); ctx.lineTo(tx, ty - (tent ? 34 : 50)); ctx.lineTo(tx + (tent ? 28 : 18), ty); ctx.fill(); }
+    if (gi === 4) { for (let k = 0; k < 7; k++) cloud(230 + k * 225 + Math.sin(clock * 0.5 + k) * 12, y + 30 + (k % 2) * 22, 1, 0.8); for (let k = 0; k < 4; k++) { const bx = 1000 + k * 190, by = y + 40 + Math.sin(clock * 1.2 + k) * 5; circ(bx, by - 8, 18, ['#e5484d', '#ffc93d', '#2aa3b4', '#c4607f'][k]); rr(bx - 6, by + 14, 12, 9, 2, '#8a5a2e'); ctx.strokeStyle = 'rgba(90,60,30,.6)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(bx - 12, by + 4); ctx.lineTo(bx - 6, by + 14); ctx.moveTo(bx + 12, by + 4); ctx.lineTo(bx + 6, by + 14); ctx.stroke(); } }
     if (gi === 3) for (let k = 0; k < 46; k++) { ctx.save(); ctx.translate(210 + (k * 397) % 1500, y + 10 + (k * 53) % 84); ctx.rotate(k * 1.3); rr(-7, -2.5, 14, 5, 2.5, ['rgba(230,90,130,.3)', 'rgba(90,170,220,.3)', 'rgba(240,190,50,.35)'][k % 3]); ctx.restore(); }
-    if (gi === 0) for (let k = 0; k < 9; k++) { const hx = 260 + k * 175, hy = y + 78; rr(hx - 18, hy - 22, 36, 26, 3, 'rgba(120,150,90,.25)'); ctx.fillStyle = 'rgba(120,150,90,.25)'; ctx.beginPath(); ctx.moveTo(hx - 22, hy - 22); ctx.lineTo(hx, hy - 40); ctx.lineTo(hx + 22, hy - 22); ctx.fill(); }
-    if (gi === 1) { ctx.strokeStyle = 'rgba(70,130,170,.25)'; ctx.lineWidth = 3; for (let k = 0; k < 3; k++) { ctx.beginPath(); for (let x = 196; x <= 1724; x += 10) ctx.lineTo(x, y + 30 + k * 30 + Math.sin(x / 40 + clock * 1.5 + k) * 5); ctx.stroke(); } }
-    if (gi === 2) for (let k = 0; k < 8; k++) { const mx = 250 + k * 205, my = y + 86; ctx.fillStyle = 'rgba(130,150,170,.22)'; ctx.beginPath(); ctx.moveTo(mx - 90, my); ctx.lineTo(mx, my - 80); ctx.lineTo(mx + 90, my); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.beginPath(); ctx.moveTo(mx - 22, my - 56); ctx.lineTo(mx, my - 80); ctx.lineTo(mx + 22, my - 56); ctx.fill(); }
+    if (gi === 0) for (let k = 0; k < 9; k++) { const hx = 260 + k * 175, hy = y + 67; rr(hx - 18, hy - 22, 36, 26, 3, 'rgba(120,150,90,.25)'); ctx.fillStyle = 'rgba(120,150,90,.25)'; ctx.beginPath(); ctx.moveTo(hx - 22, hy - 22); ctx.lineTo(hx, hy - 40); ctx.lineTo(hx + 22, hy - 22); ctx.fill(); }
+    if (gi === 1) { ctx.strokeStyle = 'rgba(70,130,170,.25)'; ctx.lineWidth = 3; for (let k = 0; k < 3; k++) { ctx.beginPath(); for (let x = 196; x <= 1724; x += 10) ctx.lineTo(x, y + 16 + k * 20 + Math.sin(x / 40 + clock * 1.5 + k) * 5); ctx.stroke(); } }
+    if (gi === 2) for (let k = 0; k < 8; k++) { const mx = 250 + k * 205, my = y + 76; ctx.fillStyle = 'rgba(130,150,170,.22)'; ctx.beginPath(); ctx.moveTo(mx - 90, my); ctx.lineTo(mx, my - 80); ctx.lineTo(mx + 90, my); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.beginPath(); ctx.moveTo(mx - 22, my - 56); ctx.lineTo(mx, my - 80); ctx.lineTo(mx + 22, my - 56); ctx.fill(); }
     ctx.restore();
     const rgt = gi % 2 && gi !== 5; txt(g.name.toUpperCase(), rgt ? 1700 : 220, y + 13, 15, 'rgba(42,57,76,.55)', rgt ? 'right' : 'left', 800);
   });
@@ -4176,14 +4481,14 @@ function drawSelect() {
     const [x, y0] = mapPos(i), sel = i === selIdx, open = unlocked(i), pr = prog(k.id);
     const y = y0 - (sel ? 6 + Math.sin(clock * 4) * 4 : 0);
     if (sel) { ctx.globalCompositeOperation = 'lighter'; glow(x, y, 80, '255,160,80', 0.5); ctx.globalCompositeOperation = 'source-over'; }
-    circ(x, y + 5, 29, 'rgba(0,0,0,.25)');
-    circ(x, y, 29, sel ? '#ff8a4d' : open ? '#2a394c' : '#9aa3ab');
-    circ(x, y, 24, sel ? '#30425a' : open ? k.wall[0] : '#c3c9ce');
-    if (open) txt(String(i + 1), x, y + 1, 25, '#fff');
+    circ(x, y + 4, 25, 'rgba(0,0,0,.25)');
+    circ(x, y, 25, sel ? '#ff8a4d' : open ? '#2a394c' : '#9aa3ab');
+    circ(x, y, 21, sel ? '#30425a' : open ? k.wall[0] : '#c3c9ce');
+    if (open) txt(String(i + 1), x, y + 1, 22, '#fff');
     else { rr(x - 11, y - 3, 22, 17, 4, '#5f6870'); ctx.strokeStyle = '#5f6870'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(x, y - 4, 7, Math.PI, 0); ctx.stroke(); }
-    for (let s2 = 0; s2 < 3; s2++) drawStar(x + (s2 - 1) * 19, y + 39, 8, s2 < pr.stars);
+    for (let s2 = 0; s2 < 3; s2++) drawStar(x + (s2 - 1) * 17, y + 32, 7.5, s2 < pr.stars);
     const tags = kTags(k);
-    if (tags.length) { const tw = tags[0].length * 9 + 18; rr(x + 18, y - 40, tw, 22, 11, '#ffd23f'); txt(tags[0], x + 18 + tw / 2, y - 29, 13, '#17202c'); }
+    if (tags.length) { const tw = tags[0].length * 9 + 18; rr(x + 22, y - 31, tw, 20, 10, '#ffd23f'); txt(tags[0], x + 22 + tw / 2, y - 20.5, 13, '#17202c'); }
   });
   // details of the chosen kitchen
   const k = KITCHENS[selIdx], open = unlocked(selIdx);
@@ -4227,6 +4532,53 @@ function drawStar(x, y, r, on) {
   if (on) { ctx.fillStyle = 'rgba(255,255,255,.45)'; ctx.beginPath(); ctx.ellipse(x - r * 0.18, y - r * 0.25, r * 0.22, r * 0.12, -0.5, 0, Math.PI * 2); ctx.fill(); }
 }
 
+// three stars: both cooks bounce all over the screen, spinning, cheering and throwing confetti
+let party = [], partyT = 0;
+const PARTY_YELLS = ['Woohoo!', 'Yay!', 'We did it!', '3 stars!', 'Yes, chef!', 'High five!'];
+const PARTY_X = [[110, 400], [1520, 1810]];  // clear floor either side of the score card
+function partySpot(d) {
+  // mostly bounce around your own side, sometimes leap right over the score card to the other one
+  if (d.hops > 0 && d.hops % 4 === 0) d.side = 1 - d.side;
+  const [a, b] = PARTY_X[d.side]; let x = a + Math.random() * (b - a);
+  if (Math.abs(x - d.x) < 90) x = x > (a + b) / 2 ? a + 20 : b - 20;
+  return [x, 440 + Math.random() * 520];
+}
+function partyHop(d) {
+  d.x0 = d.x; d.y0 = d.y; [d.x1, d.y1] = partySpot(d); d.t = 0;
+  const far = Math.hypot(d.x1 - d.x0, d.y1 - d.y0); d.len = far > 900 ? 1.15 : 0.5 + Math.random() * 0.14; d.h = far > 900 ? (d.i ? 250 : 520) : 130 + Math.random() * 110;
+  d.spin = far > 900 ? Math.sign(d.x1 - d.x0) : d.hops % 3 === 2 ? (Math.random() < 0.5 ? -1 : 1) : 0;
+  d.hops++;
+}
+function startParty() {
+  partyT = 0;
+  party = players.map((p, n) => { const d = { i: p.i, side: players.length > 1 ? n : 0, x: 0, y: H + 120, hops: 0, squash: 0, yell: null, next: 0.5 + n * 1.1 }; d.x = (PARTY_X[d.side][0] + PARTY_X[d.side][1]) / 2; partyHop(d); d.spin = 0; return d; });
+  snd('party');
+}
+function updateParty(dt) {
+  if (!party.length) return;
+  partyT += dt;
+  for (const d of party) {
+    d.squash = Math.max(0, d.squash - dt * 6); d.t += dt;
+    if (d.yell && (d.yell.t -= dt) <= 0) d.yell = null;
+    if ((d.next -= dt) <= 0) { d.next = 2.2 + Math.random() * 1.4; d.yell = { s: PARTY_YELLS[Math.floor(Math.random() * PARTY_YELLS.length)], t: 1.3 }; }
+    if (d.t < d.len) { const k = d.t / d.len; d.x = d.x0 + (d.x1 - d.x0) * k; d.y = d.y0 + (d.y1 - d.y0) * k; continue; }
+    d.x = d.x1; d.y = d.y1; d.squash = 1;
+    emit(d.x, d.y + 50, 12, { ui: true, kind: d.hops % 2 ? 'star' : 'conf', col: CONF, dir: UP, spread: 1.2, speed: 420, grav: 700, drag: 1.2, life: 1.1, size: 8, spin: 12 });
+    if (partyT < 12) snd('hop', d.hops % 5);
+    partyHop(d);
+  }
+}
+function drawParty() {
+  for (const d of [...party].sort((a, b) => a.y - b.y)) {
+    const k = Math.min(1, d.t / d.len), z = Math.sin(k * Math.PI) * d.h, q = d.squash * 0.22, rot = d.spin * Math.PI * 2 * k * k * (3 - 2 * k), wig = Math.sin(clock * 13 + d.i * 2) * 0.1;
+    ell(d.x, d.y + 64, 58 * (1 - z / 900), 15, 'rgba(0,0,0,' + (0.38 * (1 - z / 700)).toFixed(3) + ')');
+    const g = Math.min(1, partyT * 3); ctx.globalCompositeOperation = 'lighter'; glow(d.x, d.y - z, 150, '255,210,90', 0.22 * g); ctx.globalCompositeOperation = 'source-over';
+    ctx.save(); ctx.translate(d.x, d.y - z); ctx.rotate(rot + wig); ctx.translate(0, 66); ctx.scale(1.9 * (1 + q), 1.9 * (1 - q)); ctx.translate(0, -35);
+    drawPlayer({ air: true, i: d.i, x: 0, y: 0, fx: 0, fy: 1, held: null, target: null, moving: z > 5, walk: clock * 22, dash: 0, hop: 0, trail: [], mood: { k: 'cheer', t: 1 }, emote: null });
+    ctx.restore();
+    if (d.yell) { const a = 1.3 - d.yell.t, sc = easeOutBack(Math.min(1, a * 5)) * Math.min(1, d.yell.t * 5), w = d.yell.s.length * 17 + 46, bx = Math.max(w / 2 + 12, Math.min(W - w / 2 - 12, d.x)); ctx.save(); ctx.translate(bx, Math.max(60, d.y - z - 235)); ctx.scale(sc, sc); rr(-w / 2 - 4, -34, w + 8, 68, 32, '#17202c'); rr(-w / 2, -30, w, 60, 28, '#ffd23f'); txt(d.yell.s, 0, 2, 32, '#17202c'); ctx.restore(); }
+  }
+}
 function drawEnd() {
   ctx.fillStyle = 'rgba(10,15,22,.7)'; ctx.fillRect(0, 0, W, H);
   const pt = Math.min(1, endT * 3), ps = 0.8 + 0.2 * easeOutBack(pt);
@@ -4371,24 +4723,29 @@ function drawTransition() {
 }
 function render() {
   ctx.save();
+  if (rockT > 0 && (state === 'play' || state === 'pause')) { seaFill(ctx, 0, 0, W, H); ctx.translate(Math.round(rockA * 20), Math.round(Math.abs(rockA) * 7)); }  // whole pixels only: turning the full picture is slow
   if (shake > 0 && state === 'play') ctx.translate((Math.random() - 0.5) * shake * 18, (Math.random() - 0.5) * shake * 18);
   ctx.drawImage(bg, 0, 0);
   drawWindowLive();
   drawTiles();
   drawPortals();
-  drawWalks(); drawPads();
+  drawWalks(); drawPads(); drawFerries(); drawDocks();
   if (K.horde && state !== 'title' && state !== 'select' && state !== 'settings') drawGateGrumbles();
   drawParts(0);
-  for (const f of floorItems) { ell(f.x, f.y + 14, 26, 9, 'rgba(0,0,0,.22)'); drawItem(f.it, f.x, f.y, 0.8); }
+  for (const f of floorItems) {
+    if (f.river) { const b = Math.sin(clock * 2.6 + f.x * 0.02) * 4; ell(f.x, f.y + 13, 40, 14, 'rgba(255,255,255,.28)'); ell(f.x, f.y + 14, 33, 11, 'rgba(0,50,60,.35)'); drawItem(f.it, f.x, f.y + b - 4, 0.92); continue; }
+    ell(f.x, f.y + 14, 26, 9, 'rgba(0,0,0,.22)'); drawItem(f.it, f.x, f.y, 0.8);
+  }
   drawCoon();
   [...players].sort((a, b) => a.y - b.y).forEach(p => {
     const z = flyZ(p);
+    if (z <= 0 && rockT > 0) { ctx.save(); ctx.translate(p.x, p.y + 34); ctx.rotate(-rockA * 0.16); ctx.translate(-p.x, -p.y - 34); drawPlayer(p); ctx.restore(); return; }  // lean into the wave
     if (z <= 0) return drawPlayer(p);
     ell(p.x, p.y + 32, 30 * (1 - z / 400), 9, 'rgba(0,0,0,.22)');
     ctx.save(); ctx.translate(0, -z); drawPlayer(p); ctx.restore();
   });
   for (const f of flying) {
-    const arc = Math.sin(Math.min(1, f.dist / THROW_RANGE) * Math.PI) * 26;
+    const arc = Math.sin(Math.min(1, f.dist / THROW_RANGE) * Math.PI) * 62;
     ell(f.x, f.y + 22, 22, 8, 'rgba(0,0,0,.2)');
     ctx.save(); ctx.translate(f.x, f.y - 40 - arc); ctx.rotate(f.spin); drawItem(f.it, 0, 0, 0.8); ctx.restore();
   }
@@ -4411,7 +4768,7 @@ function render() {
   else if (state === 'select') { drawSelect(); drawFloats(); }
   else if (state === 'pause') drawPause();
   else if (state === 'settings') { if (setFrom === 'title') drawTitle(); else drawHUD(); drawSettings(); }
-  else if (state === 'end') drawEnd();
+  else if (state === 'end') { drawEnd(); drawParty(); }
   drawParts(2);
   drawTransition();
 }
@@ -4438,7 +4795,7 @@ window.__game = {
   get kitchen() { return kIdx; }, get countT() { return countT; }, get streak() { return streak; }, get shiftIdx() { return shiftIdx; }, set shiftIdx(v) { shiftIdx = v; }, get shiftWarn() { return shiftWarn; }, get layout() { return LAYOUT; }, set streak(v) { streak = v; }, get flying() { return flying; }, get floorItems() { return floorItems; }, setKitchen(i) { kIdx = i; newLevel(); }, get K() { return K; }, get shuffle() { return shuffle; }, set shuffle(v) { shuffle = v; }, shuffleKitchen: k => shuffleKitchen(k), portalOk: (k, c, r) => portalOk(k, c, r), checkKitchen: k => checkKitchen(k), get notice() { return notice; }, get floats() { return floats; }, float: (...a) => float(...a), notify: (...a) => notify(...a), onIce: (c, r) => onIce(c, r), PIES, POTMIX, BOWLS, get gates() { return gates; }, gatesIn, mkCup, DRINK, drawCup, get pending() { return pending; }, get hearts() { return hearts; }, starsEarned: () => starsEarned(), set hearts(v) { hearts = v; }, get waveN() { return waveN; }, get overrun() { return overrun; }, get gateBonus() { return gateBonus; }, get gateBang() { return gateBang; }, drawGrumble, drawEnd, get endT() { return endT; }, set endT(v) { endT = v; }, get pauseQuit() { return pauseQuit; }, bowlAccepts: (a, b) => bowlAccepts(a, b), startGame: () => startGame(), potAccepts: (a, b) => potAccepts(a, b), unlocked: i => unlocked(i), render: () => { render(); drawSelect(); }, KITCHENS, RECIPES, ING, BELT_T,
   get looks() { return looks; }, get progress() { return progress; }, set progress(v) { progress = v; },
   get selIdx() { return selIdx; }, mapStep, mapPos, get newUnlock() { return newUnlock; }, nav,
-  get settings() { return settings; }, get pauseQuit() { return pauseQuit; }, get pauseRow() { return pauseRow; }, bowlAccepts: (a, b) => bowlAccepts(a, b), drawPause, get setRow() { return setRow; }, LOOK_ROWS, drawPlayer, drawTitle, drawSettings, volF, applyLooks, renderStatic, drawWindowLive, get fadeA() { return fadeA; }, get fadeIris() { return fadeIris; }, FLOOR_STYLE, regionOf, makeCode, readCode, useCode, rumbleLog, rumble, snd, walkAt, padAt, flyZ, checkKitchen, tryShuffle, CAMP_FUEL, MAP_ROWS, get walkDir() { return walkDir; }, get darkA() { return darkA; }, get darkT() { return darkT; }, get coon() { return coon; }, get coonT() { return coonT; }, set coonT(v) { coonT = v; }, get gustT() { return gustT; }, get gustDir() { return gustDir; }, gustAmp, get setCode() { return setCode; }, recipeIcons, drawPot, drawPlateContents: (...a) => drawPlateContents(...a),
+  get settings() { return settings; }, get pauseQuit() { return pauseQuit; }, get pauseRow() { return pauseRow; }, bowlAccepts: (a, b) => bowlAccepts(a, b), drawPause, get setRow() { return setRow; }, LOOK_ROWS, drawPlayer, drawTitle, drawSettings, volF, applyLooks, renderStatic, drawWindowLive, get fadeA() { return fadeA; }, get fadeIris() { return fadeIris; }, FLOOR_STYLE, regionOf, makeCode, readCode, useCode, rumbleLog, rumble, snd, walkAt, padAt, flyZ, checkKitchen, tryShuffle, CAMP_FUEL, MAP_ROWS, THROW_RANGE, get party() { return party; }, drawParty, ferryAt, ferryTile, dockOpen, drawMiniKitchen, get ferries() { return ferries; }, get rockA() { return rockA; }, get rockT() { return rockT; }, get dockSide() { return dockSide; }, get dockMove() { return dockMove; }, collide, get walkDir() { return walkDir; }, get darkA() { return darkA; }, get darkT() { return darkT; }, get coon() { return coon; }, get coonT() { return coonT; }, set coonT(v) { coonT = v; }, get gustT() { return gustT; }, get gustDir() { return gustDir; }, gustAmp, get setCode() { return setCode; }, recipeIcons, drawPot, drawPlateContents: (...a) => drawPlateContents(...a),
 };
 })();
 </script>
